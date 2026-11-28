@@ -36,7 +36,8 @@ export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
     if (!slide) contents.classList.remove('aplayer-lrc-sliding');
     const index = cues.findLastIndex(([start]) => time >= start);
     if (index === current) return;
-    contents.classList.toggle('aplayer-lrc-sliding', slide && current >= 0 && Math.abs(index - current) === 1);
+    const adjacentLyrics = Math.abs(index - current) === 1 && Boolean(cues[current]?.[1] && cues[index]?.[1]);
+    contents.classList.toggle('aplayer-lrc-sliding', slide && adjacentLyrics);
     lines[current]?.classList.remove('aplayer-lrc-current');
     lines[index]?.classList.add('aplayer-lrc-current');
     contents.style.transform = `translateY(${-16 * Math.max(index, 0)}px)`;

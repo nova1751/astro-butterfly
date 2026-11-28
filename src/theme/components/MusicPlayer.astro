@@ -277,13 +277,10 @@ import { music } from '@/config';
     text-shadow: 0 1px 1px var(--ap-lyric-halo);
     transform: translateX(-50%);
     pointer-events: none;
-    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
-  /* Fade out on an empty (instrumental) line. The open list stays as it is: it
-     stacks above the pill (100 over APlayer's 98), so it simply covers any overlap. */
+  /* Empty lyrics shrink the pill to its padding. Hide it in the same frame. */
   :root .aplayer.aplayer-fixed .aplayer-lrc:not(:has(p.aplayer-lrc-current:not(:empty))) {
     opacity: 0;
-    transform: translateX(-50%) translateY(8px) scale(0.95);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root .aplayer.aplayer-fixed .aplayer-lrc { background: var(--ap-glass-solid); }
