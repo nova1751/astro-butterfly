@@ -9,7 +9,7 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
   }));
   await page.route('**/lyrics-test.lrc', (route) => route.fulfill({
     contentType: 'text/plain; charset=utf-8',
-    body: '[00:02.000]第一句\n[00:04.000]第二句\n[00:06.000]\n[00:08.000]第三句',
+    body: '[00:02.000]第一句\n[00:04.000]第二句\n[00:06.000]\n[00:08.000]第三句\n[00:10.000]\n[00:18.000]第四句',
   }));
   await page.addInitScript(() => {
     const create = document.createElement.bind(document);
@@ -22,6 +22,11 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
       return el;
     }) as typeof document.createElement;
     document.addEventListener('DOMContentLoaded', () => {
+      const root = document.querySelector<HTMLElement>('[data-global-music]');
+      if (root) {
+        root.dataset.api = '/lyrics-playlist';
+        return;
+      }
       document.body.insertAdjacentHTML('beforeend', `
         <div id="global-music" data-global-music data-api="/lyrics-playlist">
           <button type="button" data-music-start>展开音乐播放器</button>
@@ -74,11 +79,18 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
   await expect(current).toHaveText('第二句');
   await expect(lyrics).toHaveCSS('opacity', '1');
   await at(6.5);
+  await expect(current).toHaveText('第二句');
+  await expect(lyrics).toHaveCSS('opacity', '1');
+  await at(8);
+  await expect(current).toHaveText('第三句');
+  await expect(strip).toHaveCSS('transition-property', 'transform');
+  await at(12);
   await expect(current).toHaveText('');
   await expect(lyrics).toHaveCSS('opacity', '0');
+  await at(7, 'seeked');
+  await expect(current).toHaveText('第二句');
   await at(8.5);
-  await expect(current).toHaveText('第三句');
-  await expect(lyrics).toHaveCSS('opacity', '1');
+  await expect(strip).toHaveCSS('transition-property', 'transform');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(() => strip.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration)))

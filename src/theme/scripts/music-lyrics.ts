@@ -7,16 +7,26 @@ export type FixedLyricsPlayer = {
   on: (event: string, callback: () => void) => void;
 };
 
-function parseLyrics(source: string): Cue[] {
+const MAX_LYRIC_GAP_SECONDS = 3;
+
+export function parseLyrics(source: string): Cue[] {
   const cues = new Map<number, string>([[0, '']]);
   for (const line of source.split(/\r?\n/)) {
     const stamps = [...line.matchAll(/\[(\d+):(\d{2})(\.\d{1,3})?\]/g)];
     const text = line.replace(/\[\d+:\d{2}(?:\.\d{1,3})?\]|<\d+:\d{2}(?:\.\d{1,3})?>/g, '').trim();
     for (const [, minutes, seconds, fraction = ''] of stamps) {
-      cues.set(Number(minutes) * 60 + Number(seconds + fraction), text);
+      const time = Number(minutes) * 60 + Number(seconds + fraction);
+      // Some files include a second, empty entry at the same timestamp.
+      if (text || !cues.has(time)) cues.set(time, text);
     }
   }
-  return [...cues].sort(([a], [b]) => a - b);
+  const sorted = [...cues].sort(([a], [b]) => a - b);
+  // Measure silence from the first empty cue, even if more empty cues follow.
+  const changes = sorted.filter(([, text], i) => text || i === 0 || sorted[i - 1][1]);
+  return changes.filter(([start, text], i) => {
+    if (text || i === 0 || i === changes.length - 1) return true;
+    return changes[i + 1][0] - start > MAX_LYRIC_GAP_SECONDS;
+  });
 }
 
 /** Keep APlayer's controls and playback clock, with a separate fixed-player lyric viewport. */
