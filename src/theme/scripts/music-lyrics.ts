@@ -7,26 +7,21 @@ export type FixedLyricsPlayer = {
   on: (event: string, callback: () => void) => void;
 };
 
-const MAX_LYRIC_GAP_SECONDS = 3;
-
 export function parseLyrics(source: string): Cue[] {
-  const cues = new Map<number, string>([[0, '']]);
+  const cues = new Map<number, string>();
   for (const line of source.split(/\r?\n/)) {
     const stamps = [...line.matchAll(/\[(\d+):(\d{2})(\.\d{1,3})?\]/g)];
     const text = line.replace(/\[\d+:\d{2}(?:\.\d{1,3})?\]|<\d+:\d{2}(?:\.\d{1,3})?>/g, '').trim();
+    if (!text) continue;
     for (const [, minutes, seconds, fraction = ''] of stamps) {
       const time = Number(minutes) * 60 + Number(seconds + fraction);
-      // Some files include a second, empty entry at the same timestamp.
-      if (text || !cues.has(time)) cues.set(time, text);
+      cues.set(time, text);
     }
   }
   const sorted = [...cues].sort(([a], [b]) => a - b);
-  // Measure silence from the first empty cue, even if more empty cues follow.
-  const changes = sorted.filter(([, text], i) => text || i === 0 || sorted[i - 1][1]);
-  return changes.filter(([start, text], i) => {
-    if (text || i === 0 || i === changes.length - 1) return true;
-    return changes[i + 1][0] - start > MAX_LYRIC_GAP_SECONDS;
-  });
+  // Show the first lyric during the intro. Later lines keep their original timing.
+  if (sorted.length) sorted[0][0] = 0;
+  return sorted;
 }
 
 /** Keep APlayer's controls and playback clock, with a separate fixed-player lyric viewport. */

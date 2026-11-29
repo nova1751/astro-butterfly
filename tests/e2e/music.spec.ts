@@ -3,13 +3,13 @@ import { expect, test } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 
-test('fixed lyrics slide between cues and clear on a seek into the intro @mobile', async ({ page }) => {
+test('fixed lyrics hold through blanks and show the first line during the intro @mobile', async ({ page }) => {
   await page.route('**/lyrics-playlist', (route) => route.fulfill({
     json: [{ name: 'Track', url: 'data:audio/mpeg,', lrc: '/lyrics-test.lrc' }],
   }));
   await page.route('**/lyrics-test.lrc', (route) => route.fulfill({
     contentType: 'text/plain; charset=utf-8',
-    body: '[00:02.000]第一句\n[00:04.000]第二句\n[00:06.000]\n[00:08.000]第三句\n[00:10.000]\n[00:18.000]第四句',
+    body: '[00:02.000]第一句\n[00:04.000]第二句\n[00:06.000]\n[00:08.000]第三句\n[00:10.000]\n[01:18.000]第四句\n[01:20.000]',
   }));
   await page.addInitScript(() => {
     const create = document.createElement.bind(document);
@@ -49,6 +49,7 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
     audio.dispatchEvent(new Event(type));
   }, [seconds, event] as const);
 
+  await expect(current).toHaveText('第一句');
   await at(2.5);
   await expect(current).toHaveText('第一句');
   await expect(current).toHaveCSS('font-weight', '600');
@@ -57,13 +58,13 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
   await expect(current).toHaveCSS('color', themeColor);
   await expect(second).toHaveCSS('color', themeColor);
   await expect(second).toHaveCSS('font-weight', '600');
-  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -16)');
+  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   await at(4.5);
   await expect(current).toHaveText('第二句');
   await expect(current).toHaveCSS('color', themeColor);
   await expect(current).toHaveCSS('font-weight', '600');
   await expect(strip).toHaveCSS('transition-property', 'transform');
-  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -32)');
+  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -16)');
   await at(2.5, 'seeking');
   await expect(current).toHaveText('第一句');
   await expect(strip).toHaveCSS('transition-property', 'none');
@@ -71,8 +72,8 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
   await at(2.5, 'seeked');
   await expect(strip).toHaveCSS('transition-property', 'none');
   await at(0.5, 'seeked');
-  await expect(current).toHaveText('');
-  await expect(lyrics).toHaveCSS('opacity', '0');
+  await expect(current).toHaveText('第一句');
+  await expect(lyrics).toHaveCSS('opacity', '1');
   await expect(strip).toHaveCSS('transition-property', 'none');
 
   await at(4.5, 'seeked');
@@ -84,9 +85,13 @@ test('fixed lyrics slide between cues and clear on a seek into the intro @mobile
   await at(8);
   await expect(current).toHaveText('第三句');
   await expect(strip).toHaveCSS('transition-property', 'transform');
-  await at(12);
-  await expect(current).toHaveText('');
-  await expect(lyrics).toHaveCSS('opacity', '0');
+  await at(77.9);
+  await expect(current).toHaveText('第三句');
+  await expect(lyrics).toHaveCSS('opacity', '1');
+  await at(78);
+  await expect(current).toHaveText('第四句');
+  await at(85);
+  await expect(current).toHaveText('第四句');
   await at(7, 'seeked');
   await expect(current).toHaveText('第二句');
   await at(8.5);

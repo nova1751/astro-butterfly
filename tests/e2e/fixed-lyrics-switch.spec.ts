@@ -11,7 +11,7 @@ test('switching tracks never paints an empty floating lyric pill @mobile', async
     const name = new URL(route.request().url()).pathname.slice(8, -4);
     firstTrack ||= name;
     if (name !== firstTrack) await delayed;
-    await route.fulfill({ body: `[00:00.00]${name} first line` });
+    await route.fulfill({ body: `[00:09.00]${name} first line` });
   });
   await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
