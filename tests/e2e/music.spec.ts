@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 
-test('fixed lyrics hold through blanks and show the first line during the intro @mobile', async ({ page }) => {
+test('fixed lyrics hold through blanks and show the title during the intro @mobile', async ({ page }) => {
   await page.route('**/lyrics-playlist', (route) => route.fulfill({
-    json: [{ name: 'Track', url: 'data:audio/mpeg,', lrc: '/lyrics-test.lrc' }],
+    json: [{ name: 'Track', artist: 'Artist', url: 'data:audio/mpeg,', lrc: '/lyrics-test.lrc' }],
   }));
   await page.route('**/lyrics-test.lrc', (route) => route.fulfill({
     contentType: 'text/plain; charset=utf-8',
@@ -49,22 +49,23 @@ test('fixed lyrics hold through blanks and show the first line during the intro 
     audio.dispatchEvent(new Event(type));
   }, [seconds, event] as const);
 
-  await expect(current).toHaveText('第一句');
-  await at(2.5);
+  await expect(current).toHaveText('Track - Artist');
+  await at(2);
   await expect(current).toHaveText('第一句');
   await expect(current).toHaveCSS('font-weight', '600');
   await expect(current).toHaveCSS('transition-property', 'none');
+  await expect(strip).toHaveCSS('transition-property', 'none');
   const themeColor = await player.locator('.aplayer-played').evaluate((bar) => getComputedStyle(bar).backgroundColor);
   await expect(current).toHaveCSS('color', themeColor);
   await expect(second).toHaveCSS('color', themeColor);
   await expect(second).toHaveCSS('font-weight', '600');
-  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -16)');
   await at(4.5);
   await expect(current).toHaveText('第二句');
   await expect(current).toHaveCSS('color', themeColor);
   await expect(current).toHaveCSS('font-weight', '600');
   await expect(strip).toHaveCSS('transition-property', 'transform');
-  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -16)');
+  await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -32)');
   await at(2.5, 'seeking');
   await expect(current).toHaveText('第一句');
   await expect(strip).toHaveCSS('transition-property', 'none');
@@ -72,7 +73,7 @@ test('fixed lyrics hold through blanks and show the first line during the intro 
   await at(2.5, 'seeked');
   await expect(strip).toHaveCSS('transition-property', 'none');
   await at(0.5, 'seeked');
-  await expect(current).toHaveText('第一句');
+  await expect(current).toHaveText('Track - Artist');
   await expect(lyrics).toHaveCSS('opacity', '1');
   await expect(strip).toHaveCSS('transition-property', 'none');
 

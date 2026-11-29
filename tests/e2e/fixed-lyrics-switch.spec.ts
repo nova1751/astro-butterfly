@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('switching tracks never paints an empty floating lyric pill @mobile', async ({ page }) => {
+test('tracks with immediate lyrics never flash a title or an empty floating lyric pill @mobile', async ({ page }) => {
   await page.route('**/switch-playlist', (route) => route.fulfill({
     json: ['One', 'Two'].map((name) => ({ name, url: 'data:audio/mpeg,', lrc: `/switch-${name}.lrc` })),
   }));
@@ -11,7 +11,7 @@ test('switching tracks never paints an empty floating lyric pill @mobile', async
     const name = new URL(route.request().url()).pathname.slice(8, -4);
     firstTrack ||= name;
     if (name !== firstTrack) await delayed;
-    await route.fulfill({ body: `[00:09.00]${name} first line` });
+    await route.fulfill({ body: `[00:00.00]${name} first line` });
   });
   await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
@@ -35,7 +35,7 @@ test('switching tracks never paints an empty floating lyric pill @mobile', async
     player.locator(`.aplayer-icon-${direction}`).first().evaluate((button: HTMLElement) => button.click());
   try {
     await skip('forward');
-    // Sample the first frames rather than waiting for the previous fade to finish.
+    // A delayed response may still contain a cue at zero: keep the whole pill hidden.
     const painted = await pill.evaluate(async (el) => {
       for (let i = 0; i < 4; i++) {
         await new Promise(requestAnimationFrame);

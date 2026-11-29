@@ -2,7 +2,7 @@ type Cue = [time: number, text: string];
 
 export type FixedLyricsPlayer = {
   audio: HTMLAudioElement;
-  list: { audios: { lrc?: string }[] };
+  list: { audios: { name?: string; artist?: string; lrc?: string }[] };
   lrc: { current: Cue[]; switch: (index: number) => void; update: (time?: number) => void };
   on: (event: string, callback: () => void) => void;
 };
@@ -18,10 +18,7 @@ export function parseLyrics(source: string): Cue[] {
       cues.set(time, text);
     }
   }
-  const sorted = [...cues].sort(([a], [b]) => a - b);
-  // Show the first lyric during the intro. Later lines keep their original timing.
-  if (sorted.length) sorted[0][0] = 0;
-  return sorted;
+  return [...cues].sort(([a], [b]) => a - b);
 }
 
 /** Keep APlayer's controls and playback clock, with a separate fixed-player lyric viewport. */
@@ -35,13 +32,14 @@ export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
   let cues: Cue[] = [];
   let lines: HTMLParagraphElement[] = [];
   let current = -1;
+  let firstLyricIndex = 0;
   let request: AbortController | undefined;
 
   function update(time = player.audio.currentTime, slide = !player.audio.seeking) {
     if (!slide) contents.classList.remove('aplayer-lrc-sliding');
     const index = cues.findLastIndex(([start]) => time >= start);
     if (index === current) return;
-    const adjacentLyrics = Math.abs(index - current) === 1 && Boolean(cues[current]?.[1] && cues[index]?.[1]);
+    const adjacentLyrics = current >= firstLyricIndex && index >= firstLyricIndex && Math.abs(index - current) === 1;
     contents.classList.toggle('aplayer-lrc-sliding', slide && adjacentLyrics);
     lines[current]?.classList.remove('aplayer-lrc-current');
     lines[index]?.classList.add('aplayer-lrc-current');
@@ -49,9 +47,11 @@ export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
     current = index;
   }
 
-  function render(next: Cue[]) {
-    cues = next;
-    player.lrc.current = next;
+  function render(next: Cue[], title = '') {
+    const showTitle = Boolean(title) && (!next.length || next[0][0] > 0);
+    firstLyricIndex = showTitle ? 1 : 0;
+    cues = showTitle ? [[0, title], ...next] : next;
+    player.lrc.current = cues;
     current = -1;
     contents.classList.remove('aplayer-lrc-sliding');
     contents.style.transform = '';
@@ -67,22 +67,32 @@ export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
   player.lrc.update = update;
   player.lrc.switch = (index) => {
     request?.abort();
-    const url = player.list.audios[index]?.lrc;
+    const track = player.list.audios[index];
+    const artist = track?.artist?.trim();
+    // APlayer fills absent artist metadata with this placeholder.
+    const title = [track?.name?.trim(), artist === 'Audio artist' ? '' : artist].filter(Boolean).join(' - ');
+    const url = track?.lrc;
     const cached = url && cache.get(url);
-    render(cached || []);
-    if (!url || url === 'data:text/plain,' || cached) return;
+    if (!url || url === 'data:text/plain,' || cached) {
+      render(cached || [], title);
+      return;
+    }
+    // Until the LRC arrives we cannot tell whether its first line starts at zero.
+    render([]);
     request = new AbortController();
     const { signal } = request;
     void fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) })
       .then(async (response) => {
-        if (!response.ok) return;
+        if (!response.ok) throw new Error(`Lyrics request failed: ${response.status}`);
         const text = await response.text();
         if (signal.aborted) return;
         const next = parseLyrics(text);
         cache.set(url, next);
-        render(next);
+        render(next, title);
       })
-      .catch(() => { /* A failed lyric request leaves playback running. */ });
+      .catch(() => {
+        if (!signal.aborted) render([], title);
+      });
   };
   const snapToPlaybackTime = () => update(player.audio.currentTime, false);
   player.on('seeking', snapToPlaybackTime);
