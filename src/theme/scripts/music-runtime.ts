@@ -7,7 +7,7 @@ import { load, save, toast } from './store';
 
 /**
  * APlayer + Meting API without the meting.js runtime.
- * Loaded on demand by music.ts (on idle warm-up, pointerover/click, or a music embed page).
+ * Loaded on demand by music.ts (on player focus, pointer interaction, or a music embed page).
  * - Global fixed player: created once, lives in a `transition:persist` container.
  * - `::music{}` embeds on the music page: created per page, destroyed on navigation.
  */
@@ -87,6 +87,7 @@ function getGlobalList(el: HTMLElement) {
 let startIndex: number | undefined;
 /** Held so the decoded cover stays in memory until the player opens. */
 let startCover: HTMLImageElement | undefined;
+let coverWarmup: Promise<void> | undefined;
 
 /** The track the global player opens on, chosen once so its cover can be ready first. */
 function pickStart(list: Playlist) {
@@ -121,7 +122,9 @@ export function warmUp() {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (conn?.saveData || /2g/.test(conn?.effectiveType ?? '')) return;
   loadAPlayer().catch(() => {});
-  if (!load(WARM_UP_PAUSED)) getGlobalList(el).then(preloadStartCover).catch(() => {});
+  if (!load(WARM_UP_PAUSED)) {
+    coverWarmup ??= getGlobalList(el).then(preloadStartCover).catch(() => { coverWarmup = undefined; });
+  }
 }
 
 /** Only one player makes sound at a time (APlayer mutex across instances). */

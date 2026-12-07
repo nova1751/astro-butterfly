@@ -286,3 +286,35 @@ test('the configured weather endpoint supplies the clock and reuses its result',
   await expect(card.locator('[data-wx-text]')).toHaveText('晴');
   expect(requests).toBe(1);
 });
+
+test('reading progress follows the article in document coordinates', async ({ page }) => {
+  await page.goto('/posts/3c4d5e6f/');
+  await page.evaluate(() => document.fonts.ready);
+  const article = page.locator('#article-container');
+  for (const percent of [0, 50, 100]) {
+    await expect(async () => {
+      await article.evaluate((el, value) => {
+        const rect = el.getBoundingClientRect();
+        window.scrollTo({ top: scrollY + rect.top + (rect.height - innerHeight) * value / 100, behavior: 'instant' });
+      }, percent);
+      await expect(page.locator('[data-toc-percent]')).toHaveText(String(percent), { timeout: 1000 });
+    }).toPass({ timeout: 6000 });
+  }
+});
+
+test('retry downloads the comment script again without a page reload', async ({ page }) => {
+  // Enable the optional comment box on this page of the unconfigured example site.
+  await page.route('**/comments/', async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace('</main>', '<div id="twikoo" data-comment-box data-env-id="https://comments.test"></div></main>');
+    await route.fulfill({ response, body: html });
+  });
+  let attempts = 0;
+  await page.route('**/twikoo.min*.js', (route) => ++attempts === 1 ? route.abort() : route.continue());
+  await page.goto('/comments/');
+  const box = page.locator('#twikoo');
+  await box.scrollIntoViewIfNeeded();
+  await box.getByRole('button', { name: '重试' }).click();
+  await expect(box.locator('.tk-submit')).toBeVisible();
+  expect(attempts).toBe(2);
+});

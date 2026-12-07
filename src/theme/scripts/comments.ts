@@ -1,3 +1,4 @@
+import twikooUrl from 'twikoo?url';
 import { load, save } from './store';
 import { useFallbackFont } from './fallback-font';
 
@@ -21,8 +22,27 @@ type Twikoo = {
 type RecentComment = { url: string; nick: string; avatar: string; commentText: string; created: number; id: string };
 
 let twikoo: Promise<Twikoo> | undefined;
-const loadTwikoo = () =>
-  (twikoo ??= import('twikoo').then((m) => ((m as { default?: Twikoo }).default ?? m) as unknown as Twikoo));
+function loadTwikoo() {
+  // Twikoo ships a UMD bundle. A fresh script element can retry a failed download.
+  return twikoo ??= new Promise<Twikoo>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = twikooUrl;
+    script.onload = () => {
+      const api = (window as Window & { twikoo?: Twikoo }).twikoo;
+      if (api?.init) resolve(api);
+      else reject(new Error('Twikoo failed to initialize'));
+      script.remove();
+    };
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Twikoo failed to load'));
+    };
+    document.head.append(script);
+  }).catch((error) => {
+    twikoo = undefined;
+    throw error;
+  });
+}
 
 const relTime = (ts: number) => {
   const diff = (Date.now() - ts) / 1000;

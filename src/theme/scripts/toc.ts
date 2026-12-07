@@ -29,7 +29,7 @@ export function initToc() {
   const percentEl = toc.querySelector<HTMLElement>('[data-toc-percent]');
   const content = toc.querySelector<HTMLElement>('.toc-content')!;
   let active = -1;
-  let ticking = false;
+  let frame = 0;
 
   const setActive = (i: number) => {
     if (i === active) return;
@@ -57,11 +57,12 @@ export function initToc() {
   };
 
   const update = () => {
-    ticking = false;
-    const top = window.scrollY;
-    const start = article.offsetTop;
-    const height = article.offsetHeight - window.innerHeight;
-    const pct = height > 0 ? Math.min(100, Math.max(0, Math.round(((top - start) / height) * 100))) : 100;
+    frame = 0;
+    const rect = article.getBoundingClientRect();
+    const distance = rect.height - window.innerHeight;
+    const pct = distance > 0
+      ? Math.round(Math.min(1, Math.max(0, -rect.top / distance)) * 100)
+      : rect.bottom <= window.innerHeight ? 100 : 0;
     if (percentEl) percentEl.textContent = String(pct);
 
     let idx = -1;
@@ -78,10 +79,7 @@ export function initToc() {
   };
 
   const onScroll = () => {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(update);
-    }
+    if (!frame) frame = requestAnimationFrame(update);
   };
 
   const onClick = (e: Event) => {
@@ -102,13 +100,19 @@ export function initToc() {
     }
   };
 
+  const resize = new ResizeObserver(onScroll);
+  resize.observe(article);
+  window.addEventListener('resize', onScroll);
   window.addEventListener('scroll', onScroll, { passive: true });
   toc.addEventListener('click', onClick);
   document.addEventListener('click', onMobile);
   update();
 
   cleanup = () => {
+    resize.disconnect();
+    window.removeEventListener('resize', onScroll);
     window.removeEventListener('scroll', onScroll);
+    cancelAnimationFrame(frame);
     toc.removeEventListener('click', onClick);
     document.removeEventListener('click', onMobile);
     document.documentElement.classList.remove('toc-open');

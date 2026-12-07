@@ -1,7 +1,6 @@
 /// <reference types="astro/client" />
 
 // Untyped browser libraries (loaded on demand)
-declare module 'twikoo';
 declare module 'aplayer';
 
 // Build-time CSS icon masks (astro.config.mjs)

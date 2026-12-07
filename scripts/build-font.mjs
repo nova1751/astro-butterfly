@@ -6,10 +6,10 @@
  * every post, page and UI string, orders the characters by how often *this*
  * site uses them and cuts a handful of chunks from the full font:
  *
- *   chunk 0  ASCII, common spaces, UI, post metadata and home excerpts (preloaded)
- *   chunk 1+ the rest of the site's characters, by frequency (post bodies)
+ *   chunk 0  ASCII, common spaces, header and site configuration (preloaded)
+ *   chunk 1  remaining UI, post metadata and home excerpts
+ *   chunk 2+ post bodies, by frequency
  *
- * Keep the shell in one file because the homepage uses both UI and post text.
  * Body faces live in body.css, which fallback-font.ts adds after the first
  * paint. The browser fetches a body chunk only when its characters are used.
  *
@@ -37,7 +37,7 @@ const METRICS = 'ascent-override:92.8%;descent-override:24.4%;line-gap-override:
 // Most of the body vocabulary is shared across articles.
 const CHUNK = 1500;
 const HOME_POSTS = 12; // pagination.home
-const SCRIPT_VERSION = 9; // bump when the chunking logic changes
+const SCRIPT_VERSION = 10; // bump when the chunking logic changes
 
 // Common Chinese administrative place-name characters (provinces, prefecture-level
 // cities and suffixes). Kept as a separate lazy chunk in body.css so desktop visitors
@@ -100,10 +100,10 @@ const isText = (ch) => {
   return cp >= 0x20 && !(cp >= 0xd800 && cp <= 0xdfff) && !(cp >= 0xfe00 && cp <= 0xfe0f);
 };
 
-// UI strings are part of the preloaded shell.
+// Collect the UI vocabulary separately from article bodies.
 // Exclude build/markdown helpers (src/lib, src/plugins) whose regex literals contain
 // Unicode range boundaries (Hangul, Cyrillic, CJK Ext-A) and zh-map.ts (Traditional table).
-// Strip source comments so explanatory prose never bloats the preloaded shell font.
+// Strip source comments so explanatory prose never bloats the UI font.
 const isExcludedUi = (f) => {
   const p = f.replace(/\\/g, '/');
   return p.startsWith('src/lib/') || p.startsWith('src/plugins/') || p.endsWith('/zh-map.ts');
@@ -115,12 +115,15 @@ const ui = count(
 );
 // Posts and pages: src/content/ by default, source/ when pointed at a Hexo blog.
 const content = count([...walk('source'), ...walk('src/content')].filter((f) => extname(f) === '.md'), new Map());
-for (let cp = 0x20; cp < 0x7f; cp++) ui.set(String.fromCodePoint(cp), Infinity); // ASCII always
+// The header and navigation paint on every page. Defer card and article glyphs
+// until body.css is attached, while retaining the same font for all site text.
+const header = count(['src/config.ts', 'src/theme/components/Header.astro'], new Map(), true);
+for (let cp = 0x20; cp < 0x7f; cp++) header.set(String.fromCodePoint(cp), Infinity); // ASCII always
 
 // Spaces Markdown and typography produce (nbsp, thin / zero-width spaces). Left
 // out of the shell, each one would pull a whole ~60 KB chunk of the fallback font.
 for (const cp of [0xa0, 0x2002, 0x2003, 0x2009, 0x200a, 0x200b, 0x200c, 0x200d, 0x2060, 0x3000]) {
-  ui.set(String.fromCodePoint(cp), Infinity);
+  header.set(String.fromCodePoint(cp), Infinity);
 }
 
 // Shell text that every page or the home page shows, read from the sources (not
@@ -155,13 +158,15 @@ const shellText = [
 for (const ch of shellText) if (!ui.has(ch)) ui.set(ch, 1);
 for (const ch of `${WEATHER}展开悬停或聚焦以显示歌单加载中`) if (!content.has(ch)) content.set(ch, 1);
 
-const shellChars = [...ui.keys()].filter(isText);
+const shellChars = [...header.keys()].filter(isText);
+const remainingUi = [...ui.keys()].filter((ch) => isText(ch) && !header.has(ch));
 const rest = [...content.entries()]
-  .filter(([ch]) => isText(ch) && !ui.has(ch))
+  .filter(([ch]) => isText(ch) && !ui.has(ch) && !header.has(ch))
   .sort((a, b) => b[1] - a[1] || a[0].codePointAt(0) - b[0].codePointAt(0))
   .map(([ch]) => ch);
 
 const chunks = [shellChars];
+if (remainingUi.length) chunks.push(remainingUi);
 while (rest.length) chunks.push(rest.splice(0, CHUNK));
 const covered = new Set(chunks.flat());
 const placeChars = [...new Set([...PLACES].filter((ch) => isText(ch) && !covered.has(ch)))].sort(
