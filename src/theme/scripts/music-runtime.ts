@@ -1,4 +1,5 @@
 import aplayerCss from 'aplayer/dist/APlayer.min.css?url';
+import aplayerSkinCss from '../styles/aplayer-skin.css?url';
 import { loadStyle } from './load-style';
 import { bindLyricClock } from './lyric-clock';
 import { setupFixedLyrics, type FixedLyricsPlayer } from './music-lyrics';
@@ -37,7 +38,10 @@ let pagePlayers: APlayerInstance[] = [];
 
 async function loadAPlayer() {
   if (!APlayer) {
-    const [mod] = await Promise.all([import('aplayer'), loadStyle(aplayerCss)]);
+    // Call loadStyle(aplayerCss) first so DOM stylesheet order puts our skin after APlayer's defaults while both fetch in parallel.
+    const baseCss = loadStyle(aplayerCss);
+    const skinCss = loadStyle(aplayerSkinCss);
+    const [mod] = await Promise.all([import('aplayer'), baseCss, skinCss]);
     APlayer = (mod.default ?? mod) as unknown as APlayerCtor;
   }
   return APlayer;

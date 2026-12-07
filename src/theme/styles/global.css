@@ -240,9 +240,6 @@
     transition: box-shadow 0.3s, background 0.3s;
   }
   .card:hover { box-shadow: var(--card-hover-box-shadow); }
-  @media (max-width: 768px) {
-    .card { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  }
   .page-card { padding: 50px 40px; }
 
   /* aside cards (shared by Aside and Toc components) */

@@ -1,7 +1,9 @@
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
+const aplayerSkinCss = fileURLToPath(new URL('../../src/theme/styles/aplayer-skin.css', import.meta.url));
 
 test('fixed lyrics hold through blanks and show the title during the intro @mobile', async ({ page }) => {
   await page.route('**/lyrics-playlist', (route) => route.fulfill({
@@ -204,6 +206,7 @@ test('the fixed player keeps its hover preview stable and tucks back to the tab'
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   await page.goto('/');
   await page.addStyleTag({ path: require.resolve('aplayer/dist/APlayer.min.css') });
+  await page.addStyleTag({ path: aplayerSkinCss });
   await page.addScriptTag({ path: require.resolve('aplayer/dist/APlayer.min.js') });
   await page.evaluate(() => {
     const container = document.createElement('div');

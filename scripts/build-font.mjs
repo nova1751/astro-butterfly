@@ -37,7 +37,7 @@ const METRICS = 'ascent-override:92.8%;descent-override:24.4%;line-gap-override:
 // Most of the body vocabulary is shared across articles.
 const CHUNK = 1500;
 const HOME_POSTS = 12; // pagination.home
-const SCRIPT_VERSION = 7; // bump when the chunking logic changes
+const SCRIPT_VERSION = 9; // bump when the chunking logic changes
 
 // Common Chinese administrative place-name characters (provinces, prefecture-level
 // cities and suffixes). Kept as a separate lazy chunk in body.css so desktop visitors
@@ -81,8 +81,17 @@ const walk = (dir) =>
       })
     : [];
 
-const count = (files, freq) => {
-  for (const f of files) for (const ch of readFileSync(f, 'utf8')) freq.set(ch, (freq.get(ch) ?? 0) + 1);
+const stripComments = (src) =>
+  src
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+
+const count = (files, freq, strip = false) => {
+  for (const f of files) {
+    const text = strip ? stripComments(readFileSync(f, 'utf8')) : readFileSync(f, 'utf8');
+    for (const ch of text) freq.set(ch, (freq.get(ch) ?? 0) + 1);
+  }
   return freq;
 };
 
@@ -92,12 +101,17 @@ const isText = (ch) => {
 };
 
 // UI strings are part of the preloaded shell.
-// zh-map.ts is the simplified -> traditional table; traditional text only shows
-// after a visitor switches, and the fallback chunks cover it then.
-const NOT_UI = ['zh-map.ts'];
+// Exclude build/markdown helpers (src/lib, src/plugins) whose regex literals contain
+// Unicode range boundaries (Hangul, Cyrillic, CJK Ext-A) and zh-map.ts (Traditional table).
+// Strip source comments so explanatory prose never bloats the preloaded shell font.
+const isExcludedUi = (f) => {
+  const p = f.replace(/\\/g, '/');
+  return p.startsWith('src/lib/') || p.startsWith('src/plugins/') || p.endsWith('/zh-map.ts');
+};
 const ui = count(
-  walk('src').filter((f) => ['.astro', '.ts', '.mjs', '.css', '.json'].includes(extname(f)) && !NOT_UI.some((n) => f.endsWith(n))),
+  walk('src').filter((f) => ['.astro', '.ts', '.mjs', '.css', '.json'].includes(extname(f)) && !isExcludedUi(f)),
   new Map(),
+  true,
 );
 // Posts and pages: src/content/ by default, source/ when pointed at a Hexo blog.
 const content = count([...walk('source'), ...walk('src/content')].filter((f) => extname(f) === '.md'), new Map());
@@ -128,15 +142,18 @@ const WEATHER =
   '小到中雨中到大雨大到暴雨暴雨到大暴雨大暴雨到特大暴雨雨雪天气雨夹雪阵雨夹雪小雪中雪大雪暴雪阵雪小到中雪中到大雪大到暴雪' +
   '薄雾雾霾扬沙浮尘沙尘暴强沙尘暴浓雾强浓雾中度霾重度霾严重霾大雾特强浓雾热冷未知' +
   '东南西北偏风无持续旋转不定级天气加载中暂不可用定位©';
+// Weather descriptions load asynchronously after first paint (when body.css is
+// already attached), so keep them in the body chunk rather than the preloaded shell.
 const shellText = [
-  WEATHER,
-  ...posts.flatMap((p) => p.fm.split('\n').filter((l) => /^(title|description):|^\s*-\s/.test(l))),
+  '©…',
+  ...posts.flatMap((p) => p.fm.split('\n').filter((l) => /^title:|^\s*-\s/.test(l))),
   ...[...posts]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, HOME_POSTS)
     .map((p) => plainExcerpt(p.body)),
 ].join('\n');
 for (const ch of shellText) if (!ui.has(ch)) ui.set(ch, 1);
+for (const ch of `${WEATHER}展开悬停或聚焦以显示歌单加载中`) if (!content.has(ch)) content.set(ch, 1);
 
 const shellChars = [...ui.keys()].filter(isText);
 const rest = [...content.entries()]

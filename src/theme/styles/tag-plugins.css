@@ -75,60 +75,29 @@
   .note.icon-padding::before { content: none; }
 
   /* types — later rules win, exactly like Butterfly ({% note info success %} is green) */
-  .note.default { --note-glyph: var(--icon-note-default); }
-  .note.default.flat { background: #f7f7f7; }
-  .note.default.modern { background: #f3f3f3; color: #666; }
-  .note.default:not(.modern) { border-left-color: #777; --note-text: #777; }
-  .note.primary { --note-glyph: var(--icon-note-primary); }
-  .note.primary.flat { background: #f5f0fa; }
-  .note.primary.modern { background: #f3daff; color: #6f42c1; }
-  .note.primary:not(.modern) { border-left-color: #6f42c1; --note-text: #6f42c1; }
-  .note.info { --note-glyph: var(--icon-note-info); }
-  .note.info.flat { background: #eef7fa; }
-  .note.info.modern { background: #d9edf7; color: #31708f; }
-  .note.info:not(.modern) { border-left-color: #428bca; --note-text: #428bca; }
-  .note.success { --note-glyph: var(--icon-note-success); }
-  .note.success.flat { background: #eff8f0; }
-  .note.success.modern { background: #dff0d8; color: #3c763d; }
-  .note.success:not(.modern) { border-left-color: #5cb85c; --note-text: #5cb85c; }
-  .note.warning { --note-glyph: var(--icon-note-warning); }
-  .note.warning.flat { background: #fdf8ea; }
-  .note.warning.modern { background: #fcf4e3; color: #8a6d3b; }
-  .note.warning:not(.modern) { border-left-color: #f0ad4e; --note-text: #f0ad4e; }
-  .note.danger { --note-glyph: var(--icon-note-danger); }
-  .note.danger.flat { background: #fcf1f2; }
-  .note.danger.modern { background: #f2dfdf; color: #a94442; }
-  .note.danger:not(.modern) { border-left-color: #d9534f; --note-text: #d9534f; }
+  .note.default { --note-glyph: var(--icon-note-default); --note-c: #777; --note-flat: #f7f7f7; --note-mod-bg: #f3f3f3; --note-mod-fg: #666; --note-link-hover: #454545; }
+  .note.primary { --note-glyph: var(--icon-note-primary); --note-c: #6f42c1; --note-flat: #f5f0fa; --note-mod-bg: #f3daff; --note-mod-fg: #6f42c1; --note-link-hover: #453298; }
+  .note.info { --note-glyph: var(--icon-note-info); --note-c: #428bca; --note-flat: #eef7fa; --note-mod-bg: #d9edf7; --note-mod-fg: #31708f; --note-link-hover: #215761; }
+  .note.success { --note-glyph: var(--icon-note-success); --note-c: #5cb85c; --note-flat: #eff8f0; --note-mod-bg: #dff0d8; --note-mod-fg: #3c763d; --note-link-hover: #32562c; }
+  .note.warning { --note-glyph: var(--icon-note-warning); --note-c: #f0ad4e; --note-flat: #fdf8ea; --note-mod-bg: #fcf4e3; --note-mod-fg: #8a6d3b; --note-link-hover: #714f30; }
+  .note.danger { --note-glyph: var(--icon-note-danger); --note-c: #d9534f; --note-flat: #fcf1f2; --note-mod-bg: #f2dfdf; --note-mod-fg: #a94442; --note-link-hover: #84333f; }
+  .note:is(.default, .primary, .info, .success, .warning, .danger).flat { background: var(--note-flat); }
+  .note:is(.default, .primary, .info, .success, .warning, .danger).modern { background: var(--note-mod-bg); color: var(--note-mod-fg); }
+  .note:is(.default, .primary, .info, .success, .warning, .danger):not(.modern) { border-left-color: var(--note-c); --note-text: var(--note-c); }
   .note:not(.modern) :is(h2, h3, h4, h5, h6) { color: var(--note-text); }
   .article-container :is(.note, .tip) strong { color: inherit; }
   .article-container .note.modern a:not(.btn) { color: inherit; }
   .article-container .note.modern a:not(.btn):hover { color: var(--note-link-hover, currentColor); }
-  .note.default.modern { --note-link-hover: #454545; }
-  .note.primary.modern { --note-link-hover: #453298; }
-  .note.info.modern { --note-link-hover: #215761; }
-  .note.success.modern { --note-link-hover: #32562c; }
-  .note.warning.modern { --note-link-hover: #714f30; }
-  .note.danger.modern { --note-link-hover: #84333f; }
 
   /* colour variants (tag-plugins-plus): border + background, icon colour */
-  .note.blue:not(.disabled) { border-left-color: #428bca; }
-  .note.blue:not(.disabled):not(.simple) { background: #e3eef7; }
-  .note.blue { --note-icon-color: #428bca; }
-  .note.pink:not(.disabled) { border-left-color: #ff69b4; }
-  .note.pink:not(.disabled):not(.simple) { background: #ffe9f4; }
-  .note.pink { --note-icon-color: #ff69b4; }
-  .note.red:not(.disabled) { border-left-color: red; }
-  .note.red:not(.disabled):not(.simple) { background: #ffd9d9; }
-  .note.red { --note-icon-color: red; }
-  .note.purple:not(.disabled) { border-left-color: #6f42c1; }
-  .note.purple:not(.disabled):not(.simple) { background: #e9e3f6; }
-  .note.purple { --note-icon-color: #6f42c1; }
-  .note.orange:not(.disabled) { border-left-color: #ff8c00; }
-  .note.orange:not(.disabled):not(.simple) { background: #ffeed9; }
-  .note.orange { --note-icon-color: #ff8c00; }
-  .note.green:not(.disabled) { border-left-color: #5cb85c; }
-  .note.green:not(.disabled):not(.simple) { background: #e7f4e7; }
-  .note.green { --note-icon-color: #5cb85c; }
+  .note.blue { --note-icon-color: #428bca; --note-tint: #e3eef7; }
+  .note.pink { --note-icon-color: #ff69b4; --note-tint: #ffe9f4; }
+  .note.red { --note-icon-color: red; --note-tint: #ffd9d9; }
+  .note.purple { --note-icon-color: #6f42c1; --note-tint: #e9e3f6; }
+  .note.orange { --note-icon-color: #ff8c00; --note-tint: #ffeed9; }
+  .note.green { --note-icon-color: #5cb85c; --note-tint: #e7f4e7; }
+  .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) { border-left-color: var(--note-icon-color); }
+  .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled):not(.simple) { background: var(--note-tint); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green).modern:not(.disabled) {
     border-left-color: transparent;
     color: var(--note-icon-color);
@@ -440,21 +409,15 @@
     transform: scale(1);
     background: var(--text-bg-hover);
   }
-  .checkbox.red input { border-color: #fe5f58; }
-  .checkbox.red input[type='checkbox']:checked { background: #fe5f58; }
-  .checkbox.red input[type='radio']:checked::before { background: #fe5f58; }
-  .checkbox.green input { border-color: #3dc550; }
-  .checkbox.green input[type='checkbox']:checked { background: #3dc550; }
-  .checkbox.green input[type='radio']:checked::before { background: #3dc550; }
-  .checkbox.yellow input { border-color: #ffbd2b; }
-  .checkbox.yellow input[type='checkbox']:checked { background: #ffbd2b; }
-  .checkbox.yellow input[type='radio']:checked::before { background: #ffbd2b; }
-  .checkbox.cyan input { border-color: #1bcdfc; }
-  .checkbox.cyan input[type='checkbox']:checked { background: #1bcdfc; }
-  .checkbox.cyan input[type='radio']:checked::before { background: #1bcdfc; }
-  .checkbox.blue input { border-color: #2196f3; }
-  .checkbox.blue input[type='checkbox']:checked { background: #2196f3; }
-  .checkbox.blue input[type='radio']:checked::before { background: #2196f3; }
+  .checkbox { --cb-c: #2196f3; }
+  .checkbox.red { --cb-c: #fe5f58; }
+  .checkbox.green { --cb-c: #3dc550; }
+  .checkbox.yellow { --cb-c: #ffbd2b; }
+  .checkbox.cyan { --cb-c: #1bcdfc; }
+  .checkbox.blue { --cb-c: #2196f3; }
+  .checkbox input { border-color: var(--cb-c); }
+  .checkbox input[type='checkbox']:checked { background: var(--cb-c); }
+  .checkbox:is(.red, .green, .yellow, .cyan, .blue) input[type='radio']:checked::before { background: var(--cb-c); }
   .checkbox .checkbox-label { display: inline-block; margin-top: 2px; }
   :root[data-theme='dark'] .checkbox { filter: brightness(0.7); }
 

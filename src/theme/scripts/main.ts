@@ -13,7 +13,6 @@ import { initScroll, onPageScroll } from './scroll';
 import { initSidebar } from './sidebar';
 import { initNavMenu } from './nav-menu';
 import { initMusic } from './music';
-import { initComments } from './comments';
 import { initClock } from './clock';
 import { initLoadBar } from './load-bar';
 import { initStats } from './stats';
@@ -164,21 +163,36 @@ async function initPageContent() {
   }
 }
 
-function initPageMermaid() {
-  if (document.querySelector('.mermaid-diagram')) {
-    void import('./mermaid').then((m) => m.initMermaid());
-  }
+function initPageComments() {
+  if (!document.querySelector('#twikoo[data-comment-box], [data-newest-comments]')) return false;
+  void import('./comments').then((m) => m.initComments());
+  return true;
 }
 
-// One task per feature, so a long page never blocks input for all of them at once.
-// A navigation during the gaps cancels the rest: its own page-load runs them all again.
-const pageInits = [onPageScroll, initPageToc, initPageContent, initPageMermaid, initMusic, initClock, initComments, initStats];
+function initPageMermaid() {
+  if (!__HAS_MERMAID__ || !document.querySelector('.mermaid-diagram')) return false;
+  void import('./mermaid').then((m) => m.initMermaid());
+  return true;
+}
+
+// Start lightweight async network work promptly; only yield between DOM-heavy steps
+// that actually ran so no-ops on the homepage never insert artificial 4ms timer waterfalls.
 let pageLoads = 0;
 document.addEventListener('astro:page-load', async () => {
   const current = ++pageLoads;
-  for (const init of pageInits) {
-    await init();
+  onPageScroll();
+  initStats();
+  initClock();
+  initMusic();
+  initPageComments();
+  initPageMermaid();
+  if (document.querySelector('[data-toc]') || document.querySelector('[data-mobile-toc]') || document.querySelector('[data-comment-btn]')) {
+    await initPageToc();
+    if (current !== pageLoads) return;
+  }
+  if (document.querySelector('#article-container')) {
     await new Promise((resolve) => setTimeout(resolve));
     if (current !== pageLoads) return;
+    await initPageContent();
   }
 });

@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import expressiveCode from 'astro-expressive-code';
 import { unified } from '@astrojs/markdown-remark';
@@ -11,6 +12,7 @@ import remarkDirectives from './src/plugins/remark-directives.ts';
 import remarkReading from './src/plugins/remark-reading.ts';
 import remarkMermaid from './src/plugins/remark-mermaid.ts';
 import rehypeContent from './src/plugins/rehype-content.ts';
+import { detectMermaid, pruneUnusedImagesInDist } from './src/lib/build-helpers.ts';
 import { shellIconCss, contentIconCss } from './src/theme/icons-css.ts';
 import { site } from './src/config.ts';
 
@@ -35,6 +37,36 @@ function virtualIconCss() {
   };
 }
 
+/** Define __HAS_MERMAID__ from parsed Markdown AST on build; keep enabled in dev so new diagrams work live. */
+function mermaidFlag() {
+  /** @type {Promise<boolean> | undefined} */
+  let pending;
+  return {
+    name: 'mermaid-flag',
+    /**
+     * @param {unknown} _cfg
+     * @param {{ command: string }} env
+     */
+    async config(_cfg, { command }) {
+      const hasMermaid = command === 'serve' || (await (pending ??= detectMermaid()));
+      return { define: { __HAS_MERMAID__: JSON.stringify(hasMermaid) } };
+    },
+  };
+}
+
+/** Remove unreferenced original PNG/JPG assets that have Astro-optimized derivatives in dist/_astro/. */
+function pruneUnusedImages() {
+  return {
+    name: 'prune-unused-images',
+    hooks: {
+      /** @param {{ dir: URL }} ctx */
+      'astro:build:done'({ dir }) {
+        pruneUnusedImagesInDist(fileURLToPath(dir));
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // SITE_URL / BASE_PATH let CI build a preview for another host (see .github/workflows/pages.yml)
   site: process.env.SITE_URL || site.url,
@@ -45,12 +77,13 @@ export default defineConfig({
   // Markdown images get a srcset, so phones don't download the full-width file
   image: { layout: 'constrained' },
   vite: {
-    plugins: [virtualIconCss()],
+    plugins: [virtualIconCss(), mermaidFlag()],
   },
   integrations: [
     // must come before any MDX integration; config lives in ec.config.mjs
     expressiveCode(),
     icon({ iconDir: 'src/theme/icons' }),
+    pruneUnusedImages(),
   ],
   markdown: {
     processor: unified({

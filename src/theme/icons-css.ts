@@ -72,6 +72,10 @@ const CONTENT_ICONS: Record<string, string> = {
 
 const ICONS: Record<string, string> = { ...SHELL_ICONS, ...CONTENT_ICONS };
 
+/** Minimal escaping for CSS `url("data:image/svg+xml,...")` (~30% smaller than encodeURIComponent). */
+const encodeSvgUri = (svg: string) =>
+  svg.replace(/[%#"<>\\{}\r\n]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+
 /** `name` (fa6-solid) or `set:name` → CSS `url("data:image/svg+xml,…")` mask. */
 export function iconUri(spec: string) {
   const [set, name] = spec.includes(':') ? spec.split(':') : ['fa6-solid', spec];
@@ -83,7 +87,7 @@ export function iconUri(spec: string) {
   // currentColor has no meaning inside a standalone image; spell the fill out.
   const solidBody = replaceIDs(body).replaceAll('currentColor', 'black');
   const svg = iconToHTML(solidBody, { ...attributes, fill: 'black' });
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return `url("data:image/svg+xml,${encodeSvgUri(svg)}")`;
 }
 
 /** Font Awesome 5 class names from the Hexo era ('fas fa-bullhorn') → iconify id. */
