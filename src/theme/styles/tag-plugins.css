@@ -113,10 +113,6 @@
 
   /* Shade the callout itself so nested code and images retain their own palette. */
   :root[data-theme='dark'] .note { --note-tone: 80%; }
-  :root[data-theme='dark'] .note:is(.flat, .modern) {
-    --code-inline-color: #7a2920;
-    --code-inline-bg: rgba(22, 25, 28, 0.05);
-  }
   html.read-mode .note > .note-icon,
   html.read-mode .note::before { background: var(--font-color); }
 
@@ -133,8 +129,6 @@
   }
   .tip p { margin: 0; padding: 0.5rem 0; }
   .tip ol { margin: 0; }
-  /* inline code on the coloured gradient: a translucent chip in the text colour */
-  .tip :not(pre) > code { background: rgba(255, 255, 255, 0.22); color: inherit; }
   .article-container .tip a { color: #e6eaed; }
   /* round badge + glyph (the original used an icon font inside ::before) */
   .tip::before,

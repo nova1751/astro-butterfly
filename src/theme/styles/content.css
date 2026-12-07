@@ -86,6 +86,7 @@
     font-size: 0.9em;
     color: var(--code-inline-color);
     background: var(--code-inline-bg);
+    text-shadow: none;
     overflow-wrap: break-word;
   }
 

@@ -76,7 +76,7 @@
     --tab-button-hover-bg: #dcdcdc;
     --tab-button-active-bg: var(--card-solid-bg);
     --code-inline-color: #e5534b;
-    --code-inline-bg: rgba(73, 177, 245, 0.1);
+    --code-inline-bg: #e1eef8; /* Opaque so coloured callouts match the article. */
     /* one exact blue for buttons, nav underline, menu hover and the scrollbar */
     --sb-thumb: var(--theme-color);
     --timeline-color: color-mix(in srgb, var(--theme-color) 45%, transparent);

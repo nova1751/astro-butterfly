@@ -331,11 +331,21 @@ test('callouts preserve the code palette in light and dark mode', async ({ page 
         const slot = document.createElement('div');
         wrapper.className = outer;
         slot.className = inner;
-        slot.append(original.cloneNode(true));
+        const paragraph = document.createElement('p');
+        const inline = document.createElement('code');
+        inline.textContent = 'code';
+        paragraph.append(inline);
+        slot.append(paragraph, original.cloneNode(true));
         wrapper.append(slot);
         article.append(wrapper);
         const token = slot.querySelector('.code span[style]')!;
+        const inlineStyle = getComputedStyle(inline);
         const result = {
+          inline: {
+            color: inlineStyle.color,
+            background: inlineStyle.backgroundColor,
+            shadow: inlineStyle.textShadow,
+          },
           background: getComputedStyle(slot.querySelector('pre')!).backgroundColor,
           token: getComputedStyle(token).color,
           shadow: getComputedStyle(token).textShadow,
@@ -344,13 +354,20 @@ test('callouts preserve the code palette in light and dark mode', async ({ page 
         wrapper.remove();
         return result;
       };
+      const body = measure('', '');
+      const swatch = document.createElement('canvas').getContext('2d')!;
+      swatch.fillStyle = body.inline.background;
+      swatch.fillRect(0, 0, 1, 1);
       return {
-        body: measure('', ''),
+        body,
+        inlineAlpha: swatch.getImageData(0, 0, 1, 1).data[3],
         note: measure('', 'note info flat'),
         tip: measure('', 'tip warning'),
         nested: measure('tip info', 'note info flat'),
       };
     }, theme);
+    // A translucent background can match in CSS while looking different on a gradient.
+    expect(samples.inlineAlpha).toBe(255);
     expect(samples.note).toEqual(samples.body);
     expect(samples.tip).toEqual(samples.body);
     expect(samples.nested).toEqual(samples.body);
