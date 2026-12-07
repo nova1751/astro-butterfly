@@ -318,3 +318,41 @@ test('retry downloads the comment script again without a page reload', async ({ 
   await expect(box.locator('.tk-submit')).toBeVisible();
   expect(attempts).toBe(2);
 });
+
+test('callouts preserve the code palette in light and dark mode', async ({ page }) => {
+  await page.goto('/posts/4d5e6f70/');
+  const article = page.locator('#article-container');
+  for (const theme of ['light', 'dark']) {
+    const samples = await article.evaluate((article, theme) => {
+      document.documentElement.dataset.theme = theme;
+      const original = article.querySelector('.expressive-code')!;
+      const measure = (outer: string, inner: string) => {
+        const wrapper = document.createElement('div');
+        const slot = document.createElement('div');
+        wrapper.className = outer;
+        slot.className = inner;
+        slot.append(original.cloneNode(true));
+        wrapper.append(slot);
+        article.append(wrapper);
+        const token = slot.querySelector('.code span[style]')!;
+        const result = {
+          background: getComputedStyle(slot.querySelector('pre')!).backgroundColor,
+          token: getComputedStyle(token).color,
+          shadow: getComputedStyle(token).textShadow,
+          filters: [wrapper, slot].map((el) => getComputedStyle(el).filter),
+        };
+        wrapper.remove();
+        return result;
+      };
+      return {
+        body: measure('', ''),
+        note: measure('', 'note info flat'),
+        tip: measure('', 'tip warning'),
+        nested: measure('tip info', 'note info flat'),
+      };
+    }, theme);
+    expect(samples.note).toEqual(samples.body);
+    expect(samples.tip).toEqual(samples.body);
+    expect(samples.nested).toEqual(samples.body);
+  }
+});

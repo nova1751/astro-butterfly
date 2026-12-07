@@ -200,6 +200,7 @@
    Layout:  [● ● ●  LANG ……………  copy · collapse]  + clamped body
    ========================================================================= */
 .article-container .expressive-code {
+  text-shadow: none;
   position: relative;
   overflow: hidden;
   margin: 0 0 20px;
