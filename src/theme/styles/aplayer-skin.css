@@ -330,6 +330,20 @@
 }
 
 @media (max-width: 768px) and (pointer: coarse) {
+  .music-embed.aplayer.aplayer-withlrc .aplayer-info {
+    height: auto;
+    min-height: 100px;
+  }
+  .music-embed.aplayer .aplayer-controller {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .music-embed.aplayer .aplayer-controller .aplayer-bar-wrap {
+    flex: 1 0 48px;
+  }
+  .music-embed.aplayer .aplayer-controller .aplayer-time {
+    margin-left: auto;
+  }
   .music-embed.aplayer .aplayer-time button.aplayer-icon {
     padding: 5px;
     margin-block: -5px;

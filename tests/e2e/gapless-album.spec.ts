@@ -135,6 +135,8 @@ test('media keys leave pointer focus quiet on the seek bar and music page', asyn
 });
 
 test('embedded playlist can be folded, reopened and selected @mobile', async ({ page, isMobile }) => {
+  // This width shows all mode buttons beside a 100px cover.
+  if (isMobile) await page.setViewportSize({ width: 375, height: 812 });
   const songs = Array.from({ length: 12 }, (_, i) => ({ name: `Track ${i + 1}`, artist: 'Test artist', url: '/track.wav' }));
   await page.route((url) => url.pathname === '/', async (route) => {
     const response = await route.fetch();
@@ -155,6 +157,8 @@ test('embedded playlist can be folded, reopened and selected @mobile', async ({ 
     await expect(list).toHaveCSS('height', '300px');
     const target = (await menu.boundingBox())!;
     expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(24);
+    const seek = (await player.getByRole('slider').first().boundingBox())!;
+    expect(seek.width).toBeGreaterThanOrEqual(48);
   }
   await toggle();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
