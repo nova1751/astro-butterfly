@@ -293,7 +293,12 @@
     left: 0 !important;
   }
 }
-:root .aplayer.aplayer-fixed.aplayer-narrow .aplayer-body:has(:focus-visible) {
+/* A pointer seek or playlist click may leave the control or page shell focused. */
+:root [data-music-pointer-focus]:focus-visible,
+:root .aplayer .aplayer-list ol li:has(.aplayer-list-select[data-music-pointer-focus]:focus-visible) {
+  outline: none;
+}
+:root .aplayer.aplayer-fixed.aplayer-narrow .aplayer-body:has(:focus-visible:not([data-music-pointer-focus])) {
   left: 0 !important;
 }
 :root[data-theme='dark'] .aplayer.aplayer-fixed .aplayer-body { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), var(--card-box-shadow); }
