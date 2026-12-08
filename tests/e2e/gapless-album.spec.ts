@@ -108,4 +108,28 @@ test('media keys leave pointer focus quiet on the seek bar and music page', asyn
   await expect(slider).toBeFocused();
   await page.keyboard.press('MediaTrackNext');
   await expect(slider).toHaveCSS('outline-style', 'solid');
+
+  // Observe the browser's real window blur/focus events, including the same
+  // element regaining focus when the user returns to the music tab.
+  const context = page.context();
+  const client = await context.newCDPSession(page);
+  await client.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+  const otherTab = await context.newPage();
+  const otherClient = await context.newCDPSession(otherTab);
+  await otherClient.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+  await page.bringToFront();
+  for (const outline of ['none', 'solid']) {
+    await slider.click();
+    await page.keyboard.press(outline === 'solid' ? 'ArrowRight' : 'Control+ArrowRight');
+    await page.keyboard.press('MediaTrackNext');
+    await expect(slider).toHaveCSS('outline-style', outline);
+    await otherTab.bringToFront();
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false);
+    await page.bringToFront();
+    await expect(slider).toBeFocused();
+    await expect(slider).toHaveCSS('outline-style', outline);
+    await page.keyboard.press('MediaTrackPrevious');
+    await expect(slider).toHaveCSS('outline-style', outline);
+  }
+  await otherTab.close();
 });
