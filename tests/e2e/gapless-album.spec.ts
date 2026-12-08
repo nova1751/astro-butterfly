@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+type Start = { when: number; frames: number; rate: number };
+
+function wav(frames: number) {
+  const rate = 44100;
+  const buffer = Buffer.alloc(44 + frames * 2);
+  buffer.write('RIFF'); buffer.writeUInt32LE(buffer.length - 8, 4); buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(rate, 24); buffer.writeUInt32LE(rate * 2, 28);
+  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36); buffer.writeUInt32LE(frames * 2, 40);
+  return buffer;
+}
+
+test('album embeds schedule adjacent tracks on the same audio frame @mobile', async ({ page }) => {
+  await page.addInitScript(() => {
+    const starts: Start[] = [];
+    Object.assign(window, { albumStarts: starts });
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      original.apply(this, args);
+      if (this.buffer) starts.push({ when: args[0] ?? 0, frames: this.buffer.length, rate: this.buffer.sampleRate });
+    };
+  });
+  // The starter theme has no music page. Insert the markup produced by its music directive.
+  await page.route((url) => url.pathname === '/', async (route) => {
+    const response = await route.fetch();
+    const embed = '<div data-meting data-api="/test-album/list" data-type="album" data-server="netease" data-id="fixture"></div>';
+    await route.fulfill({ response, body: (await response.text()).replace('</body>', embed + '</body>') });
+  });
+  const tracks = [50013, 63127, 77249].map((frames, index) => ({
+    frames, name: `Part ${index + 1}`, url: `/test-album/${index}.wav`,
+  }));
+  await page.route('**/test-album/list', (route) => route.fulfill({ json: tracks }));
+  for (const track of tracks) {
+    await page.route('**' + track.url, (route) => route.fulfill({ contentType: 'audio/wav', body: wav(track.frames) }));
+  }
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const album = page.locator('[data-meting][data-type="album"]').first();
+  await album.locator('.aplayer-button').click();
+  await expect(album.locator('.aplayer-title')).toHaveText('Part 3');
+  const starts = await page.evaluate(() => (window as Window & { albumStarts: Start[] }).albumStarts.slice(0, 3));
+  expect(starts).toHaveLength(3);
+  for (const [index, current] of starts.slice(1).entries()) {
+    const previous = starts[index]!;
+    expect(current.rate).toBe(previous.rate);
+    expect(Math.round(current.when * current.rate) - Math.round(previous.when * previous.rate)).toBe(previous.frames);
+  }
+});

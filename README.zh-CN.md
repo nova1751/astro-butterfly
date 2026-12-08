@@ -31,7 +31,7 @@
 **可选服务**，填入对应的 key 即可开启
 - [Twikoo](https://twikoo.js.org/) 评论，以及侧栏的"最新评论"卡片。
 - 侧栏电子钟，按访客所在地显示天气（[和风天气](https://dev.qweather.com/)，支持全球）。
-- [APlayer](https://aplayer.js.org/) 悬浮音乐播放器，歌单来自 Meting API。
+- [APlayer](https://github.com/nova1751/aplayer) 悬浮音乐播放器，歌单来自 Meting API。
 - [不蒜子](https://busuanzi.ibruce.info/) 访问统计。
 
 **浏览器端又轻又稳**

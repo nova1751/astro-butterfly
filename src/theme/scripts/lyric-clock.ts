@@ -1,6 +1,8 @@
+import type Player from '@nova1751/aplayer';
+
 // Media time is authoritative. Wake at the next line instead of waiting for timeupdate.
 export function bindLyricClock(
-  audio: HTMLAudioElement,
+  player: Player,
   cues: () => readonly (readonly [number, string])[],
   update: () => void,
 ) {
@@ -15,6 +17,7 @@ export function bindLyricClock(
   }
 
   function schedule() {
+    const audio = player.audio;
     if (audio.paused || audio.seeking || audio.ended || audio.readyState < 3 ||
         audio.playbackRate <= 0 || document.hidden) {
       cancel();
@@ -48,10 +51,10 @@ export function bindLyricClock(
   }
 
   const options = { signal: listeners.signal };
-  for (const event of ['playing', 'ratechange', 'seeked']) audio.addEventListener(event, resync, options);
-  for (const event of ['waiting', 'pause', 'emptied', 'seeking', 'ended']) audio.addEventListener(event, cancel, options);
-  audio.addEventListener('timeupdate', schedule, options);
+  for (const event of ['playing', 'ratechange', 'seeked', 'trackchange'] as const) player.on(event, resync);
+  for (const event of ['waiting', 'pause', 'emptied', 'seeking', 'ended'] as const) player.on(event, cancel);
+  player.on('timeupdate', schedule);
+  player.on('destroy', () => { cancel(); listeners.abort(); });
   document.addEventListener('visibilitychange', resync, options);
   schedule();
-  return () => { cancel(); listeners.abort(); };
 }
