@@ -133,3 +133,40 @@ test('media keys leave pointer focus quiet on the seek bar and music page', asyn
   }
   await otherTab.close();
 });
+
+test('embedded playlist can be folded, reopened and selected @mobile', async ({ page, isMobile }) => {
+  // This width shows all mode buttons beside a 100px cover.
+  if (isMobile) await page.setViewportSize({ width: 375, height: 812 });
+  const songs = Array.from({ length: 12 }, (_, i) => ({ name: `Track ${i + 1}`, artist: 'Test artist', url: '/track.wav' }));
+  await page.route((url) => url.pathname === '/', async (route) => {
+    const response = await route.fetch();
+    const embed = '<div class="music-embed" data-meting data-type="playlist" data-api="/test-playlist" data-server="netease" data-id="fixture"></div>';
+    await route.fulfill({ response, body: (await response.text()).replace('</body>', embed + '</body>') });
+  });
+  await page.route((url) => url.pathname === '/test-playlist', (route) => route.fulfill({ json: songs }));
+  await page.route('**/track.wav', (route) => route.fulfill({ contentType: 'audio/wav', body: wav(44100 * 5) }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+  const player = page.locator('[data-meting][data-type="playlist"]').first();
+  const menu = player.locator('.aplayer-icon-menu');
+  const list = player.locator('.aplayer-list');
+  const toggle = () => isMobile ? menu.tap() : menu.click();
+
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  if (isMobile) {
+    await expect(list).toHaveCSS('height', '300px');
+    const target = (await menu.boundingBox())!;
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(24);
+    const seek = (await player.getByRole('slider').first().boundingBox())!;
+    expect(seek.width).toBeGreaterThanOrEqual(48);
+  }
+  await toggle();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toBeHidden();
+  await toggle();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  const secondTrack = list.getByRole('button', { name: 'Track 2 — Test artist', exact: true });
+  if (isMobile) await secondTrack.tap();
+  else await secondTrack.click();
+  await expect(player.locator('.aplayer-title')).toHaveText('Track 2');
+});
