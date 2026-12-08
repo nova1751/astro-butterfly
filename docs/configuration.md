@@ -132,7 +132,7 @@ export const music = {
 ```
 
 - `id` 留空就没有播放器，APlayer 的脚本也不会下载。
-- `server` 可选 `netease`、`tencent`、`kugou`、`xiami`、`baidu`；`type` 可选 `playlist`、`song`、`album`、`artist`。 配置为 `album` 后从第一首开始，按原曲序无缝衔接。
+- `server` 可选 `netease`、`tencent`、`kugou`、`xiami`、`baidu`；`type` 可选 `playlist`、`song`、`album`、`artist`。悬浮播放器的 `playlist` 默认随机播放，`album` 从第一首开始按曲序播放。正文中的歌单和专辑默认按曲序播放。
 - 默认的 API 是免费的公共实例，稳定性没有保证，还有每日请求上限（超限时播放器会提示接口返回的原因）。歌单在浏览器里缓存一天，但播放歌曲、读歌词和封面仍要请求它。正式使用建议自己部署一个。
 - 播放器在站内跳转时不会中断播放。歌词默认隐藏，点歌词按钮显示。
 

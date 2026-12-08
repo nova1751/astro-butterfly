@@ -144,7 +144,7 @@ export async function initGlobal() {
       container: el,
       fixed: true,
       autoplay: false,
-      order: 'list',
+      order: album ? 'list' : 'random',
       gapless: album || el.dataset.type === 'playlist',
       preload: 'none',
       volume: 0.55,
@@ -154,7 +154,6 @@ export async function initGlobal() {
     });
     setupFixedLyrics(el, globalPlayer);
     // Start at the warmed cover without selecting and loading another track first.
-    // Keep the collection in its original order for subsequent transitions.
     const playerList = globalPlayer.list;
     playerList.switch = () => {};
     playerList.add(list);
