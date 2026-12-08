@@ -68,3 +68,44 @@ for (const type of ['playlist', 'album']) {
     }
   });
 }
+
+test('media keys leave pointer focus quiet on the seek bar and music page', async ({ page }) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
+    const response = await route.fetch();
+    const embed = '<div data-meting data-api="/focus-list" data-type="playlist" data-server="netease" data-id="fixture"></div>';
+    await route.fulfill({ response, body: (await response.text()).replace('</main>', embed + '</main>') });
+  });
+  const tracks = ['First', 'Second'].map((name) => ({ name, artist: 'Artist', url: '/focus-test.wav' }));
+  await page.route('**/focus-list', (route) => route.fulfill({ json: tracks }));
+  await page.route('**/focus-test.wav', (route) => route.fulfill({ contentType: 'audio/wav', body: wav(44100 * 12) }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const player = page.locator('[data-meting][data-type="playlist"]').first();
+  const slider = player.getByRole('slider').first();
+  await slider.scrollIntoViewIfNeeded();
+  const bounds = (await slider.boundingBox())!;
+  await page.mouse.move(bounds.x + 10, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 50, bounds.y + bounds.height / 2, { steps: 3 });
+  await page.mouse.up();
+  const shell = page.locator('#main-content');
+  for (const focus of [slider, shell]) {
+    if (focus === shell) await player.locator('li').first().click({ position: { x: 4, y: 8 } });
+    await expect(focus).toBeFocused();
+    const y = await page.evaluate(() => scrollY);
+    for (const key of ['MediaTrackNext', 'MediaTrackPrevious', 'MediaPlayPause']) {
+      await page.keyboard.press(key);
+      await expect(focus).toBeFocused();
+      await expect(focus).toHaveCSS('outline-style', 'none');
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+  }
+  await slider.click();
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveCSS('outline-style', 'solid');
+  await slider.click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(slider).toBeFocused();
+  await page.keyboard.press('MediaTrackNext');
+  await expect(slider).toHaveCSS('outline-style', 'solid');
+});

@@ -1,4 +1,5 @@
 import type Player from '@nova1751/aplayer';
+import './music-focus';
 import aplayerCss from '@nova1751/aplayer/style.css?url';
 import aplayerSkinCss from '../styles/aplayer-skin.css?url';
 import { loadStyle } from './load-style';
