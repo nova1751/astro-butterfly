@@ -256,7 +256,7 @@ GitHub 写法表达不了的 Butterfly Note 变体，用 `:::note` 指令书写�
 
 在文章中嵌入一个 APlayer 播放列表，数据来自 `src/config.ts` 里 `music.api` 配置的 Meting API。只有包含音乐卡片的页面才会下载 APlayer；多个播放器同时存在时，开始播放一个会暂停其他的。
 
-连续专辑使用 `type=album` 和专辑 ID。播放器按曲序预解码下一首；跨域音源需要支持 CORS。
+连续专辑使用 `type=album` 和专辑 ID。专辑和歌单都会按播放顺序预解码下一首；跨域音源需要支持 CORS。
 
 ---
 

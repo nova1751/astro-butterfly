@@ -144,8 +144,8 @@ export async function initGlobal() {
       container: el,
       fixed: true,
       autoplay: false,
-      order: album ? 'list' : 'random',
-      gapless: album,
+      order: 'list',
+      gapless: album || el.dataset.type === 'playlist',
       preload: 'none',
       volume: 0.55,
       theme: 'var(--theme-color)',
@@ -153,9 +153,8 @@ export async function initGlobal() {
       audio: [],
     });
     setupFixedLyrics(el, globalPlayer);
-    // Given tracks, APlayer starts on a random one of its own, fetching its cover and
-    // lyrics. Hold that back and start on ours: the list keeps its order, and every
-    // track still joins the random order.
+    // Start at the warmed cover without selecting and loading another track first.
+    // Keep the collection in its original order for subsequent transitions.
     const playerList = globalPlayer.list;
     playerList.switch = () => {};
     playerList.add(list);
@@ -195,7 +194,7 @@ export async function initEmbeds() {
         if (!el.isConnected || revision !== embedRevision) return;
         el.textContent = '';
         delete el.dataset.failed;
-        const p = new Ctor({ container: el, gapless: el.dataset.type === 'album', theme: 'var(--theme-color)', preload: 'none', listMaxHeight: `${EMBED_LIST_HEIGHT}px`, lrcType: 3, audio });
+        const p = new Ctor({ container: el, gapless: el.dataset.type === 'album' || el.dataset.type === 'playlist', theme: 'var(--theme-color)', preload: 'none', listMaxHeight: `${EMBED_LIST_HEIGHT}px`, lrcType: 3, audio });
         labelControls(el);
         connectPlayback(p);
         pagePlayers.push(p);

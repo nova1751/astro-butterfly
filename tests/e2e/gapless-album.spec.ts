@@ -17,38 +17,40 @@ function wav(frames: number) {
   return buffer;
 }
 
-test('album embeds schedule adjacent tracks on the same audio frame @mobile', async ({ page }) => {
-  await page.addInitScript(() => {
-    const starts: Start[] = [];
-    window.albumStarts = starts;
-    const original = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      original.apply(this, args);
-      if (this.buffer) starts.push({ when: args[0] ?? 0, frames: this.buffer.length, rate: this.buffer.sampleRate });
-    };
+for (const type of ['playlist', 'album']) {
+  test(`${type} embeds schedule adjacent tracks on the same audio frame @mobile`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const starts: Start[] = [];
+      window.albumStarts = starts;
+      const original = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        original.apply(this, args);
+        if (this.buffer) starts.push({ when: args[0] ?? 0, frames: this.buffer.length, rate: this.buffer.sampleRate });
+      };
+    });
+    // The starter theme has no music page. Insert the markup produced by its music directive.
+    await page.route((url) => url.pathname === '/', async (route) => {
+      const response = await route.fetch();
+      const embed = `<div data-meting data-api="/test-album/list" data-type="${type}" data-server="netease" data-id="fixture"></div>`;
+      await route.fulfill({ response, body: (await response.text()).replace('</body>', embed + '</body>') });
+    });
+    const tracks = [50013, 63127, 77249].map((frames, index) => ({
+      frames, name: `Part ${index + 1}`, url: `/test-album/${index}.wav`,
+    }));
+    await page.route('**/test-album/list', (route) => route.fulfill({ json: tracks }));
+    for (const track of tracks) {
+      await page.route('**' + track.url, (route) => route.fulfill({ contentType: 'audio/wav', body: wav(track.frames) }));
+    }
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const player = page.locator(`[data-meting][data-type="${type}"]`).first();
+    await player.locator('.aplayer-button').click();
+    await expect(player.locator('.aplayer-title')).toHaveText('Part 3');
+    const starts = await page.evaluate(() => window.albumStarts?.slice(0, 3) ?? []);
+    expect(starts).toHaveLength(3);
+    for (const [index, current] of starts.slice(1).entries()) {
+      const previous = starts[index]!;
+      expect(current.rate).toBe(previous.rate);
+      expect(Math.round(current.when * current.rate) - Math.round(previous.when * previous.rate)).toBe(previous.frames);
+    }
   });
-  // The starter theme has no music page. Insert the markup produced by its music directive.
-  await page.route((url) => url.pathname === '/', async (route) => {
-    const response = await route.fetch();
-    const embed = '<div data-meting data-api="/test-album/list" data-type="album" data-server="netease" data-id="fixture"></div>';
-    await route.fulfill({ response, body: (await response.text()).replace('</body>', embed + '</body>') });
-  });
-  const tracks = [50013, 63127, 77249].map((frames, index) => ({
-    frames, name: `Part ${index + 1}`, url: `/test-album/${index}.wav`,
-  }));
-  await page.route('**/test-album/list', (route) => route.fulfill({ json: tracks }));
-  for (const track of tracks) {
-    await page.route('**' + track.url, (route) => route.fulfill({ contentType: 'audio/wav', body: wav(track.frames) }));
-  }
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const album = page.locator('[data-meting][data-type="album"]').first();
-  await album.locator('.aplayer-button').click();
-  await expect(album.locator('.aplayer-title')).toHaveText('Part 3');
-  const starts = await page.evaluate(() => window.albumStarts?.slice(0, 3) ?? []);
-  expect(starts).toHaveLength(3);
-  for (const [index, current] of starts.slice(1).entries()) {
-    const previous = starts[index]!;
-    expect(current.rate).toBe(previous.rate);
-    expect(Math.round(current.when * current.rate) - Math.round(previous.when * previous.rate)).toBe(previous.frames);
-  }
-});
+}
