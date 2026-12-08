@@ -308,8 +308,7 @@
      under them; folded it stays below: its box still spans the bottom strip. */
   :root .aplayer.aplayer-fixed { --ap-fixed-width: 100vw; }
   :root .aplayer.aplayer-fixed:not(.aplayer-narrow) { z-index: 101; }
-  /* shorter embed playlists on phones (content.css reserves the same height) */
-  .music-embed.aplayer .aplayer-list,
+  /* Cap the scrolling rows. APlayer controls the outer list height when it folds. */
   .music-embed.aplayer .aplayer-list ol {
     max-height: 300px !important;
   }
@@ -327,5 +326,12 @@
   :root .aplayer.aplayer-fixed .aplayer-lrc p {
     font-size: 12px;
     line-height: 16px;
+  }
+}
+
+@media (max-width: 768px) and (pointer: coarse) {
+  .music-embed.aplayer .aplayer-time button.aplayer-icon {
+    padding: 5px;
+    margin-block: -5px;
   }
 }
