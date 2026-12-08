@@ -35,6 +35,7 @@ for (const type of ['playlist', 'album']) {
       await route.fulfill({ response, body: (await response.text()).replace('</body>', embed + '</body>') });
     });
     const tracks = [50013, 63127, 77249].map((frames, index) => ({
+      lrc: 'data:text/plain,' + encodeURIComponent('[00:00]Opening\n[00:01]playing gypsy'),
       frames, name: `Part ${index + 1}`, url: `/test-album/${index}.wav`,
     }));
     await page.route('**/test-album/list', (route) => route.fulfill({ json: tracks }));
@@ -43,6 +44,15 @@ for (const type of ['playlist', 'album']) {
     }
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const player = page.locator(`[data-meting][data-type="${type}"]`).first();
+    await expect(player.locator('.aplayer-icon-order')).toHaveAttribute('aria-pressed', 'false');
+    const lyric = player.locator('.aplayer-lrc');
+    await expect(lyric.locator('p').nth(1)).toHaveText('playing gypsy');
+    const fitsBothRows = await lyric.evaluate((viewport) => {
+      const rows = viewport.querySelectorAll('p');
+      return rows[0]!.getBoundingClientRect().top >= viewport.getBoundingClientRect().top - 0.5 &&
+        rows[1]!.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().bottom + 0.5;
+    });
+    expect(fitsBothRows).toBe(true);
     await player.locator('.aplayer-button').click();
     await expect(player.locator('.aplayer-title')).toHaveText('Part 3');
     const starts = await page.evaluate(() => window.albumStarts?.slice(0, 3) ?? []);

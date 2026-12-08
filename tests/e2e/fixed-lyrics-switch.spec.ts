@@ -27,6 +27,7 @@ test('tracks with immediate lyrics never flash a title or an empty floating lyri
   const current = pill.locator('.aplayer-lrc-current');
   await player.locator('[data-music-start]').click();
   await expect(player).toHaveAttribute('data-state', 'ready');
+  await expect(player.locator('.aplayer-icon-order')).toHaveAttribute('aria-pressed', 'true');
   await player.locator('.aplayer-icon-lrc').click();
   await expect(current).toHaveText(/first line/);
   await expect(pill).toHaveCSS('opacity', '1');

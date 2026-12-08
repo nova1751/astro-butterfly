@@ -55,7 +55,6 @@
 :root .aplayer .aplayer-lrc { background: transparent; text-shadow: none; }
 :root .aplayer .aplayer-lrc::before,
 :root .aplayer .aplayer-lrc::after { display: none; }
-/* APlayer advances lyrics in 16px steps: keep that line height and its transforms. */
 :root .aplayer .aplayer-lrc p { font-size: 13px; color: var(--ap-lyric-muted); opacity: 1; }
 :root .aplayer:not(.aplayer-fixed) .aplayer-lrc .aplayer-lrc-contents { transition: transform 0.15s ease-out; }
 :root .aplayer:not(.aplayer-fixed) .aplayer-lrc p { transition: color 0.15s ease-out; }
