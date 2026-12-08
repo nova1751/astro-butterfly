@@ -32,7 +32,7 @@ A blog theme for [Astro](https://astro.build) with the look of [hexo-theme-butte
 **Optional services**, each switched on by filling in a key
 - [Twikoo](https://twikoo.js.org/) comments and a recent-comments widget.
 - An aside clock with weather for the visitor's location ([QWeather](https://dev.qweather.com/), worldwide).
-- A floating [APlayer](https://aplayer.js.org/) music player fed by a Meting API.
+- A floating [APlayer](https://github.com/nova1751/aplayer) music player fed by a Meting API.
 - [Busuanzi](https://busuanzi.ibruce.info/) visitor counters.
 
 **Small and robust in the browser**

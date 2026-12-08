@@ -111,9 +111,9 @@ test('switching tracks scrolls from the playlist position and follows the latest
     body: '<meta name="viewport" content="width=device-width"><div style="height: 2400px"><div id="player" style="position: fixed; top: 0; width: 280px"></div></div>',
   }));
   await page.goto('http://aplayer.test/');
-  await page.addStyleTag({ path: require.resolve('aplayer/dist/APlayer.min.css') });
+  await page.addStyleTag({ path: require.resolve('@nova1751/aplayer/style.css') });
   await page.addStyleTag({ content: '.aplayer .aplayer-list ol li { height: 42px; }' });
-  await page.addScriptTag({ path: require.resolve('aplayer/dist/APlayer.min.js') });
+  await page.addScriptTag({ path: require.resolve('@nova1751/aplayer/dist/APlayer.min.js') });
 
   const result = await page.evaluate(async () => {
     const { APlayer } = window as unknown as {
@@ -205,9 +205,9 @@ test('the first click animates the fixed player open @mobile', async ({ page, is
 test('the fixed player keeps its hover preview stable and tucks back to the tab', async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   await page.goto('/');
-  await page.addStyleTag({ path: require.resolve('aplayer/dist/APlayer.min.css') });
+  await page.addStyleTag({ path: require.resolve('@nova1751/aplayer/style.css') });
   await page.addStyleTag({ path: aplayerSkinCss });
-  await page.addScriptTag({ path: require.resolve('aplayer/dist/APlayer.min.js') });
+  await page.addScriptTag({ path: require.resolve('@nova1751/aplayer/dist/APlayer.min.js') });
   await page.evaluate(() => {
     const container = document.createElement('div');
     container.id = 'global-music';

@@ -1,8 +1,9 @@
-import aplayerCss from 'aplayer/dist/APlayer.min.css?url';
+import type Player from '@nova1751/aplayer';
+import aplayerCss from '@nova1751/aplayer/style.css?url';
 import aplayerSkinCss from '../styles/aplayer-skin.css?url';
 import { loadStyle } from './load-style';
 import { bindLyricClock } from './lyric-clock';
-import { setupFixedLyrics, type FixedLyricsPlayer } from './music-lyrics';
+import { setupFixedLyrics } from './music-lyrics';
 import { load, save, toast } from './store';
 
 /**
@@ -11,12 +12,7 @@ import { load, save, toast } from './store';
  * - Global fixed player: created once, lives in a `transition:persist` container.
  * - `::music{}` embeds on the music page: created per page, destroyed on navigation.
  */
-type APlayerInstance = FixedLyricsPlayer & {
-  destroy: () => void;
-  pause: () => void;
-  list: { add: (audio: Playlist) => void; switch: (index: number) => void };
-};
-type APlayerCtor = new (o: object) => APlayerInstance;
+
 type Track = { name?: string; title?: string; artist?: string; author?: string; url: string; pic?: string; cover?: string; lrc?: string };
 
 /** Rows an embed playlist shows on desktop before it scrolls: 32px each plus a 1px divider. */
@@ -32,17 +28,17 @@ const WARM_UP_PAUSED = 'music-warm-up-paused';
 /** The API's own explanation, worth showing as is (e.g. its daily limit was reached). */
 class MetingRefusal extends Error {}
 
-let APlayer: APlayerCtor | undefined;
-let globalPlayer: APlayerInstance | undefined;
-let pagePlayers: APlayerInstance[] = [];
+let APlayer: typeof Player | undefined;
+let globalPlayer: Player | undefined;
+let pagePlayers: Player[] = [];
 
 async function loadAPlayer() {
   if (!APlayer) {
     // Call loadStyle(aplayerCss) first so DOM stylesheet order puts our skin after APlayer's defaults while both fetch in parallel.
     const baseCss = loadStyle(aplayerCss);
     const skinCss = loadStyle(aplayerSkinCss);
-    const [mod] = await Promise.all([import('aplayer'), baseCss, skinCss]);
-    APlayer = (mod.default ?? mod) as unknown as APlayerCtor;
+    const [mod] = await Promise.all([import('@nova1751/aplayer'), baseCss, skinCss]);
+    APlayer = mod.default;
   }
   return APlayer;
 }
@@ -90,8 +86,8 @@ let startCover: HTMLImageElement | undefined;
 let coverWarmup: Promise<void> | undefined;
 
 /** The track the global player opens on, chosen once so its cover can be ready first. */
-function pickStart(list: Playlist) {
-  startIndex ??= Math.floor(Math.random() * list.length);
+function pickStart(list: Playlist, album: boolean) {
+  startIndex ??= album ? 0 : Math.floor(Math.random() * list.length);
   return startIndex;
 }
 
@@ -100,8 +96,8 @@ function pickStart(list: Playlist) {
  * frame. Meting answers with an uncacheable redirect to the image, so the track keeps
  * the final address: the cached image, with no further request to the API.
  */
-async function preloadStartCover(list: Playlist) {
-  const track = list[pickStart(list)];
+async function preloadStartCover(list: Playlist, album: boolean) {
+  const track = list[pickStart(list, album)];
   if (!track?.cover || startCover) return;
   const res = await fetch(track.cover);
   await res.body?.cancel();
@@ -123,17 +119,13 @@ export function warmUp() {
   if (conn?.saveData || /2g/.test(conn?.effectiveType ?? '')) return;
   loadAPlayer().catch(() => {});
   if (!load(WARM_UP_PAUSED)) {
-    coverWarmup ??= getGlobalList(el).then(preloadStartCover).catch(() => { coverWarmup = undefined; });
+    coverWarmup ??= getGlobalList(el).then((list) => preloadStartCover(list, el.dataset.type === 'album')).catch(() => { coverWarmup = undefined; });
   }
 }
 
-/** Only one player makes sound at a time (APlayer mutex across instances). */
-function connectPlayback(p: APlayerInstance) {
-  const stop = bindLyricClock(p.audio, () => p.lrc.current, () => {
-    if (p.lrc.current.length) p.lrc.update();
-  });
-  p.on('destroy', stop);
-  p.on('play', () => [globalPlayer, ...pagePlayers].forEach((o) => o && o !== p && o.pause()));
+function connectPlayback(player: Player) {
+  const lrc = player.lrc;
+  if (lrc) bindLyricClock(player, () => lrc.current, () => lrc.update());
 }
 
 export async function initGlobal() {
@@ -144,14 +136,16 @@ export async function initGlobal() {
   if (trigger) trigger.disabled = true;
   try {
     const [Ctor, list] = await Promise.all([loadAPlayer(), getGlobalList(el)]);
-    const start = pickStart(list);
+    const album = el.dataset.type === 'album';
+    const start = pickStart(list, album);
     // APlayer builds the fixed player in mini mode. Suppress its setup transitions.
     el.classList.add('ap-init');
     globalPlayer = new Ctor({
       container: el,
       fixed: true,
       autoplay: false,
-      order: 'random',
+      order: 'list',
+      gapless: album || el.dataset.type === 'playlist',
       preload: 'none',
       volume: 0.55,
       theme: 'var(--theme-color)',
@@ -159,9 +153,8 @@ export async function initGlobal() {
       audio: [],
     });
     setupFixedLyrics(el, globalPlayer);
-    // Given tracks, APlayer starts on a random one of its own, fetching its cover and
-    // lyrics. Hold that back and start on ours: the list keeps its order, and every
-    // track still joins the random order.
+    // Start at the warmed cover without selecting and loading another track first.
+    // Keep the collection in its original order for subsequent transitions.
     const playerList = globalPlayer.list;
     playerList.switch = () => {};
     playerList.add(list);
@@ -169,8 +162,7 @@ export async function initGlobal() {
     playerList.switch(start);
     labelControls(el);
     // Lyrics start off, and the LRC button turns them on when wanted.
-    // Use the button so APlayer's visibility and button state stay in sync.
-    el.querySelector<HTMLButtonElement>('.aplayer-icon-lrc')!.click();
+    globalPlayer.lrc?.hide();
     connectPlayback(globalPlayer);
     trigger?.remove();
     // Resolve the tucked layout before hover can pull the cover into view.
@@ -186,7 +178,9 @@ export async function initGlobal() {
   }
 }
 
+let embedRevision = 0;
 export async function initEmbeds() {
+  const revision = ++embedRevision;
   pagePlayers.forEach((p) => p.destroy());
   pagePlayers = [];
   const embeds = [...document.querySelectorAll<HTMLElement>('[data-meting]')];
@@ -197,13 +191,15 @@ export async function initEmbeds() {
       try {
         // each embed carries the API itself, so it works without the floating player
         const audio = await fetchList(el.dataset.api!, el.dataset.server!, el.dataset.type!, el.dataset.id!);
+        if (!el.isConnected || revision !== embedRevision) return;
         el.textContent = '';
         delete el.dataset.failed;
-        const p = new Ctor({ container: el, theme: 'var(--theme-color)', preload: 'none', listMaxHeight: `${EMBED_LIST_HEIGHT}px`, lrcType: 3, audio });
+        const p = new Ctor({ container: el, gapless: el.dataset.type === 'album' || el.dataset.type === 'playlist', theme: 'var(--theme-color)', preload: 'none', listMaxHeight: `${EMBED_LIST_HEIGHT}px`, lrcType: 3, audio });
         labelControls(el);
         connectPlayback(p);
         pagePlayers.push(p);
       } catch (e) {
+        if (!el.isConnected || revision !== embedRevision) return;
         el.dataset.failed = '';
         el.innerHTML = '<span></span>，<button type="button" class="hl-label">重试</button>';
         el.querySelector('span')!.textContent = e instanceof MetingRefusal ? `歌单加载失败：${e.message}` : '歌单加载失败';
@@ -237,15 +233,8 @@ function labelControls(el: HTMLElement) {
   for (const [icon, label] of Object.entries(labels)) {
     el.querySelectorAll(`.aplayer-icon-${icon}`).forEach((b) => b.setAttribute('aria-label', label));
   }
-  const toggle = el.querySelector<HTMLElement>('.aplayer-miniswitcher');
-  if (toggle) {
-    toggle.setAttribute('role', 'button');
-    toggle.tabIndex = 0;
-    toggle.setAttribute('aria-label', '展开或收起音乐播放器');
-    toggle.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle.click(); }
-    });
-  }
+  const toggle = el.querySelector<HTMLButtonElement>('.aplayer-miniswitcher button');
+  toggle?.setAttribute('aria-label', '展开或收起音乐播放器');
 }
 
 // One-time listeners for the active player and page embeds.
@@ -260,6 +249,7 @@ document.addEventListener('keydown', (e) => {
   collapseGlobal(true);
 });
 document.addEventListener('astro:before-swap', () => {
+  ++embedRevision;
   pagePlayers.forEach((p) => p.destroy());
   pagePlayers = [];
 });

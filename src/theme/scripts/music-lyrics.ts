@@ -1,11 +1,6 @@
-type Cue = [time: number, text: string];
+import type Player from '@nova1751/aplayer';
 
-export type FixedLyricsPlayer = {
-  audio: HTMLAudioElement;
-  list: { audios: { name?: string; artist?: string; lrc?: string }[] };
-  lrc: { current: Cue[]; switch: (index: number) => void; update: (time?: number) => void };
-  on: (event: string, callback: () => void) => void;
-};
+type Cue = [time: number, text: string];
 
 export function parseLyrics(source: string): Cue[] {
   const cues = new Map<number, string>();
@@ -22,7 +17,9 @@ export function parseLyrics(source: string): Cue[] {
 }
 
 /** Keep APlayer's controls and playback clock, with a separate fixed-player lyric viewport. */
-export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
+export function setupFixedLyrics(root: HTMLElement, player: Player) {
+  const lrc = player.lrc;
+  if (!lrc) return;
   const contents = root.querySelector<HTMLElement>('.aplayer-lrc-contents')!;
   const viewport = document.createElement('div');
   viewport.className = 'aplayer-lrc-viewport';
@@ -47,11 +44,11 @@ export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
     current = index;
   }
 
-  function render(next: Cue[], title = '') {
+  const render = (next: Cue[], title = '') => {
     const showTitle = Boolean(title) && (!next.length || next[0][0] > 0);
     firstLyricIndex = showTitle ? 1 : 0;
     cues = showTitle ? [[0, title], ...next] : next;
-    player.lrc.current = cues;
+    lrc.current = cues;
     current = -1;
     contents.classList.remove('aplayer-lrc-sliding');
     contents.style.transform = '';
@@ -62,10 +59,10 @@ export function setupFixedLyrics(root: HTMLElement, player: FixedLyricsPlayer) {
     });
     contents.replaceChildren(...lines);
     update(player.audio.currentTime, false);
-  }
+  };
 
-  player.lrc.update = update;
-  player.lrc.switch = (index) => {
+  lrc.update = update;
+  lrc.switch = (index) => {
     request?.abort();
     const track = player.list.audios[index];
     const artist = track?.artist?.trim();
