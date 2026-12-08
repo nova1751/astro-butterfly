@@ -13,7 +13,7 @@ import { load, save, toast } from './store';
  * - `::music{}` embeds on the music page: created per page, destroyed on navigation.
  */
 
-type Track = { name?: string; title?: string; artist?: string; author?: string; url: string; pic?: string; cover?: string; lrc?: string };
+type Track = { name?: string; title?: string; artist?: string; author?: string; album?: string; url: string; pic?: string; cover?: string; lrc?: string };
 
 /** Rows an embed playlist shows on desktop before it scrolls: 32px each plus a 1px divider. */
 const EMBED_LIST_ROWS = 24;
@@ -43,7 +43,7 @@ async function loadAPlayer() {
   return APlayer;
 }
 
-type Playlist = { name?: string; artist?: string; url: string; cover?: string; lrc?: string }[];
+type Playlist = { name?: string; artist?: string; album?: string; url: string; cover?: string; lrc?: string }[];
 
 async function fetchList(api: string, server: string, type: string, id: string): Promise<Playlist> {
   const key = `music-list:${server}:${type}:${id}`;
@@ -58,6 +58,7 @@ async function fetchList(api: string, server: string, type: string, id: string):
   const list = data.map((t) => ({
     name: t.name ?? t.title,
     artist: t.artist ?? t.author,
+    album: typeof t.album === 'string' ? t.album : undefined,
     url: t.url,
     cover: t.pic ?? t.cover,
     // Given no address APlayer requests the current page and runs its lyric regex over
