@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 type Start = { when: number; frames: number; rate: number };
 
+declare global {
+  interface Window { albumStarts?: Start[] }
+}
+
 function wav(frames: number) {
   const rate = 44100;
   const buffer = Buffer.alloc(44 + frames * 2);
@@ -16,7 +20,7 @@ function wav(frames: number) {
 test('album embeds schedule adjacent tracks on the same audio frame @mobile', async ({ page }) => {
   await page.addInitScript(() => {
     const starts: Start[] = [];
-    Object.assign(window, { albumStarts: starts });
+    window.albumStarts = starts;
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       original.apply(this, args);
@@ -40,7 +44,7 @@ test('album embeds schedule adjacent tracks on the same audio frame @mobile', as
   const album = page.locator('[data-meting][data-type="album"]').first();
   await album.locator('.aplayer-button').click();
   await expect(album.locator('.aplayer-title')).toHaveText('Part 3');
-  const starts = await page.evaluate(() => (window as Window & { albumStarts: Start[] }).albumStarts.slice(0, 3));
+  const starts = await page.evaluate(() => window.albumStarts?.slice(0, 3) ?? []);
   expect(starts).toHaveLength(3);
   for (const [index, current] of starts.slice(1).entries()) {
     const previous = starts[index]!;
