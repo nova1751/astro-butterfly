@@ -35,7 +35,7 @@ for (const type of ['playlist', 'album']) {
       await route.fulfill({ response, body: (await response.text()).replace('</body>', embed + '</body>') });
     });
     const tracks = [50013, 63127, 77249].map((frames, index) => ({
-      lrc: 'data:text/plain,' + encodeURIComponent('[00:00]Opening\n[00:01]playing gypsy'),
+      lrc: 'data:text/plain,' + encodeURIComponent(`[00:00]${'A long opening line '.repeat(12)}\n[00:01]playing gypsy`),
       frames, name: `Part ${index + 1}`, url: `/test-album/${index}.wav`,
     }));
     await page.route('**/test-album/list', (route) => route.fulfill({ json: tracks }));
