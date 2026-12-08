@@ -36,7 +36,7 @@ for (const type of ['playlist', 'album']) {
     });
     const tracks = [50013, 63127, 77249].map((frames, index) => ({
       lrc: 'data:text/plain,' + encodeURIComponent(`[00:00]${'A long opening line '.repeat(12)}\n[00:01]playing gypsy`),
-      frames, name: `Part ${index + 1}`, url: `/test-album/${index}.wav`,
+      frames, name: `Part ${index + 1}`, album: 'Continuous', url: `/test-album/${index}.wav`,
     }));
     await page.route('**/test-album/list', (route) => route.fulfill({ json: tracks }));
     for (const track of tracks) {
@@ -55,6 +55,10 @@ for (const type of ['playlist', 'album']) {
     expect(fitsBothRows).toBe(true);
     await player.locator('.aplayer-button').click();
     await expect(player.locator('.aplayer-title')).toHaveText('Part 3');
+    await expect.poll(() => page.evaluate(() => {
+      const track = navigator.mediaSession.metadata;
+      return [track?.title, track?.album];
+    })).toEqual(['Part 3', 'Continuous']);
     const starts = await page.evaluate(() => window.albumStarts?.slice(0, 3) ?? []);
     expect(starts).toHaveLength(3);
     for (const [index, current] of starts.slice(1).entries()) {
