@@ -25,5 +25,9 @@ export function initSidebar() {
   document.addEventListener('close', (e) => {
     if ((e.target as Element).id === 'sidebar') document.documentElement.style.overflow = '';
   }, true);
+  // The desktop header replaces the drawer trigger at the same breakpoint.
+  matchMedia('(max-width: 900px)').addEventListener('change', ({ matches }) => {
+    if (!matches) close();
+  });
   document.addEventListener('astro:before-swap', close);
 }
