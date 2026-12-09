@@ -135,8 +135,7 @@ test('media keys leave pointer focus quiet on the seek bar and music page', asyn
 });
 
 test('embedded playlist can be folded, reopened and selected @mobile', async ({ page, isMobile }) => {
-  // This width shows all mode buttons beside a 100px cover.
-  if (isMobile) await page.setViewportSize({ width: 375, height: 812 });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 812 });
   const songs = Array.from({ length: 12 }, (_, i) => ({ name: `Track ${i + 1}`, artist: 'Test artist', url: '/track.wav' }));
   await page.route((url) => url.pathname === '/', async (route) => {
     const response = await route.fetch();
@@ -152,11 +151,25 @@ test('embedded playlist can be folded, reopened and selected @mobile', async ({ 
   const list = player.locator('.aplayer-list');
   const toggle = () => isMobile ? menu.tap() : menu.click();
 
+  const order = player.locator('.aplayer-icon-order');
+  const loop = player.locator('.aplayer-icon-loop');
+  await expect(order).toBeVisible();
+  await expect(loop).toBeVisible();
+  const clock = (await player.locator('.aplayer-time-inner').boundingBox())!;
+  for (const control of [order, loop, menu]) {
+    const button = (await control.boundingBox())!;
+    expect(Math.abs(button.y + button.height / 2 - clock.y - clock.height / 2)).toBeLessThan(3);
+  }
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
   if (isMobile) {
     await expect(list).toHaveCSS('height', '300px');
     const target = (await menu.boundingBox())!;
     expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(24);
+    await order.tap();
+    await expect(order).toHaveAttribute('aria-pressed', 'true');
+    const originalLoop = await loop.getAttribute('aria-label');
+    await loop.tap();
+    await expect(loop).not.toHaveAttribute('aria-label', originalLoop!);
     const seek = (await player.getByRole('slider').first().boundingBox())!;
     expect(seek.width).toBeGreaterThanOrEqual(48);
   }
