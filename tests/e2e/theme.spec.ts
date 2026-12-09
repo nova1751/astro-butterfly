@@ -149,6 +149,27 @@ test('nav dropdown reports its state and closes with Escape', async ({ page }) =
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('mobile navigation releases the page when desktop navigation appears @mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const trigger = page.locator('[data-sidebar-open]');
+  const drawer = page.locator('#sidebar');
+  await trigger.click();
+  await page.setViewportSize({ width: 900, height: 430 });
+  await expect(drawer).toBeVisible();
+  await page.setViewportSize({ width: 901, height: 430 });
+  await expect(trigger).toBeHidden();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  const link = page.locator('#nav .menus-items a.menu-link').first();
+  await link.click({ trial: true });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(drawer).toBeHidden();
+  await trigger.click();
+  await expect(drawer).toBeVisible();
+});
+
 test('mobile drawer keeps focus inside and closes with Escape @mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
