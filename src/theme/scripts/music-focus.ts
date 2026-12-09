@@ -1,10 +1,10 @@
-// A media key can turn on :focus-visible for a pointer-focused slider or its
-// enclosing panel without moving focus. Keep Tab and slider navigation native.
+// APlayer handles its own controls. The music page and its tab panels can also
+// retain pointer focus when a system media key changes :focus-visible.
 const pointerFocus = 'data-music-pointer-focus';
 let pointerFocusBeforeBlur: Element | null = null;
 
 function markPointerFocus(el: Element) {
-  if (el.closest('.aplayer') || (el.matches('main, [tabindex], [role="tabpanel"]') && el.querySelector('[data-meting]'))) {
+  if (!el.closest('.aplayer') && el.matches('main, [tabindex], [role="tabpanel"]') && el.querySelector('[data-meting]')) {
     el.setAttribute(pointerFocus, '');
   }
 }
