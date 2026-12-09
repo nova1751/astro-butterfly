@@ -40,16 +40,9 @@
 :root .aplayer .aplayer-info .aplayer-controller .aplayer-bar-wrap .aplayer-bar .aplayer-played .aplayer-thumb { background: var(--theme-color) !important; }
 :root .aplayer .aplayer-info .aplayer-controller .aplayer-bar-wrap { min-width: 0; }
 :root .aplayer .aplayer-info .aplayer-controller .aplayer-time { flex: none; }
-/* Time + five icons need ~160px; in narrow players the progress bar would
-   collapse to nothing. Drop the rarely used volume / order / loop buttons
-   (phones use hardware volume) so the bar keeps a usable width. */
-/* A media query, not a container query: container-type on .aplayer-info
-   would stop it sitting beside the floated cover, so it would drop below
-   it for a moment while the fixed player opens. */
+/* The fixed player keeps its compact control layout at the smallest widths. */
 @media (max-width: 360px) {
-  :root .aplayer .aplayer-info .aplayer-controller .aplayer-volume-wrap,
-  :root .aplayer .aplayer-info .aplayer-controller .aplayer-icon-order,
-  :root .aplayer .aplayer-info .aplayer-controller .aplayer-icon-loop { display: none; }
+  :root .aplayer.aplayer-fixed .aplayer-info .aplayer-controller :is(.aplayer-volume-wrap, .aplayer-icon-order, .aplayer-icon-loop) { display: none; }
 }
 
 :root .aplayer .aplayer-lrc { background: transparent; text-shadow: none; }
@@ -78,7 +71,18 @@
   --ap-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
-:root .music-embed.aplayer { box-sizing: border-box; width: 100%; }
+/* Keep Safari from breaking the final button away from the clock and its siblings. */
+:root .music-embed.aplayer { box-sizing: border-box; width: 100%; container-type: inline-size; }
+.music-embed.aplayer .aplayer-time {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.music-embed.aplayer.aplayer-withlist .aplayer-time .aplayer-icon-order,
+.music-embed.aplayer .aplayer-time .aplayer-icon-loop { display: inline-block; }
+.music-embed.aplayer.aplayer-mobile .aplayer-volume-wrap { display: none; }
 
 :root .aplayer .aplayer-list ol {
   scrollbar-width: thin;
@@ -329,21 +333,28 @@
   }
 }
 
-@media (max-width: 768px) and (pointer: coarse) {
-  .music-embed.aplayer.aplayer-withlrc .aplayer-info {
-    height: auto;
-    min-height: 100px;
+/* On a small card the controls can use the width under the cover and lyrics. */
+@container (max-width: 360px) {
+  .music-embed.aplayer .aplayer-body {
+    display: grid;
+    grid-template: "cover title" auto "cover lyrics" 1fr "controls controls" auto / auto minmax(0, 1fr);
   }
-  .music-embed.aplayer .aplayer-controller {
-    flex-wrap: wrap;
-    row-gap: 10px;
+  .music-embed.aplayer .aplayer-body .aplayer-info { display: contents; }
+  .music-embed.aplayer .aplayer-pic { grid-area: cover; }
+  .music-embed.aplayer .aplayer-body .aplayer-music { grid-area: title; margin: 10px 7px 0 12px; }
+  .music-embed.aplayer .aplayer-body .aplayer-lrc { grid-area: lyrics; align-self: center; margin: 0 7px; }
+  .music-embed.aplayer .aplayer-body .aplayer-controller {
+    grid-area: controls;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 7px;
   }
-  .music-embed.aplayer .aplayer-controller .aplayer-bar-wrap {
-    flex: 1 0 48px;
-  }
-  .music-embed.aplayer .aplayer-controller .aplayer-time {
-    margin-left: auto;
-  }
+  .music-embed.aplayer .aplayer-body .aplayer-controller .aplayer-time { position: static; height: auto; padding: 0; }
+  .music-embed.aplayer .aplayer-body .aplayer-controller .aplayer-bar-wrap { padding-block: 10px; }
+  .music-embed.aplayer .aplayer-body .aplayer-time button.aplayer-icon { margin-block: 0; }
+}
+
+@media (pointer: coarse) {
   .music-embed.aplayer .aplayer-time button.aplayer-icon {
     padding: 5px;
     margin-block: -5px;
