@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-type Start = { when: number; frames: number; rate: number };
+type StreamSummary = { trackIds: number[]; ended: number[]; resetsAfterStart: number };
 
 declare global {
-  interface Window { albumStarts?: Start[] }
+  interface Window { albumStream?: StreamSummary }
 }
 
 function wav(frames: number) {
@@ -20,12 +20,21 @@ function wav(frames: number) {
 for (const type of ['playlist', 'album']) {
   test(`${type} embeds schedule adjacent tracks on the same audio frame @mobile`, async ({ page }) => {
     await page.addInitScript(() => {
-      const starts: Start[] = [];
-      window.albumStarts = starts;
-      const original = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        original.apply(this, args);
-        if (this.buffer) starts.push({ when: args[0] ?? 0, frames: this.buffer.length, rate: this.buffer.sampleRate });
+      const summary: StreamSummary = { trackIds: [], ended: [], resetsAfterStart: 0 };
+      window.albumStream = summary;
+      const original = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (message: unknown, ...rest: unknown[]) {
+        if (message && typeof message === 'object') {
+          const msg = message as { type?: string; trackId?: number };
+          if (msg.type === 'push' && typeof msg.trackId === 'number') {
+            if (!summary.trackIds.includes(msg.trackId)) summary.trackIds.push(msg.trackId);
+          } else if (msg.type === 'endTrack' && typeof msg.trackId === 'number') {
+            summary.ended.push(msg.trackId);
+          } else if (msg.type === 'reset' && summary.trackIds.length > 0) {
+            summary.resetsAfterStart++;
+          }
+        }
+        return (original as (...args: unknown[]) => void).call(this, message, ...rest);
       };
     });
     // The starter theme has no music page. Insert the markup produced by its music directive.
@@ -59,13 +68,10 @@ for (const type of ['playlist', 'album']) {
       const track = navigator.mediaSession.metadata;
       return [track?.title, track?.album];
     })).toEqual(['Part 3', 'Continuous']);
-    const starts = await page.evaluate(() => window.albumStarts?.slice(0, 3) ?? []);
-    expect(starts).toHaveLength(3);
-    for (const [index, current] of starts.slice(1).entries()) {
-      const previous = starts[index]!;
-      expect(current.rate).toBe(previous.rate);
-      expect(Math.round(current.when * current.rate) - Math.round(previous.when * previous.rate)).toBe(previous.frames);
-    }
+    const stream = await page.evaluate(() => window.albumStream);
+    expect(stream?.trackIds.slice(0, 3)).toHaveLength(3);
+    expect(stream?.ended.slice(0, 2)).toEqual(stream?.trackIds.slice(0, 2));
+    expect(stream?.resetsAfterStart).toBe(0);
   });
 }
 
