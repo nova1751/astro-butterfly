@@ -30,7 +30,7 @@
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.6",
     "@expressive-code/plugin-line-numbers": "0.44.3",
-    "@nova1751/aplayer": "1.5.3",
+    "@nova1751/aplayer": "1.5.4",
     "@shikijs/colorized-brackets": "4.6.0",
     "astro": "7.4.7",
     "astro-expressive-code": "0.44.3",

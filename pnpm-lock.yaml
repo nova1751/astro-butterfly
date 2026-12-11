@@ -15,8 +15,8 @@ importers:
         specifier: 0.44.3
         version: 0.44.3
       '@nova1751/aplayer':
-        specifier: 1.5.3
-        version: 1.5.3
+        specifier: 1.5.4
+        version: 1.5.4
       '@shikijs/colorized-brackets':
         specifier: 4.6.0
         version: 4.6.0
@@ -630,8 +630,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
-  '@nova1751/aplayer@1.5.3':
-    resolution: {integrity: sha512-Y97gEguzvRJus4XVRtGKRtt5gzeqJ2NG36eEfs4XFrUJa/T34eIn6I77j6oh+QsjaeC8hhmuauAASJYEr2rQgg==}
+  '@nova1751/aplayer@1.5.4':
+    resolution: {integrity: sha512-0n7xbZkn5HOO6lJtboo5sDXBmmV1ubBqODZ7mxHZ0fhQr0mfmEqMkaJxpOUHsn9NOKKUVtIZd0lV3G8GlcLZGw==}
 
   '@oslojs/encoding@1.1.0':
     resolution: {integrity: sha512-70wQhgYmndg4GCPxPPxPGevRKqTIJ2Nh4OkiMWmDAVYsTQ+Ta7Sq+rPevXyXGdzr30/qZBnyOalCszoMxlyldQ==}
@@ -3546,7 +3546,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.4
     optional: true
 
-  '@nova1751/aplayer@1.5.3': {}
+  '@nova1751/aplayer@1.5.4': {}
 
   '@oslojs/encoding@1.1.0': {}
 
