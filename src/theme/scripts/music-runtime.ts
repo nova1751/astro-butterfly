@@ -148,6 +148,7 @@ export async function initGlobal() {
       autoplay: false,
       order: album ? 'list' : 'random',
       gapless: album || el.dataset.type === 'playlist',
+      playOnSkip: true,
       preload: 'none',
       volume: 0.55,
       theme: 'var(--theme-color)',
@@ -195,7 +196,7 @@ export async function initEmbeds() {
         if (!el.isConnected || revision !== embedRevision) return;
         el.textContent = '';
         delete el.dataset.failed;
-        const p = new Ctor({ container: el, gapless: el.dataset.type === 'album' || el.dataset.type === 'playlist', theme: 'var(--theme-color)', preload: 'none', listMaxHeight: `${EMBED_LIST_HEIGHT}px`, lrcType: 3, audio });
+        const p = new Ctor({ container: el, gapless: el.dataset.type === 'album' || el.dataset.type === 'playlist', playOnSkip: true, theme: 'var(--theme-color)', preload: 'none', listMaxHeight: `${EMBED_LIST_HEIGHT}px`, lrcType: 3, audio });
         labelControls(el);
         connectPlayback(p);
         pagePlayers.push(p);
