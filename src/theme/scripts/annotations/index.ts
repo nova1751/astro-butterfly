@@ -25,7 +25,7 @@ import { clearAll, paint, rangeHit } from './highlight';
 import { createMarkers } from './markers';
 import { createPanel, flash } from './panel';
 import { createRail, type RailDraft } from './rail';
-import { fullNavHeight, readingTop, visibleNavHeight } from './render';
+import { navHeightAfterScroll, readingTop, visibleNavHeight } from './render';
 import { createSelectionTrigger } from './selection';
 import { buildIndex, offsetOf, spanToRange, type TextIndex } from './text-index';
 
@@ -47,14 +47,17 @@ async function loadFold() {
   };
 }
 
-/** Keep the currently read line vertically stable if toggling the wide rail reflows the article. */
-function keepReadingPosition(article: HTMLElement, change: () => void) {
-  const box = article.getBoundingClientRect();
-  if (box.bottom < 0 || box.top > innerHeight) return change();
-  const x = box.left + 24;
-  const y = Math.min(Math.max(box.top + 4, innerHeight * 0.3), box.bottom - 4);
-  const caret = document.caretRangeFromPoint?.(x, y);
-  const probe: Range | Element | null = caret && article.contains(caret.startContainer) ? caret : document.elementFromPoint(x, y);
+/** Keep the currently read line (or a specific anchor range) vertically stable if toggling the wide rail reflows the article. */
+function keepReadingPosition(article: HTMLElement, change: () => void, anchorRange?: Range) {
+  let probe: Range | Element | null = anchorRange ?? null;
+  if (!probe) {
+    const box = article.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight) return change();
+    const x = box.left + 24;
+    const y = Math.min(Math.max(box.top + 4, innerHeight * 0.3), box.bottom - 4);
+    const caret = document.caretRangeFromPoint?.(x, y);
+    probe = caret && article.contains(caret.startContainer) ? caret : document.elementFromPoint(x, y);
+  }
   const top = () => (probe instanceof Range ? (probe.getClientRects()[0] ?? probe.getBoundingClientRect()).top : probe?.getBoundingClientRect().top);
   const before = top();
   change();
@@ -72,6 +75,7 @@ function keepReadingPosition(article: HTMLElement, change: () => void) {
 function alignRangeToCard(range: Range, card: HTMLElement | null, isPhone: boolean, sheetBottom: number, behavior: ScrollBehavior = 'smooth') {
   const r = range.getClientRects()[0] ?? range.getBoundingClientRect();
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  const currentNav = visibleNavHeight();
   const computeDesired = (navH: number) => {
     const navBottom = navH + 12;
     let targetY: number;
@@ -81,19 +85,23 @@ function alignRangeToCard(range: Range, card: HTMLElement | null, isPhone: boole
       targetY = navBottom + Math.max(8, (room - r.height) / 2);
     } else if (card) {
       const anchor = card.querySelector<HTMLElement>('.anno-quote') ?? card;
-      const cardY = anchor.getBoundingClientRect().top;
+      // The docked drawer tracks --nav-offset: panel top shifts by `delta` and its
+      // scroll container clamps `scrollTop` if growing reduces maxScrollTop.
+      const delta = navH - currentNav;
+      const list = card.closest<HTMLElement>('.anno-body');
+      const nextScrollTop = list ? Math.min(list.scrollTop, Math.max(0, list.scrollHeight - (list.clientHeight - delta))) : 0;
+      const cardY = anchor.getBoundingClientRect().top + delta + (list ? list.scrollTop - nextScrollTop : 0);
       targetY = Math.min(Math.max(cardY, navBottom), innerHeight - Math.max(r.height, 40) - 16);
     } else {
       targetY = navBottom + Math.max(8, (innerHeight - navBottom - r.height) / 2);
     }
     return Math.min(Math.max(scrollY + r.top - targetY, 0), maxScroll);
   };
-  const currentNav = visibleNavHeight();
   let desired = computeDesired(currentNav);
   if (desired === null) return;
-  // Scrolling up reveals the navbar (unless in read mode), so reserve its full height.
-  if (desired < scrollY - 4 && currentNav === 0 && !document.documentElement.classList.contains('read-mode')) {
-    desired = computeDesired(fullNavHeight());
+  const futureNav = navHeightAfterScroll(desired);
+  if (futureNav !== currentNav) {
+    desired = computeDesired(futureNav);
     if (desired === null) return;
   }
   if (Math.abs(desired - scrollY) > 1) scrollTo({ top: desired, behavior });
@@ -166,14 +174,18 @@ export function initAnnotations() {
     });
   }
 
-  function syncViews(forceRebuild = false) {
+  function syncViews(forceRebuild = false, anchorRange?: Range) {
     const isWide = wide.matches;
     const railOn = isWide && !railHidden && (ordered.length > 0 || Boolean(draft));
     if (railOn !== rail.visible) {
-      keepReadingPosition(article!, () => {
-        document.documentElement.classList.toggle('anno-rail-on', railOn);
-        rail.show(railOn);
-      });
+      keepReadingPosition(
+        article!,
+        () => {
+          document.documentElement.classList.toggle('anno-rail-on', railOn);
+          rail.show(railOn);
+        },
+        anchorRange,
+      );
     }
     btn?.setAttribute('aria-pressed', String(isWide ? railOn : panel.isOpen));
     btn?.setAttribute('title', isWide ? (railOn ? '隐藏划词批注' : '显示划词批注') : '划词批注');
@@ -278,7 +290,7 @@ export function initAnnotations() {
           } catch {
             /* ignore */
           }
-          syncViews(true);
+          syncViews(true, ranges.get(ids[0]));
         }
         select(ids[0]);
       } else {
@@ -351,7 +363,7 @@ export function initAnnotations() {
     if (r && opts.scroll !== false) requestAnimationFrame(() => alignRangeToCard(r, panelCard(id), phone.matches, sheetTop()));
   }
 
-  function openFocus(ids: string[]) {
+  function openFocus(ids: string[], align = false) {
     trigger.hide();
     if (draft) clearDraft();
     focusIds = ids;
@@ -361,7 +373,12 @@ export function initAnnotations() {
     const card = panelCard(ids[0]);
     card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const r = ranges.get(ids[0]);
-    if (r) requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
+    if (!r) return;
+    // Clicking a marker or highlight means the line is already on screen: only scroll if the
+    // phone bottom sheet would cover it, or when arriving from a deep link (`align = true`).
+    if (align || phone.matches) {
+      requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
+    }
   }
 
   function relocate(forceRebuild = false) {
@@ -448,7 +465,7 @@ export function initAnnotations() {
       panel.open();
       return;
     }
-    openFocus([thread.root.id]);
+    openFocus([thread.root.id], true);
     panel.reveal(thread.root.id, id);
   }
 
@@ -505,7 +522,7 @@ export function initAnnotations() {
       if (wide.matches) {
         if (railHidden) {
           railHidden = false;
-          syncViews(true);
+          syncViews(true, ranges.get(ids[0]));
         }
         select(ids[0]);
       } else {

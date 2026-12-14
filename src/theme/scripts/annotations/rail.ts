@@ -8,7 +8,7 @@
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
-import { fullNavHeight, h, readingTop, visibleNavHeight } from './render';
+import { fullNavHeight, h, navHeightAfterScroll, readingTop, visibleNavHeight } from './render';
 
 export interface RailDraft {
   anchor: TextAnchor;
@@ -50,6 +50,8 @@ export function createRail(handlers: RailHandlers) {
   let items: Item[] = [];
   let tail: HTMLElement[] = [];
   let activeId: string | undefined;
+  /** Downward push applied to the active card when earlier cards hit the navbar ceiling. */
+  let activeShift = 0;
   let frame = 0;
   /** Where the clicked quote sat; only a click on the quote moves the page to a reading spot. */
   let quoteTop: number | undefined;
@@ -163,6 +165,7 @@ export function createRail(handlers: RailHandlers) {
 
     const pos: number[] = [];
     const a = placed.findIndex((p) => p.i.id === activeId);
+    activeShift = 0;
     if (a >= 0) {
       pos[a] = placed[a].want;
       for (let k = a - 1; k >= 0; k--) pos[k] = Math.min(placed[k].want, pos[k + 1] - GAP - placed[k].h);
@@ -170,6 +173,7 @@ export function createRail(handlers: RailHandlers) {
       // Only if pushing earlier cards hits the navbar ceiling, shift minimally downward
       if (pos[0] < ceiling) {
         const shift = ceiling - pos[0];
+        activeShift = shift;
         for (let k = 0; k < placed.length; k++) pos[k] += shift;
       }
     } else {
@@ -201,20 +205,20 @@ export function createRail(handlers: RailHandlers) {
     const cardRect = item.el.getBoundingClientRect();
     const cardH = cardRect.height;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const shift = id === activeId ? activeShift : 0;
     const computeNext = (navH: number) => {
       const navBottom = navH + 16;
       const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
       const top = item.range ? lineRect(item.range).top : cardRect.top;
-      const at = (item.range ? preferredTop : undefined) ?? top;
+      const at = (item.range && preferredTop !== undefined ? preferredTop - shift : undefined) ?? top;
       const desired = clamp(reading ? readingTop(at, navBottom, innerHeight) : at, navBottom, maxTop);
       return clamp(scrollY + top - desired, 0, maxScroll);
     };
     const currentNav = visibleNavHeight();
     let next = computeNext(currentNav);
-    // Scrolling up reveals the navbar (unless in read mode), so reserve its full height.
-    if (next < scrollY - 4 && currentNav === 0 && !document.documentElement.classList.contains('read-mode')) {
-      next = computeNext(fullNavHeight());
-    }
+    // Scrolling up reveals the navbar, scrolling down hides it (unless in read mode).
+    const futureNav = navHeightAfterScroll(next);
+    if (futureNav !== currentNav) next = computeNext(futureNav);
     // sub-pixel rounding of card positions is not worth a scroll
     if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
   }

@@ -100,6 +100,18 @@ export function visibleNavHeight(): number {
   return Number.isFinite(n) ? n : fullNavHeight();
 }
 
+/** Navbar height that will occupy the top of the viewport after scrolling to `targetScroll`. */
+export function navHeightAfterScroll(targetScroll: number): number {
+  const root = document.documentElement;
+  if (root.classList.contains('read-mode')) return 0;
+  const full = fullNavHeight();
+  const fixed = targetScroll > 0 && (root.classList.contains('nav-fixed') || targetScroll >= full);
+  if (!fixed) return full;
+  if (targetScroll < scrollY - 4) return full;
+  if (targetScroll > scrollY + 4) return 0;
+  return visibleNavHeight();
+}
+
 /**
  * Where a clicked annotation should rest inside a viewport band [top, bottom]: left where it
  * is if it already sits in the upper half (no needless jumps), otherwise a quarter of the way

@@ -359,6 +359,101 @@ test('medium: docked right-edge drawer opens from a highlight and keeps overlapp
   await expect(panel.locator('[data-thread-id="orphan"]')).toHaveAttribute('data-orphan', '');
 });
 
+test('medium: clicking a marker stays put, and clicking a quote aligns in one click even when the navbar hides or returns', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop medium layout');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  const mid = await page.evaluate(() => {
+    const found: string[] = [];
+    for (const p of document.querySelectorAll('#article-container > p'))
+      for (const n of p.childNodes)
+        if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 20) found.push(n.textContent!.trim().slice(2, 12));
+    return found[Math.floor(found.length / 2)];
+  });
+  seed(backend, 'mid', mid, '中间的批注');
+  await page.reload();
+
+  const settled = async () => {
+    let last = -1;
+    await expect
+      .poll(
+        async () => {
+          const y = await page.evaluate(() => Math.round(scrollY));
+          const still = y === last;
+          last = y;
+          return still;
+        },
+        { intervals: [150] },
+      )
+      .toBe(true);
+  };
+  const textTop = () =>
+    page.evaluate(() => ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0].top);
+
+  const marker = page.locator('.anno-marker');
+  await expect(marker).toHaveCount(1);
+  await page.evaluate(() => {
+    const m = document.querySelector('.anno-marker')!;
+    scrollBy({ top: m.getBoundingClientRect().top - 360, behavior: 'instant' });
+  });
+  const yBefore = await page.evaluate(() => scrollY);
+  await marker.click();
+  const panel = page.locator('#anno-panel');
+  await expect(panel).toBeVisible();
+  await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - yBefore)).toBeLessThanOrEqual(2);
+
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  const quote = panel.locator('[data-thread-id="mid"] .anno-quote');
+  await quote.click();
+  await settled();
+  await expect.poll(() => page.evaluate(() => Math.round(document.getElementById('anno-panel')!.getBoundingClientRect().top))).toBe(0);
+  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
+  const yAfterDown = await page.evaluate(() => scrollY);
+  await quote.click();
+  await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - yAfterDown)).toBeLessThanOrEqual(2);
+
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => Math.round(document.getElementById('anno-panel')!.getBoundingClientRect().top))).toBe(0);
+  await quote.click();
+  await settled();
+  await expect.poll(() => page.evaluate(() => Math.round(document.getElementById('anno-panel')!.getBoundingClientRect().top))).toBe(60);
+  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
+});
+
+test('wide: clicking a collapsed right-edge marker keeps its annotated line steady on screen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'wide layout');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const backend = await fakeTwikoo(page);
+  await page.addInitScript(() => localStorage.setItem('anno-rail-hidden', '1'));
+  await page.goto(POST);
+  const mid = await page.evaluate(() => {
+    const found: string[] = [];
+    for (const p of document.querySelectorAll('#article-container > p'))
+      for (const n of p.childNodes)
+        if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 20) found.push(n.textContent!.trim().slice(2, 12));
+    return found[Math.floor(found.length / 2)];
+  });
+  seed(backend, 'mid', mid, '短批注');
+  await page.reload();
+
+  const marker = page.locator('.anno-marker');
+  await expect(marker).toHaveCount(1);
+  await page.evaluate(() => {
+    const m = document.querySelector('.anno-marker')!;
+    scrollBy({ top: m.getBoundingClientRect().top - 140, behavior: 'instant' });
+  });
+  const textTop = () =>
+    page.evaluate(() => ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0].top);
+  const beforeTop = await textTop();
+  await marker.click();
+  await expect(page.locator('.anno-rail')).toHaveJSProperty('hidden', false);
+  await page.waitForTimeout(350);
+  expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
+});
+
 test('deep link from the newest-comments card focuses the thread', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop layout');
   const backend = await fakeTwikoo(page);

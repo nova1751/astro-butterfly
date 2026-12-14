@@ -291,6 +291,7 @@
   .anno-body {
     flex: 1;
     overflow-y: auto;
+    overflow-anchor: none;
     overscroll-behavior: contain;
     padding: 12px 16px 16px;
   }
