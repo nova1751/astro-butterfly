@@ -9,12 +9,8 @@ import { formatDate } from '@/lib/date';
 import { countWords, formatCount } from '@/lib/wordcount';
 
 interface Props {
-  /**
-   * 'home' = full discovery sidebar; 'post' = author/clock + sticky TOC;
-   * 'archives' | 'categories' | 'tags' = cross-taxonomy cards (never self-repeating);
-   * 'page' = standalone pages (author/clock + sticky recent posts)
-   */
-  mode?: 'home' | 'post' | 'archives' | 'categories' | 'tags' | 'page';
+  /** 'home' = full discovery sidebar; 'post' = profile/clock + sticky TOC; 'page' = profile/clock + sticky recent posts */
+  mode?: 'home' | 'post' | 'page';
 }
 const { mode = 'home' } = Astro.props;
 
@@ -28,8 +24,6 @@ const isHome = mode === 'home';
 const isBarePost = mode === 'post' && !hasSticky;
 
 const showRecent = isHome || mode === 'page';
-const showCategories = isHome || mode === 'archives' || mode === 'tags';
-const showTags = isHome || mode === 'archives' || mode === 'categories';
 
 const recent = showRecent ? [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts) : [];
 
@@ -38,8 +32,8 @@ const [avatar, ...thumbs] = await Promise.all([
   ...recent.map((p) => optimize(coverOf(p), imagePresets.thumb)),
 ]);
 
-// top-level categories, most posts first
-const topCats = showCategories
+// top-level categories, most posts first (home sidebar only)
+const topCats = isHome
   ? cats
       .filter((c) => c.path.length === 1)
       .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name))
@@ -49,16 +43,14 @@ const topCats = showCategories
 // tag cloud: size & colour by frequency (deterministic, unlike Butterfly's random order)
 const maxCount = Math.max(...tags.map((t) => t.posts.length));
 const minCount = Math.min(...tags.map((t) => t.posts.length));
-const cloud = showTags
+const cloud = isHome
   ? [...tags]
       .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name))
       .slice(0, aside.tags)
       .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
       .map((t) => {
         const ratio = maxCount === minCount ? 0.5 : (t.posts.length - minCount) / (maxCount - minCount);
-        const minSize = isHome ? 1.15 : 0.95;
-        const span = isHome ? 0.35 : 0.33;
-        return { ...t, size: (minSize + ratio * span).toFixed(2), mix: Math.round(ratio * 100) };
+        return { ...t, size: (1.15 + ratio * 0.35).toFixed(2), mix: Math.round(ratio * 100) };
       })
   : [];
 
@@ -172,37 +164,6 @@ const buildDate = isHome ? formatDate(new Date()) : '';
                 }
               </ul>
             </section>
-          </div>
-        )}
-
-        {(mode === 'archives' || mode === 'categories' || mode === 'tags') && (
-          <div class="sticky_layout">
-            {showCategories && (
-              <section class="card card-widget card-categories">
-                <h2 class="item-headline"><Icon name="fa6-solid:folder-open" /><span>分类</span></h2>
-                <ul class="card-list">
-                  {topCats.map((c) => (
-                    <li>
-                      <a href={c.url}><span class="card-list-name">{c.name}</span><span class="card-list-count">{c.posts.length}</span></a>
-                    </li>
-                  ))}
-                </ul>
-                {cats.length > aside.categories && <a class="card-more" href={url('/categories/')}>查看更多</a>}
-              </section>
-            )}
-
-            {showTags && (
-              <section class="card card-widget card-tags">
-                <h2 class="item-headline"><Icon name="fa6-solid:tags" /><span>标签</span></h2>
-                <div class="card-tag-cloud">
-                  {cloud.map((t) => (
-                    <a href={t.url} style={`font-size:${t.size}em;color:color-mix(in oklch, var(--theme-pink) ${t.mix}%, var(--theme-color))`} title={`${t.name}（${t.posts.length}）`}>
-                      {t.name}
-                    </a>
-                  ))}
-                </div>
-              </section>
-            )}
           </div>
         )}
 

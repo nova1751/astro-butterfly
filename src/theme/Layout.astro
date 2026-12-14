@@ -22,12 +22,8 @@ export interface Props {
   header?: 'home' | 'page' | 'post';
   topImg?: ImageSource;
   aside?: boolean;
-  /**
-   * 'home' = full discovery sidebar; 'post' = author/clock + sticky TOC;
-   * 'archives' | 'categories' | 'tags' = cross-taxonomy cards (never self-repeating);
-   * 'page' = standalone pages (author/clock + sticky recent posts)
-   */
-  asideMode?: 'home' | 'post' | 'archives' | 'categories' | 'tags' | 'page';
+  /** 'home' = full discovery sidebar; 'post' = profile/clock + sticky TOC; 'page' = profile/clock + sticky recent posts */
+  asideMode?: 'home' | 'post' | 'page';
   ogType?: 'website' | 'article';
   noindex?: boolean;
   published?: Date;
@@ -41,7 +37,7 @@ const {
   header = 'page',
   topImg = site.topImg,
   aside = true,
-  asideMode = header === 'home' ? 'home' : header === 'post' ? 'post' : 'page',
+  asideMode = header,
   ogType = 'website',
   noindex = false,
   published,
