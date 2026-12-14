@@ -290,14 +290,22 @@ test('wide: margin cards scroll naturally with the page, stay steady when on-scr
     }, mid);
 
   const vh = page.viewportSize()!.height;
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 200));
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - 260);
   await settled();
+  const ySteady = await page.evaluate(() => scrollY);
   await quote.click();
   await expect(card).toHaveAttribute('data-active', '');
   await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - ySteady)).toBeLessThanOrEqual(2);
+  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
+
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 70));
+  await settled();
+  await quote.click();
+  await settled();
   const centeredTop = await textTop();
-  expect(centeredTop).toBeGreaterThan(vh * 0.25);
-  expect(centeredTop).toBeLessThan(vh * 0.55);
+  expect(centeredTop).toBeGreaterThan(vh * 0.2);
+  expect(centeredTop).toBeLessThan(vh * 0.6);
   expect(Math.abs(centeredTop - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 
   const y0 = await page.evaluate(() => scrollY);
@@ -456,7 +464,7 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   await expect(marker).toHaveCount(1);
   await page.evaluate(() => {
     const m = document.querySelector('.anno-marker')!;
-    scrollBy({ top: m.getBoundingClientRect().top - 520, behavior: 'instant' });
+    scrollBy({ top: m.getBoundingClientRect().top - 160, behavior: 'instant' });
   });
   const textTop = () =>
     page.evaluate(() => ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0].top);
@@ -465,6 +473,11 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   await expect(page.locator('.anno-rail')).toHaveJSProperty('hidden', false);
   await page.waitForTimeout(350);
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
+
+  await page.evaluate(() => {
+    const r = ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0];
+    scrollBy({ top: r.top - 660, behavior: 'instant' });
+  });
   await page.locator('.anno-rail [data-thread-id="mid"] .anno-content').first().click();
   let lastY = -1;
   await expect

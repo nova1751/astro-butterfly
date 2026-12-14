@@ -296,7 +296,7 @@ export function initAnnotations() {
           }
           syncViews(true, ranges.get(ids[0]));
         }
-        select(ids[0], { scroll: false, related: ids.slice(1) });
+        select(ids[0], { related: ids.slice(1) });
       } else {
         openFocus(ids);
       }
@@ -530,7 +530,7 @@ export function initAnnotations() {
           railHidden = false;
           syncViews(true, ranges.get(nextId));
         }
-        select(nextId, { scroll: false, related: ids.filter((id) => id !== nextId) });
+        select(nextId, { related: ids.filter((id) => id !== nextId) });
       } else {
         openFocus(ids);
       }

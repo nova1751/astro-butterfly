@@ -234,18 +234,28 @@ export function createRail(handlers: RailHandlers) {
   }
 
   /**
-   * Card clicked in the rail (quote, body, or reply): smoothly scroll the outer page so
-   * the annotated line and its aligned card land vertically centered in the viewport.
-   * Deterministic target means repeat clicks or switching cards on the same line stay steady.
+   * Ensure both the annotated text and its aligned card sit comfortably in view:
+   * - If both the text line and the card (or a generous 65%-viewport portion of a very
+   *   tall card) are already unobstructed on screen, leave the outer page steady (0px).
+   * - If either the text is off-screen / behind the navbar or the card would be cut off,
+   *   smoothly scroll the outer page so the pair lands centered in the visible viewport.
    */
   function bringTextToCard(id: string): boolean {
     const item = items.find((i) => i.id === id);
     if (el.hidden || !item || !item.range) return false;
     const rect = lineRect(item.range);
+    const inset = quoteInset(item.el);
+    const cardH = item.el.offsetHeight;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const computeNext = (navH: number) => {
       const navBottom = navH + 16;
-      const desired = navBottom + Math.max(0, innerHeight - navBottom) * 0.38;
+      const avail = Math.max(0, innerHeight - navBottom);
+      const visibleCard = Math.min(cardH, Math.round(avail * 0.65));
+      const cardTop = rect.top - inset;
+      const textOk = rect.top >= navBottom && rect.bottom <= innerHeight - 24;
+      const cardOk = cardTop >= navBottom && cardTop + visibleCard <= innerHeight - 16;
+      if (textOk && cardOk) return scrollY;
+      const desired = navBottom + Math.max(0, avail - visibleCard) / 2;
       return clamp(scrollY + rect.top - desired, 0, maxScroll);
     };
     const currentNav = visibleNavHeight();
