@@ -142,12 +142,12 @@
     position: relative;
     margin: 24px 0 20px;
     padding: 10px 18px 10px 22px;
-    border: 1px solid color-mix(in srgb, var(--tip-accent) 26%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tip-accent) 30%, transparent);
     border-radius: var(--radius-md);
     background: linear-gradient(
       95deg,
-      color-mix(in srgb, var(--tip-accent) 12%, var(--surface-tint-base)),
-      color-mix(in srgb, var(--tip-accent) 5%, var(--surface-tint-base))
+      color-mix(in srgb, var(--tip-accent) 15%, var(--surface-tint-base)),
+      color-mix(in srgb, var(--tip-accent) 6%, var(--surface-tint-base))
     );
     box-shadow: 0 4px 14px -10px color-mix(in srgb, var(--tip-accent) 38%, transparent);
     color: var(--font-color);
@@ -177,14 +177,14 @@
     mask: var(--tip-glyph) no-repeat center;
     mask-size: 12px 12px;
   }
-  .tip.info { --tip-accent: var(--c-blue); }
+  .tip.info { --tip-accent: #2b8ff0; }
   .tip.success { --tip-accent: var(--c-green); --tip-glyph: var(--icon-checkmark); }
   .tip.warning { --tip-accent: var(--c-orange); --tip-glyph: var(--icon-exclamation); }
   .tip.error { --tip-accent: var(--c-red); --tip-glyph: var(--icon-xmark); }
   .tip.bolt { --tip-accent: var(--c-green); --tip-glyph: var(--icon-bolt); }
   .tip.ban { --tip-accent: var(--c-red); --tip-glyph: var(--icon-ban); }
   .tip.home { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-home); }
-  .tip.sync { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-sync); }
+  .tip.sync { --tip-accent: var(--c-teal); --tip-glyph: var(--icon-sync); }
   .tip.cogs { --tip-accent: var(--c-purple); --tip-glyph: var(--icon-cogs); }
   .tip.key { --tip-accent: var(--c-gray); --tip-glyph: var(--icon-key); }
   .tip.bell { --tip-accent: var(--c-yellow); --tip-glyph: var(--icon-bell); }

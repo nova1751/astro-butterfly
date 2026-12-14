@@ -38,7 +38,8 @@
     /* Unified semantic palette shared across callouts, toasts, badges, and alerts */
     --c-gray: #64748b;
     --c-blue: var(--theme-color);
-    --c-cyan: #0ec0ef;
+    --c-cyan: #06b8cc;
+    --c-teal: #10b99a;
     --c-green: #16a34a;
     --c-yellow: #eab308;
     --c-amber: #e59400;
