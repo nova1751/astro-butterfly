@@ -192,7 +192,7 @@ export function createRail(handlers: RailHandlers) {
   }
 
   /** Toggle active/related cards in-place and natively scroll `.anno-rail` to align without altering card spacing. */
-  function setActive(id: string | undefined, relatedIds?: readonly string[]) {
+  function setActive(id: string | undefined, relatedIds?: readonly string[], behavior: ScrollBehavior = 'smooth') {
     activeId = track.querySelector('.anno-draft') ? DRAFT_ID : id;
     const related = new Set(relatedIds ?? []);
     for (const card of track.querySelectorAll<HTMLElement>('.anno-thread')) {
@@ -200,7 +200,7 @@ export function createRail(handlers: RailHandlers) {
       card.toggleAttribute('data-active', tid === activeId);
       card.toggleAttribute('data-related', tid !== activeId && related.has(tid));
     }
-    if (activeId) scrollToActive('smooth');
+    if (activeId) scrollToActive(behavior);
   }
 
   function layout() {

@@ -111,6 +111,13 @@ function alignRangeToCard(range: Range, card: HTMLElement | null, isPhone: boole
 const findThread = (threads: readonly Thread[], commentId: string) =>
   threads.find((t) => t.root.id === commentId || t.replies.some((r) => r.id === commentId));
 
+const normPath = (p: string) => (p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p);
+const parseAnnoHash = (hash: string) => {
+  const explicit = /^#(?:anno-|annotations#)([\w-]+)$/.exec(hash);
+  const id = explicit?.[1] ?? /^#([\w-]+)$/.exec(hash)?.[1];
+  return { explicit: Boolean(explicit) || hash === '#annotations', id };
+};
+
 export function initAnnotations() {
   const article = document.querySelector<HTMLElement>('#article-container[data-anno-path]');
   if (!article) return;
@@ -131,8 +138,11 @@ export function initAnnotations() {
   let focusIds: string[] | undefined;
   let draft: RailDraft | undefined;
   let loading = true;
+  let fetching = false;
+  let started = false;
   let error: string | undefined;
   let deepLinkDone = false;
+  let pendingHash = location.hash;
   let railHidden = (() => {
     try {
       return localStorage.getItem(RAIL_HIDDEN_KEY) === '1';
@@ -150,12 +160,12 @@ export function initAnnotations() {
     paint('anno-active', list);
   };
 
-  function activate(id: string | undefined, related: readonly string[] = []) {
+  function activate(id: string | undefined, related: readonly string[] = [], railScroll: ScrollBehavior = 'smooth') {
     activeId = id;
     relatedIds = id ? related.filter((k) => k !== id) : [];
     paintActive(undefined);
     markers.setActive(id ? [id, ...relatedIds] : undefined);
-    if (rail.visible) rail.setActive(id, relatedIds);
+    if (rail.visible) rail.setActive(id, relatedIds, railScroll);
     if (panel.isOpen) panel.setActive(id);
   }
 
@@ -423,6 +433,8 @@ export function initAnnotations() {
   }
 
   async function refresh(forceRebuild = false) {
+    started = true;
+    fetching = true;
     loading = true;
     error = undefined;
     if (!wide.matches && panel.isOpen && (forceRebuild || !panel.hasOpenForm())) renderPanel();
@@ -432,30 +444,40 @@ export function initAnnotations() {
       error = e instanceof TwikooError ? e.message : '批注加载失败';
     }
     if (signal.aborted) return;
+    fetching = false;
     loading = false;
     relocate(forceRebuild);
     if (!deepLinkDone && !error) followDeepLink();
   }
 
-  function followDeepLink() {
+  function followDeepLink(hash = pendingHash || location.hash) {
     deepLinkDone = true;
-    const hash = location.hash;
-    const explicit = /^#(?:anno-|annotations#)([\w-]+)$/.exec(hash);
-    const id = explicit?.[1] ?? /^#([\w-]+)$/.exec(hash)?.[1];
+    pendingHash = '';
+    const { explicit, id } = parseAnnoHash(hash);
     const thread = id ? findThread(ordered, id) : undefined;
-    if (!thread && !explicit && hash !== '#annotations') return;
+    if (!thread && !explicit) return;
 
     if (wide.matches) {
-      railHidden = false;
+      if (railHidden) {
+        railHidden = false;
+        try {
+          localStorage.setItem(RAIL_HIDDEN_KEY, '0');
+        } catch {
+          /* ignore */
+        }
+      }
       if (!thread) return syncViews(true);
       const r = ranges.get(thread.root.id);
-      if (r) alignRangeToCard(r, null, false, innerHeight, 'instant');
+      if (draft && !rail.hasUnsavedInput()) clearDraft();
       activeId = thread.root.id;
-      syncViews(true);
-      activate(thread.root.id);
+      if (!rail.visible || !rail.el.querySelector(`.anno-thread[data-thread-id="${CSS.escape(thread.root.id)}"]`)) {
+        syncViews(true, r);
+      }
+      if (r) alignRangeToCard(r, null, false, innerHeight, 'instant');
+      activate(thread.root.id, [], 'instant');
       const c = rail.el.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id!)}"]`);
       if (c) {
-        c.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        c.scrollIntoView({ block: r ? 'nearest' : 'center', behavior: 'instant' });
         flash(c);
       }
       return;
@@ -468,7 +490,25 @@ export function initAnnotations() {
       return;
     }
     openFocus([thread.root.id]);
+    const r = ranges.get(thread.root.id);
+    if (r && !phone.matches) {
+      requestAnimationFrame(() => alignRangeToCard(r, panelCard(thread.root.id), false, sheetTop(), 'instant'));
+    }
     panel.reveal(thread.root.id, id);
+  }
+
+  function jumpToHash(hash: string): boolean {
+    const { explicit, id } = parseAnnoHash(hash);
+    const thread = id ? findThread(ordered, id) : undefined;
+    if (!thread && !explicit) return false;
+    if (thread || (!loading && !id)) {
+      followDeepLink(hash);
+      return true;
+    }
+    pendingHash = hash;
+    deepLinkDone = false;
+    if (!fetching) void refresh(true);
+    return true;
   }
 
   function hitAll(x: number, y: number): string[] {
@@ -573,12 +613,35 @@ export function initAnnotations() {
     { signal },
   );
 
+  // Intercept same-page annotation hash links (e.g. clicking the sidebar "最新评论" card
+  // while already on this post) before Astro's ClientRouter eats the click via pushState
+  // (which suppresses `hashchange`) and so re-clicking the current hash also refocuses it.
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      let url: URL;
+      try {
+        url = new URL(a.href, location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== location.origin || url.search !== location.search || !url.hash) return;
+      if (normPath(url.pathname) !== normPath(location.pathname)) return;
+      if (!jumpToHash(url.hash)) return;
+      e.preventDefault();
+      pickedAt = e.timeStamp;
+      if (location.hash !== url.hash) history.replaceState(history.state, '', url.hash);
+    },
+    { capture: true, signal },
+  );
+
   addEventListener(
     'hashchange',
     () => {
-      if (!location.hash.startsWith('#anno')) return;
-      deepLinkDone = false;
-      void refresh(true);
+      jumpToHash(location.hash);
     },
     { signal },
   );
@@ -636,7 +699,8 @@ export function initAnnotations() {
   );
 
   void loadStyle(annotationsCss).catch(() => {});
-  const start = () => !signal.aborted && void refresh();
-  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 3000 });
+  const start = () => !signal.aborted && !started && void refresh();
+  if (parseAnnoHash(pendingHash).explicit) start();
+  else if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 3000 });
   else setTimeout(start, 1200);
 }

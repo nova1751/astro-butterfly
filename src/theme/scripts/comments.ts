@@ -47,6 +47,7 @@ function loadTwikoo() {
 
 /** Annotations are stored under `<path>#annotations`; they open in the annotation panel. */
 const ANNO_SUFFIX = '#annotations';
+const normPath = (p: string) => (p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p);
 const commentHref = (c: RecentComment) =>
   c.url.endsWith(ANNO_SUFFIX) ? `${c.url.slice(0, -ANNO_SUFFIX.length)}#anno-${c.id}` : `${c.url}#${c.id}`;
 
@@ -93,7 +94,17 @@ function initCommentBox() {
     const text = [...el.querySelectorAll('.tk-content, .tk-nick')].map((n) => n.textContent ?? '').join('');
     if (text) void useFallbackFont(text);
   };
+  let started = false;
+  let pendingTargetId = '';
+  const scrollToComment = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target || !el.contains(target)) return false;
+    pendingTargetId = '';
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return true;
+  };
   const start = async () => {
+    started = true;
     try {
       const tk = await loadTwikoo();
       el.addEventListener('focusin', () => void useFallbackFont(), { once: true });
@@ -101,19 +112,54 @@ function initCommentBox() {
       if (!el.isConnected) return;
       bindCommentImages(el);
       checkRenderedText();
+      if (pendingTargetId) scrollToComment(pendingTargetId);
       observer?.disconnect();
       observer = new MutationObserver(() => {
         bindCommentImages(el);
         checkRenderedText();
+        if (pendingTargetId) scrollToComment(pendingTargetId);
       });
       observer.observe(el, { childList: true, subtree: true });
     } catch {
+      started = false;
       el.innerHTML = '<p class="comment-error">评论加载失败，<button type="button" class="hl-label">重试</button></p>';
       el.querySelector('button')?.addEventListener('click', () => start(), { once: true });
     }
   };
+  // Same-page jumps from the sidebar "最新评论" card to a normal comment:
+  // wake lazy-loaded Twikoo and scroll directly to the comment element.
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element).closest<HTMLAnchorElement>('[data-newest-comments] a[href]');
+      if (!a || (a.target && a.target !== '_self')) return;
+      let url: URL;
+      try {
+        url = new URL(a.href, location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== location.origin || url.search !== location.search || !url.hash || url.hash.startsWith('#anno')) return;
+      if (normPath(url.pathname) !== normPath(location.pathname)) return;
+      const id = url.hash.slice(1);
+      if (!id) return;
+      e.preventDefault();
+      if (location.hash !== url.hash) history.replaceState(history.state, '', url.hash);
+      if (scrollToComment(id)) return;
+      pendingTargetId = id;
+      (document.getElementById('post-comment') ?? el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!started) {
+        io?.disconnect();
+        void start();
+      }
+    },
+    { capture: true, signal },
+  );
+  let io: IntersectionObserver | undefined;
   const hash = location.hash;
   if (hash.length > 1 && !hash.startsWith('#anno') && !document.getElementById(hash.slice(1))) {
+    pendingTargetId = hash.slice(1);
     void start(); // deep link to a comment
     document.addEventListener(
       'astro:before-swap',
@@ -125,18 +171,18 @@ function initCommentBox() {
     );
     return;
   }
-  const io = new IntersectionObserver(
+  io = new IntersectionObserver(
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) {
-        io.disconnect();
-        void start();
+        io?.disconnect();
+        if (!started) void start();
       }
     },
     { rootMargin: '150px 0px' },
   );
   // Defer observing until after initial load so short pages never race Twikoo against first paint.
   const observe = () => {
-    if (el.isConnected) io.observe(el);
+    if (el.isConnected && !started) io?.observe(el);
   };
   if (document.readyState === 'complete') observe();
   else addEventListener('load', observe, { once: true });
@@ -145,7 +191,7 @@ function initCommentBox() {
     () => {
       ctrl.abort();
       removeEventListener('load', observe);
-      io.disconnect();
+      io?.disconnect();
       observer?.disconnect();
     },
     { once: true },

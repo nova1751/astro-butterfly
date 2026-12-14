@@ -714,6 +714,83 @@ test('deep link from the newest-comments card focuses the thread', async ({ page
   await expect(card.locator('[data-comment-id="reply1"]')).toBeVisible();
 });
 
+test('clicking same-page annotation links focuses, switches, re-focuses, and reopens collapsed rail', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop layout');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  const phrases = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const p of document.querySelectorAll('#article-container > p')) {
+      for (const n of p.childNodes) {
+        if (n.nodeType !== Node.TEXT_NODE) continue;
+        const s = (n.textContent ?? '').trim();
+        if (s.length >= 20) {
+          out.push(s.slice(2, 14));
+          break;
+        }
+      }
+      if (out.length >= 2) break;
+    }
+    return out;
+  });
+  expect(phrases.length).toBeGreaterThanOrEqual(2);
+  seed(backend, 'same1', phrases[0], '第一条批注');
+  backend.comments.push({ id: 'same1r', nick: '博主', avatar: '', url: `${POST}#annotations`, created: 15, comment: '<p>第一条的回复</p>', pid: 'same1', rid: 'same1' });
+  seed(backend, 'same2', phrases[1], '第二条批注');
+
+  await page.goto(POST);
+  await expect(page.locator('.anno-rail .anno-thread')).toHaveCount(2);
+
+  await page.evaluate((post) => {
+    const box = document.createElement('div');
+    box.id = 'test-recent-links';
+    box.innerHTML = `<a id="lnk-1r" href="${post}#anno-same1r">r1</a> <a id="lnk-2" href="${post}#anno-same2">a2</a>`;
+    document.querySelector('#aside-content')?.prepend(box);
+  }, POST);
+
+  await page.locator('#lnk-1r').click();
+  await expect(page.locator('.anno-rail [data-thread-id="same1"]')).toHaveAttribute('data-active', '');
+  await expect(page.locator('.anno-rail [data-comment-id="same1r"]')).toHaveClass(/anno-flash/);
+
+  await page.locator('#lnk-2').click();
+  await expect(page.locator('.anno-rail [data-thread-id="same2"]')).toHaveAttribute('data-active', '');
+  await expect(page.locator('.anno-rail [data-thread-id="same1"]')).not.toHaveAttribute('data-active', '');
+
+  await page.mouse.click(10, 10);
+  await expect(page.locator('.anno-rail [data-thread-id="same2"]')).not.toHaveAttribute('data-active', '');
+  await page.locator('#lnk-2').click();
+  await expect(page.locator('.anno-rail [data-thread-id="same2"]')).toHaveAttribute('data-active', '');
+
+  await page.locator('[data-anno-btn]').click();
+  await expect(page.locator('.anno-rail')).toBeHidden();
+  await page.locator('#lnk-1r').click();
+  await expect(page.locator('.anno-rail')).toBeVisible();
+  await expect(page.locator('.anno-rail [data-thread-id="same1"]')).toHaveAttribute('data-active', '');
+});
+
+test('narrow: clicking a same-page annotation link opens the focused panel', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'tablet layout');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  seed(backend, 'narrow1', await firstPhrase(page), '窄屏批注');
+
+  await page.goto(POST);
+  await expect(page.locator('[data-anno-btn]')).toHaveAttribute('aria-label', /查看 1 条批注/);
+  await page.evaluate((post) => {
+    const a = document.createElement('a');
+    a.id = 'lnk-narrow';
+    a.href = `${post}#anno-narrow1`;
+    a.textContent = '窄屏批注';
+    document.querySelector('#aside-content')?.prepend(a);
+  }, POST);
+
+  await page.locator('#lnk-narrow').click();
+  await expect(page.locator('#anno-panel')).toBeVisible();
+  await expect(page.locator('#anno-panel [data-thread-id="narrow1"]')).toHaveAttribute('data-active', '');
+});
+
 test('Twikoo mail links (#<comment id>) focus the annotation thread', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop layout');
   const backend = await fakeTwikoo(page);
