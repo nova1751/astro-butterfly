@@ -89,43 +89,9 @@ function initCommentBox() {
     },
     { signal },
   );
-  const commentBtn = document.querySelector<HTMLElement>('[data-comment-btn]');
-  const commentBadge = commentBtn?.querySelector<HTMLElement>('[data-comment-count]');
-  const setCommentCount = (n: number) => {
-    if (!commentBtn || !commentBadge || !el.isConnected) return;
-    commentBadge.textContent = n > 0 ? String(n) : '';
-    commentBtn.setAttribute('aria-label', n > 0 ? `直达评论（共 ${n} 条评论）` : '直达评论');
-    commentBtn.setAttribute('title', n > 0 ? `直达评论（${n} 条）` : '直达评论');
-  };
-  if (commentBadge) commentBadge.textContent = '';
-
-  const fetchCommentCount = async () => {
-    const envId = el.dataset.envId;
-    const path = el.dataset.path;
-    if (!envId || !path || !commentBadge) return;
-    try {
-      const res = await fetch(envId, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event: 'GET_COMMENTS_COUNT', urls: [path], includeReply: true }),
-        signal,
-      });
-      if (!res.ok) return;
-      const json = (await res.json()) as { data?: { count?: number }[] };
-      const count = json.data?.[0]?.count;
-      if (typeof count === 'number' && Number.isFinite(count)) setCommentCount(count);
-    } catch {
-      /* ignore */
-    }
-  };
-  if ('requestIdleCallback' in window) requestIdleCallback(() => !signal.aborted && void fetchCommentCount(), { timeout: 3000 });
-  else setTimeout(() => !signal.aborted && void fetchCommentCount(), 1200);
-
   const checkRenderedText = () => {
     const text = [...el.querySelectorAll('.tk-content, .tk-nick')].map((n) => n.textContent ?? '').join('');
     if (text) void useFallbackFont(text);
-    const renderedCount = el.querySelector('.tk-comments-count > span:first-child')?.textContent?.trim();
-    if (renderedCount && /^\d+$/.test(renderedCount)) setCommentCount(Number(renderedCount));
   };
   const start = async () => {
     try {
@@ -154,7 +120,6 @@ function initCommentBox() {
       () => {
         ctrl.abort();
         observer?.disconnect();
-        if (commentBadge) commentBadge.textContent = '';
       },
       { once: true },
     );
@@ -182,7 +147,6 @@ function initCommentBox() {
       removeEventListener('load', observe);
       io.disconnect();
       observer?.disconnect();
-      if (commentBadge) commentBadge.textContent = '';
     },
     { once: true },
   );

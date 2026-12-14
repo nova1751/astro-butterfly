@@ -321,7 +321,6 @@ export function initAnnotations() {
   document.body.append(panel.backdrop, panel.el);
 
   const btn = document.querySelector<HTMLElement>('[data-anno-btn]');
-  const badge = btn?.querySelector<HTMLElement>('[data-anno-count]');
   if (btn) btn.hidden = false;
   btn?.addEventListener(
     'click',
@@ -414,7 +413,6 @@ export function initAnnotations() {
     );
 
     const totalComments = raw.reduce((n, t) => n + 1 + t.replies.length, 0);
-    if (badge) badge.textContent = raw.length ? String(raw.length) : '';
     btn?.setAttribute('aria-label', raw.length ? `查看 ${raw.length} 条批注（共 ${totalComments} 条评论）` : '划词批注');
 
     syncViews(forceRebuild);

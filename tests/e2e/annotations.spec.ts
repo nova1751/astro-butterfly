@@ -154,7 +154,7 @@ test('wide: floating rail beside article, edge tabs only when collapsed, full em
   await expect(thread).toHaveCount(1);
   await expect(thread.locator('.anno-quote')).toHaveText(quote);
   await expect(thread.locator('.anno-content').first()).toHaveText('这里可以再展开讲讲');
-  await expect(entry.locator('[data-anno-count]')).toHaveText('1');
+  await expect(entry).toHaveAttribute('aria-label', /查看 1 条批注/);
   expect(await highlightSize(page, 'anno')).toBe(1);
 
   // wide floating rail active: right-edge markers stay hidden so prose stays clean
@@ -727,7 +727,7 @@ test('a heading hash does not focus any annotation', async ({ page }) => {
   expect(id).toBeTruthy();
   await page.goto('/');
   await page.goto(`${POST}#${id}`);
-  await expect(page.locator('[data-anno-btn] [data-anno-count]')).toHaveText('1');
+  await expect(page.locator('[data-anno-btn]')).toHaveAttribute('aria-label', /查看 1 条批注/);
   await page.waitForTimeout(800);
   await expect(page.locator('#anno-panel')).toBeHidden();
   await expect(page.locator('[data-thread-id][data-active]')).toHaveCount(0);

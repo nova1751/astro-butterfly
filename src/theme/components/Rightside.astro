@@ -16,14 +16,8 @@ import { features } from '@/config';
       <Icon name="fa6-solid:gear" class="spin" />
     </button>
     <button type="button" class="mobile-toc-btn" data-mobile-toc title="目录" aria-label="打开目录" hidden><Icon name="fa6-solid:list-ul" /></button>
-    <button type="button" class="anno-entry" data-anno-btn title="划词批注" aria-label="查看划词批注" hidden>
-      <Icon name="fa6-solid:highlighter" />
-      <span class="rightside-badge anno-btn-count" data-anno-count aria-hidden="true"></span>
-    </button>
-    <a href="#post-comment" class="comment-btn" data-comment-btn title="直达评论" aria-label="直达评论" hidden>
-      <Icon name="fa6-solid:comments" />
-      <span class="rightside-badge comment-btn-count" data-comment-count aria-hidden="true"></span>
-    </a>
+    <button type="button" class="anno-entry" data-anno-btn title="划词批注" aria-label="查看划词批注" hidden><Icon name="fa6-solid:highlighter" /></button>
+    <a href="#post-comment" class="comment-btn" data-comment-btn title="直达评论" aria-label="直达评论" hidden><Icon name="fa6-solid:comments" /></a>
     <button type="button" class="go-up" data-go-up title="回到顶部" aria-label="回到顶部">
       <span class="scroll-percent" data-scroll-percent></span>
       <Icon name="fa6-solid:arrow-up" />
@@ -128,23 +122,6 @@ import { features } from '@/config';
     opacity: 1;
     visibility: visible;
     transition: transform 0.4s, opacity 0.4s;
-  }
-  .rightside-badge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    background: var(--theme-hover);
-    color: #fff;
-    font-size: 10px;
-    line-height: 16px;
-    text-align: center;
-  }
-  .rightside-badge:empty {
-    display: none;
   }
   /* not under reduced motion: the global 0.01ms duration would turn the spin into a jitter */
   @media (prefers-reduced-motion: no-preference) {

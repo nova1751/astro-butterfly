@@ -1,14 +1,14 @@
 /* Inline annotations (scripts/annotations). Loaded on demand on posts with comments. */
 @layer components {
   :root {
-    /* Refined warm amber distinguishes annotations cleanly from Butterfly blue links */
-    --anno-mark: rgba(245, 166, 35, 0.16);
-    --anno-mark-line: rgba(217, 130, 11, 0.78);
-    --anno-mark-active: rgba(245, 166, 35, 0.32);
-    --anno-mark-active-line: #c26d06;
-    --anno-marker-fg: #b45309;
-    --anno-marker-hover-bg: #d97706;
-    --anno-marker-hover-fg: #fff;
+    /* Soft honey-gold (Feishu-like): light & airy on white, distinct from Butterfly blue links */
+    --anno-mark: rgba(255, 212, 59, 0.22);
+    --anno-mark-line: rgba(245, 184, 46, 0.72);
+    --anno-mark-active: rgba(255, 204, 38, 0.36);
+    --anno-mark-active-line: #eab308;
+    --anno-marker-fg: #c68a00;
+    --anno-marker-hover-bg: #f5c23b;
+    --anno-marker-hover-fg: #2b2100;
     --anno-soft: rgba(0, 0, 0, 0.04);
   }
   :root[data-theme='dark'] {
