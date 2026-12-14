@@ -33,8 +33,11 @@ jobs:
             node_modules/.astro
             public/fonts/lxgw
           key: assets-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/build-font.mjs') }}-${{ github.sha }}
+          # last key: fall back across lockfile changes; font subsets and Astro's image
+          # cache are keyed by content, so stale entries are just not reused
           restore-keys: |
             assets-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/build-font.mjs') }}-
+            assets-${{ runner.os }}-
       - name: Type check
         run: pnpm check
       - name: Unit tests
