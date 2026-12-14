@@ -141,11 +141,11 @@ test('wide: floating rail beside article, edge tabs only when collapsed, full em
   await expect(page.locator('#anno-panel')).toBeHidden();
   const draft = rail.locator('.anno-draft');
   await expect(draft.locator('.anno-quote')).toHaveText(quote);
-  await expect(draft.locator('.anno-input')).toBeFocused();
+  await expect(draft.locator('textarea')).toBeFocused();
   expect((await draft.boundingBox())!.width).toBeLessThanOrEqual(300);
   expect((await draft.boundingBox())!.x).toBeGreaterThan((await page.locator('#article-container').boundingBox())!.x);
 
-  await draft.locator('.anno-input').fill('这里可以再展开讲讲');
+  await draft.locator('textarea').fill('这里可以再展开讲讲');
   await draft.locator('input[name=nick]').fill('测试读者');
   await draft.locator('input[name=mail]').fill('reader@example.com');
   await draft.getByRole('button', { name: '发布批注' }).click();
@@ -167,15 +167,15 @@ test('wide: floating rail beside article, edge tabs only when collapsed, full em
   await expect(who).toContainText('reader@example.com');
   await expect(who).not.toContainText('r***@');
 
-  const replyInput = thread.locator('.anno-reply-slot .anno-input');
-  await replyInput.fill('同意');
+  const replyTextarea = thread.locator('.anno-reply-slot textarea');
+  await replyTextarea.fill('同意');
   await page.evaluate(() => {
     const span = document.createElement('span');
     span.dataset.probe = '1';
     document.getElementById('article-container')!.append(span);
   });
   await page.waitForTimeout(450);
-  await expect(replyInput).toHaveText('同意');
+  await expect(replyTextarea).toHaveValue('同意');
 
   await thread.getByRole('button', { name: '回复', exact: true }).last().click();
   await expect(thread.locator('.anno-replies .anno-comment')).toHaveCount(1);
@@ -349,7 +349,7 @@ test('email is required before publishing', async ({ page }) => {
   await select(page, await firstPhrase(page));
   await page.locator('.anno-trigger').click();
   const draft = page.locator('.anno-draft:visible');
-  await draft.locator('.anno-input').fill('批注');
+  await draft.locator('textarea').fill('批注');
   await draft.locator('input[name=nick]').fill('没填邮箱');
   await draft.getByRole('button', { name: '发布批注' }).click();
   await expect(draft.locator('input[name=mail]')).toBeFocused();
@@ -374,29 +374,29 @@ test('emoji packs work with no-referrer and remembered identity shows avatar and
   await summary.getByRole('button', { name: '修改资料' }).click();
   await expect(rail.locator('.anno-draft input[name=nick]')).toBeFocused();
 
-  const input = rail.locator('.anno-draft .anno-input');
-  await expect(input).toHaveAttribute('data-placeholder', '写下你的批注…');
-  await input.fill('好耶');
+  const textarea = rail.locator('.anno-draft textarea');
+  await textarea.fill('好耶');
   await rail.getByRole('button', { name: '插入表情' }).click();
   await rail.getByRole('tab', { name: '颜文字' }).click();
   await rail.getByRole('option', { name: 'Hi' }).click();
   await rail.getByRole('tab', { name: '贴吧' }).click();
   await expect(rail.locator('.anno-emoji-item img').first()).toHaveAttribute('referrerpolicy', 'no-referrer');
   await rail.getByRole('option', { name: 'tieba_laugh' }).click();
-  // what you see while typing is what gets published: the emoji is already an image
-  await expect(input).toHaveText('好耶|´・ω・)ノ');
-  await expect(input.locator('img.tk-owo-emotion')).toHaveAttribute('src', 'https://emoji.test/tieba_laugh.png');
-  await input.press('Enter');
-  await input.pressSequentially('第二行');
-  await input.evaluate((el) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', '<b>纯文本</b>');
-    data.setData('text/html', '<b>粗体</b>');
-    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-  });
-  await expect(input.locator('b')).toHaveCount(0);
+  await expect(textarea).toHaveValue('好耶|´・ω・)ノ:tieba_laugh: ');
 
-  await input.press('Escape');
+  // 预览 works like Twikoo's: rendered as published, and kept live while typing
+  const previewBtn = rail.getByRole('button', { name: '预览' });
+  await previewBtn.click();
+  await expect(previewBtn).toHaveAttribute('aria-pressed', 'true');
+  const preview = rail.locator('.anno-draft .anno-preview');
+  await expect(preview.locator('img.tk-owo-emotion')).toHaveAttribute('src', 'https://emoji.test/tieba_laugh.png');
+  await textarea.press('End');
+  await textarea.pressSequentially('!');
+  await expect(preview).toContainText('好耶|´・ω・)ノ !');
+  await previewBtn.click();
+  await expect(preview).toBeHidden();
+
+  await textarea.press('Escape');
   await expect(rail.locator('.anno-emoji')).toBeHidden();
   await expect(rail.locator('.anno-draft')).toBeVisible();
 
@@ -405,8 +405,6 @@ test('emoji packs work with no-referrer and remembered identity shows avatar and
   await expect(content.locator('img.tk-owo-emotion')).toHaveAttribute('src', 'https://emoji.test/tieba_laugh.png');
   await expect(content.locator('img.tk-owo-emotion')).toHaveAttribute('referrerpolicy', 'no-referrer');
   await expect(content).toContainText('好耶|´・ω・)ノ');
-  await expect(content.locator('br')).toHaveCount(1);
-  await expect(content).toContainText('第二行<b>纯文本</b>');
 });
 
 test('phones: tapping a highlight opens bottom sheet and scrolls text above it @mobile', async ({ page, isMobile }) => {
@@ -464,7 +462,7 @@ test('annotating works as a bottom sheet on phones @mobile', async ({ page, isMo
   const vp = page.viewportSize()!;
   expect(Math.round(box.y + box.height)).toBe(vp.height);
   expect(Math.round(box.width)).toBe(vp.width);
-  expect(await panel.locator('.anno-draft .anno-input').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+  expect(await panel.locator('.anno-draft textarea').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
   const close = (await panel.locator('.anno-close').boundingBox())!;
   expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(40);
 });

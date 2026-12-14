@@ -8,7 +8,6 @@
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
-import { editorValue } from './editor';
 import { fullNavHeight, h, visibleNavHeight } from './render';
 
 export interface RailDraft {
@@ -71,7 +70,7 @@ export function createRail(handlers: RailHandlers) {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     if (!card) return;
     const target = e.target as Element;
-    if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form, [contenteditable]')) return;
+    if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form')) return;
     clickedTop = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
     handlers.onSelectThread(card.dataset.threadId!);
   });
@@ -83,7 +82,7 @@ export function createRail(handlers: RailHandlers) {
 
   const hasOpenForm = () => Boolean(el.querySelector('.anno-form'));
   const hasUnsavedInput = () =>
-    [...el.querySelectorAll('.anno-form .anno-input')].some((t) => editorValue(t).trim().length > 0);
+    [...el.querySelectorAll<HTMLTextAreaElement>('.anno-form textarea')].some((t) => t.value.trim().length > 0);
 
   function render(view: RailView) {
     activeId = view.draft ? DRAFT_ID : view.activeId;
@@ -236,7 +235,7 @@ export function createRail(handlers: RailHandlers) {
       el.hidden = !on;
       if (on) schedule();
     },
-    draftInput: () => el.querySelector<HTMLElement>('.anno-draft .anno-input'),
+    draftTextarea: () => el.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
     destroy() {
       cancelAnimationFrame(frame);
       ro.disconnect();

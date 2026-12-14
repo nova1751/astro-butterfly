@@ -6,11 +6,10 @@
  * Twikoo's `twikoo` localStorage entry and shows the visitor's full email to themselves.
  */
 import { MAX_QUOTE, type TextAnchor } from './anchor';
-import { loadIdentity, saveIdentity, type Identity, type Thread, type TkComment } from './api';
-import { noteEditor } from './editor';
+import { loadIdentity, saveIdentity, textToHtml, type Identity, type Thread, type TkComment } from './api';
 import { emojiButton, type Emoji } from './emoji';
 import { icon } from './icons';
-import { commentEl, h } from './render';
+import { commentEl, h, sanitize } from './render';
 
 export const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -110,31 +109,45 @@ interface NoteFormOptions {
 }
 
 export function noteForm(o: NoteFormOptions) {
-  const editor = noteEditor(o.placeholder, MAX_NOTE);
-  const input = editor.el;
+  const textarea = h('textarea', { placeholder: o.placeholder, maxlength: String(MAX_NOTE), rows: '3', required: true, 'aria-label': o.placeholder });
   const identity = identityFields(o.handlers.profile);
-  const emoji = emojiButton(editor.insertEmoji, o.handlers.loadEmoji);
+  const emoji = emojiButton(textarea, o.handlers.loadEmoji);
   const error = h('p', { class: 'anno-form-error', role: 'alert', hidden: true });
   const submit = h('button', { type: 'submit', class: 'anno-btn anno-btn-primary' }, o.submitLabel);
   const cancel = h('button', { type: 'button', class: 'anno-btn' }, '取消');
+  // Like Twikoo's 预览: a toggle that renders the note as it will be published, kept live while typing
+  const previewBtn = h('button', { type: 'button', class: 'anno-btn', 'aria-pressed': 'false' }, '预览');
+  const preview = h('div', { class: 'anno-preview anno-content', 'aria-live': 'polite', hidden: true });
+  const renderPreview = async () => {
+    if (preview.hidden) return;
+    const text = textarea.value.trim();
+    const { images } = await o.handlers.loadEmoji();
+    if (preview.hidden || text !== textarea.value.trim()) return; // closed or edited meanwhile
+    preview.replaceChildren(text ? sanitize(textToHtml(text, images)) : h('span', { class: 'anno-status' }, '无内容'));
+  };
+  const setPreview = (on: boolean) => {
+    preview.hidden = !on;
+    previewBtn.setAttribute('aria-pressed', String(on));
+    void renderPreview();
+  };
+  previewBtn.addEventListener('click', () => setPreview(previewBtn.getAttribute('aria-pressed') !== 'true'));
+  textarea.addEventListener('input', () => void renderPreview());
   const form = h(
     'form',
     { class: 'anno-form' },
-    h('div', { class: 'anno-editor' }, input, h('div', { class: 'anno-toolbar' }, emoji.btn), emoji.pop),
+    h('div', { class: 'anno-editor' }, textarea, h('div', { class: 'anno-toolbar' }, emoji.btn), emoji.pop),
+    preview,
     identity.el,
     error,
-    h('div', { class: 'anno-form-actions' }, cancel, submit),
+    h('div', { class: 'anno-form-actions' }, cancel, previewBtn, submit),
   );
   const fail = (msg: string) => {
     error.textContent = msg;
     error.hidden = false;
   };
   cancel.addEventListener('click', o.onCancel);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      form.requestSubmit();
-    }
+  textarea.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
     // first Escape closes the emoji picker, the next one the panel
     if (e.key === 'Escape' && !emoji.pop.hidden) {
       e.preventDefault();
@@ -145,7 +158,7 @@ export function noteForm(o: NoteFormOptions) {
     e.preventDefault();
     emoji.close();
     error.hidden = true;
-    const text = editor.value().trim();
+    const text = textarea.value.trim();
     if (!text) return fail('写点什么再发布吧');
     const id = identity.read();
     if (typeof id === 'string') return fail(id);
@@ -160,7 +173,7 @@ export function noteForm(o: NoteFormOptions) {
       form.removeAttribute('aria-busy');
     }
   });
-  return { form, input };
+  return { form, textarea };
 }
 
 /** Only one reply form open at a time inside the panel. */
@@ -177,7 +190,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
   const openReply = (target: TkComment) => {
     if (openSlot !== slot) openSlot?.replaceChildren();
     openSlot = slot;
-    const { form, input } = noteForm({
+    const { form, textarea } = noteForm({
       placeholder: `回复 @${target.nick}`,
       submitLabel: '回复',
       onSubmit: (text, id) => handlers.onSubmitReply(t, target, text, id),
@@ -185,7 +198,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
       handlers,
     });
     slot.replaceChildren(form);
-    input.focus({ preventScroll: true });
+    textarea.focus({ preventScroll: true });
     if (!handlers.onOpenReply?.(t.root.id)) slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
 
@@ -211,7 +224,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
 
 /** Composer card for a new annotation on selected text. */
 export function draftCard(anchor: TextAnchor, handlers: CardHandlers) {
-  const { form, input } = noteForm({
+  const { form, textarea } = noteForm({
     placeholder: '写下你的批注…',
     submitLabel: '发布批注',
     onSubmit: handlers.onSubmitDraft,
@@ -225,5 +238,5 @@ export function draftCard(anchor: TextAnchor, handlers: CardHandlers) {
     h('div', { class: 'anno-quote' }, long ? `${anchor.exact.slice(0, MAX_QUOTE)}…` : anchor.exact),
     form,
   );
-  return { el, input };
+  return { el, textarea };
 }
