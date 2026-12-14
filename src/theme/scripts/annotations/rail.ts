@@ -36,6 +36,11 @@ interface Item {
 }
 
 const lineRect = (r: Range) => r.getClientRects()[0] ?? r.getBoundingClientRect();
+/** Distance from a card's top edge to its quote's top edge. */
+const quoteInset = (card: HTMLElement) => {
+  const quote = card.querySelector<HTMLElement>('.anno-quote');
+  return quote ? quote.getBoundingClientRect().top - card.getBoundingClientRect().top : 12;
+};
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
 export function createRail(handlers: RailHandlers) {
@@ -149,8 +154,9 @@ export function createRail(handlers: RailHandlers) {
     const placed = items
       .map((i) => ({
         i,
-        // offset by card top padding so the card's quote aligns level with the text line
-        want: i.range ? lineRect(i.range).top + scrollY - 12 : min,
+        // the card's quote sits exactly level with the text line: the same "level" that
+        // ensureVisible() aims for, so a second click on the quote never nudges the page
+        want: i.range ? lineRect(i.range).top + scrollY - quoteInset(i.el) : min,
         h: i.el.offsetHeight,
       }))
       .sort((a, b) => a.want - b.want);
@@ -209,7 +215,8 @@ export function createRail(handlers: RailHandlers) {
     if (next < scrollY - 4 && currentNav === 0 && !document.documentElement.classList.contains('read-mode')) {
       next = computeNext(fullNavHeight());
     }
-    if (Math.abs(next - scrollY) > 1) scrollTo({ top: next, behavior: 'smooth' });
+    // sub-pixel rounding of card positions is not worth a scroll
+    if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
   }
 
   /**

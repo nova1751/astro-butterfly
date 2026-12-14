@@ -298,11 +298,13 @@ test('wide: clicking a quote low on screen lifts the pair to a reading position;
   }, mid);
   expect(Math.abs(text - lifted)).toBeLessThanOrEqual(6);
 
-  // already comfortably placed: a second click leaves the page alone
+  // already comfortably placed: further clicks leave the page alone (no creeping)
   const y1 = await page.evaluate(() => scrollY);
-  await quote.click();
-  await settled();
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y1)).toBeLessThanOrEqual(2);
+  for (let k = 0; k < 3; k++) {
+    await quote.click();
+    await settled();
+  }
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y1)).toBeLessThanOrEqual(1);
 
   // expanding a folded card from its body (not the quote) never moves the page to a reading spot
   await page.mouse.click(5, vh / 2);
