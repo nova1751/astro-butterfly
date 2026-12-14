@@ -147,10 +147,10 @@
     /* Buttons, progress bars and scrollbars follow the darker accent;
        text links use a lighter blue for readability on dark surfaces. */
     --tab-border-color: rgba(255, 255, 255, 0.1);
-    --tab-button-bg: #1e2024;
+    --tab-button-bg: rgba(255, 255, 255, 0.06);
     --tab-button-color: rgba(255, 255, 255, 0.72);
-    --tab-button-hover-bg: #282b31;
-    --tab-button-active-bg: #121212;
+    --tab-button-hover-bg: rgba(255, 255, 255, 0.11);
+    --tab-button-active-bg: rgba(255, 255, 255, 0.02);
     --code-inline-color: #ff9e96;
     --code-inline-bg: #25282e;
     --code-inline-border: rgba(255, 255, 255, 0.1);

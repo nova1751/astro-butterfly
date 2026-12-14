@@ -329,7 +329,7 @@
   .tabs > .tab-list > button[aria-selected='true'] {
     border-top-color: var(--theme-color);
     background: var(--tab-button-active-bg);
-    color: var(--theme-color);
+    color: var(--link-color);
     font-weight: 600;
     cursor: default;
   }
