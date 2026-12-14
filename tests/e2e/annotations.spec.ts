@@ -446,7 +446,7 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
 });
 
-test('wide: rail scrolls with hidden scrollbar and folds older replies when > 3', async ({ page, isMobile }) => {
+test('wide: rail shows all replies expanded, scrolls with hidden scrollbar, chains overscroll, and follows article scroll', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
@@ -459,7 +459,7 @@ test('wide: rail scrolls with hidden scrollbar and folds older replies when > 3'
       avatar: '',
       url: `${POST}#annotations`,
       created: 100 + i,
-      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证右侧批注列整体滚动与历史回复折叠。</p>`,
+      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证右侧批注列默认展开、隐藏滚动条、滚到底联动全局与跟随正文滚动。</p>`,
       pid: i === 1 ? 'multi' : `mr${i - 1}`,
       rid: 'multi',
       ruser: i === 1 ? '读者' : `读者${i - 1}`,
@@ -471,14 +471,9 @@ test('wide: rail scrolls with hidden scrollbar and folds older replies when > 3'
   const card = sticky.locator('[data-thread-id="multi"]');
   await expect(card).toBeVisible();
   await expect(sticky).toHaveCSS('scrollbar-width', 'none');
-  const more = card.locator('.anno-more-replies');
-  await expect(more).toHaveText('展开其余 6 条回复');
-  await expect(card.locator('[data-comment-id="mr1"]')).toBeHidden();
-  await expect(card.locator('[data-comment-id="mr7"]')).toBeVisible();
-  await expect(card.locator('[data-comment-id="mr8"]')).toBeVisible();
-
-  await more.click();
+  await expect(card.locator('.anno-replies .anno-comment')).toHaveCount(8);
   await expect(card.locator('[data-comment-id="mr1"]')).toBeVisible();
+  await expect(card.locator('[data-comment-id="mr8"]')).toBeVisible();
   const scrollable = await sticky.evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrollable).toBe(true);
   await expect(sticky).toHaveCSS('overscroll-behavior-y', 'auto');

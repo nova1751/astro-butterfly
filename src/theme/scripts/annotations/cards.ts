@@ -35,9 +35,6 @@ export interface CardHandlers {
 }
 
 const MAX_NOTE = 500;
-/** Show all replies inline up to this count; longer threads fold older replies behind a toggle. */
-const FOLD_REPLIES_OVER = 3;
-const KEEP_RECENT_REPLIES = 2;
 
 /** "评论身份" line for a visitor whose nick and mail are saved in this browser. */
 function identitySummary(saved: Identity, profile: CardHandlers['profile'], onEdit: () => void) {
@@ -218,20 +215,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
 
   const root = commentEl(t.root, t.note, () => openReply(t.root));
   const replies = t.replies.map((r) => commentEl(r, r.comment, () => openReply(r)));
-
-  let repliesEl: HTMLElement | null = null;
-  if (replies.length > FOLD_REPLIES_OVER) {
-    const hiddenCount = replies.length - KEEP_RECENT_REPLIES;
-    const older = h('div', { class: 'anno-replies-older', hidden: true }, ...replies.slice(0, hiddenCount));
-    const more = h('button', { type: 'button', class: 'anno-more-replies' }, `展开其余 ${hiddenCount} 条回复`);
-    more.addEventListener('click', () => {
-      older.hidden = false;
-      more.remove();
-    });
-    repliesEl = h('div', { class: 'anno-replies' }, more, older, ...replies.slice(hiddenCount));
-  } else if (replies.length) {
-    repliesEl = h('div', { class: 'anno-replies' }, ...replies);
-  }
+  const repliesEl = replies.length ? h('div', { class: 'anno-replies' }, ...replies) : null;
 
   return h(
     'section',

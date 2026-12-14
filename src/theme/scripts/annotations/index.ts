@@ -460,11 +460,6 @@ export function initAnnotations() {
       syncViews(true);
       activate(thread.root.id);
       const c = rail.el.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id!)}"]`);
-      const older = c?.closest<HTMLElement>('.anno-replies-older[hidden]');
-      if (older) {
-        older.hidden = false;
-        if (older.previousElementSibling?.matches('.anno-more-replies')) older.previousElementSibling.remove();
-      }
       if (c) {
         c.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         flash(c);

@@ -148,6 +148,20 @@ export function createRail(handlers: RailHandlers) {
   addEventListener('wheel', onUserInput, { passive: true });
   addEventListener('touchstart', onUserInput, { passive: true });
 
+  scroller.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.deltaY <= 0) return;
+      const stickyTop = visibleNavHeight() + STICKY_GAP;
+      const box = scroller.getBoundingClientRect();
+      // Before the sticky column has docked at the top of the viewport, scroll the outer page first.
+      if (box.top > stickyTop + 2 && scrollY < document.documentElement.scrollHeight - innerHeight - 1) {
+        e.preventDefault();
+        scrollBy({ top: e.deltaY, behavior: 'instant' });
+      }
+    },
+    { passive: false },
+  );
   scroller.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     if (!card || card.hasAttribute('data-orphan')) return;

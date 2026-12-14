@@ -227,11 +227,6 @@ export function createPanel(handlers: PanelHandlers) {
         s.toggleAttribute('data-active', s.dataset.threadId === threadId);
       }
       const c = body.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(commentId)}"]`);
-      const older = c?.closest<HTMLElement>('.anno-replies-older[hidden]');
-      if (older) {
-        older.hidden = false;
-        if (older.previousElementSibling?.matches('.anno-more-replies')) older.previousElementSibling.remove();
-      }
       const target = c ?? body.querySelector<HTMLElement>(`[data-thread-id="${CSS.escape(threadId)}"]`);
       target?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       if (c) flash(c);
