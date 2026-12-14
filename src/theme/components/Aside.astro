@@ -19,13 +19,14 @@ const [tags, cats] = await Promise.all([getTags(), getCategories()]);
 const sticky = Astro.slots.has('sticky') ? (await Astro.slots.render('sticky')).trim() : '';
 const hasSticky = sticky !== '';
 
+const showRecent = mode === 'home' || mode === 'page';
 const showNewest = mode === 'home' || mode === 'post';
 const showCategories = mode !== 'categories';
 const showTags = mode !== 'tags';
-const showArchives = mode !== 'archives';
+const showArchives = mode !== 'archives' && mode !== 'page';
 const showWebinfo = mode === 'home';
 
-const recent = [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts);
+const recent = showRecent ? [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts) : [];
 
 const [avatar, ...thumbs] = await Promise.all([
   optimize(site.avatar, imagePresets.avatar),
@@ -101,24 +102,26 @@ const buildDate = showWebinfo ? formatDate(new Date()) : '';
 
     {clock.enable && <ClockWidget />}
 
-    <section class="card card-widget card-recent-post">
-      <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
-      <ul class="aside-list">
-        {
-          recent.map((p, i) => (
-            <li class="aside-list-item">
-              <a class="thumbnail" href={postUrl(p)} title={p.data.title} tabindex="-1" aria-hidden="true">
-                <img src={thumbs[i].src} srcset={thumbs[i].srcset} alt="" loading="lazy" decoding="async" width="64" height="64" />
-              </a>
-              <div class="content">
-                <a class="title line-clamp-2" href={postUrl(p)} title={p.data.title}>{p.data.title}</a>
-                <time datetime={p.data.updated.toISOString()}>{formatDate(p.data.updated)}</time>
-              </div>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+    {showRecent && (
+      <section class="card card-widget card-recent-post">
+        <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
+        <ul class="aside-list">
+          {
+            recent.map((p, i) => (
+              <li class="aside-list-item">
+                <a class="thumbnail" href={postUrl(p)} title={p.data.title} tabindex="-1" aria-hidden="true">
+                  <img src={thumbs[i].src} srcset={thumbs[i].srcset} alt="" loading="lazy" decoding="async" width="64" height="64" />
+                </a>
+                <div class="content">
+                  <a class="title line-clamp-2" href={postUrl(p)} title={p.data.title}>{p.data.title}</a>
+                  <time datetime={p.data.updated.toISOString()}>{formatDate(p.data.updated)}</time>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    )}
 
     {showNewest && comments.twikoo.envId && (
       <section class="card card-widget card-newest-comments" data-newest-comments data-twikoo-env={comments.twikoo.envId}>
