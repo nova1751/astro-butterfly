@@ -285,7 +285,7 @@ const [posts, tags, cats, top, logo, avatar] = await Promise.all([
     margin: 0;
     padding: 6px 0;
     list-style: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--dropdown-bg);
     box-shadow: 0 5px 20px -4px rgba(0, 0, 0, 0.5);
     animation: fade-in-up 0.25s;
@@ -451,7 +451,7 @@ const [posts, tags, cats, top, logo, avatar] = await Promise.all([
     align-items: center;
     gap: 14px;
     padding: 4px 18px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
   .sidebar-links a:hover,
   .sidebar-links a[aria-current='page'] {

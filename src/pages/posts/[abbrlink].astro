@@ -78,11 +78,11 @@ const annotations = comments.annotations && !!comments.twikoo.envId && post.data
     position: relative;
     margin: 0 0 20px;
     padding: 0.65em 1.2em 0.65em 2.6em;
-    border: 1px solid color-mix(in srgb, #ef4444 22%, transparent);
-    border-left: 4px solid #ef4444;
-    border-radius: 8px;
-    background: #fef2f2;
-    color: #dc2626;
+    border: 1px solid color-mix(in srgb, var(--c-red) 24%, transparent);
+    border-left: 4px solid var(--c-red);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--c-red) 10%, var(--surface-tint-base));
+    color: color-mix(in srgb, var(--c-red) 78%, #0f172a);
     font-size: 0.92em;
   }
   #post-outdate-notice::before {
@@ -108,9 +108,9 @@ const annotations = comments.annotations && !!comments.twikoo.envId && post.data
     }
   }
   :global(:root[data-theme='dark']) #post-outdate-notice {
-    border-color: color-mix(in srgb, #ef4444 28%, rgba(255, 255, 255, 0.08));
-    border-left-color: #f87171;
-    background: color-mix(in srgb, #ef4444 12%, rgba(255, 255, 255, 0.03));
-    color: #fca5a5;
+    border-color: color-mix(in srgb, var(--c-red) 28%, rgba(255, 255, 255, 0.08));
+    border-left-color: color-mix(in srgb, var(--c-red) 74%, white);
+    background: color-mix(in srgb, var(--c-red) 12%, var(--surface-tint-base));
+    color: color-mix(in srgb, var(--c-red) 62%, white);
   }
 </style>

@@ -13,7 +13,7 @@
   max-width: 100%;
   margin: 0;
   border: 1px solid var(--ap-line);
-  border-radius: 10px;
+  border-radius: var(--card-radius);
   background: var(--ap-bg);
   box-shadow: none;
   color: var(--font-color);
@@ -31,7 +31,7 @@
 :root .aplayer .aplayer-info .aplayer-controller .aplayer-bar-wrap .aplayer-bar { background: var(--light-grey); }
 :root .aplayer .aplayer-info .aplayer-controller .aplayer-bar-wrap .aplayer-bar .aplayer-loaded { background: var(--dark-grey); }
 :root .aplayer .aplayer-icon path { fill: var(--muted); }
-:root .aplayer .aplayer-icon:hover path { fill: var(--theme-color); }
+:root .aplayer .aplayer-icon:hover path { fill: var(--link-color); }
 :root .aplayer .aplayer-pic .aplayer-button path { fill: #fff; }
 :root .aplayer .aplayer-info .aplayer-controller .aplayer-volume-wrap .aplayer-volume-bar-wrap .aplayer-volume-bar { background: var(--dark-grey); }
 /* APlayer paints played/thumb/volume inline from its `theme` option; follow the mode-aware token instead. */
@@ -46,7 +46,7 @@
 :root .aplayer:not(.aplayer-fixed) .aplayer-lrc p { transition: color 0.15s ease-out; }
 /* The fixed player shows one line at a time, so every line shares the active style. */
 :root .aplayer:not(.aplayer-fixed) .aplayer-lrc p.aplayer-lrc-current,
-:root .aplayer.aplayer-fixed .aplayer-lrc p { color: var(--theme-color); font-weight: 600; }
+:root .aplayer.aplayer-fixed .aplayer-lrc p { color: var(--link-color); font-weight: 600; }
 :root .aplayer {
   --ap-lyric-halo: rgba(255, 255, 255, 0.6);
   /* frosted lyric pill (fixed player) */
@@ -91,7 +91,7 @@
 }
 :root .aplayer .aplayer-list ol li:hover { background: var(--theme-soft); }
 :root .aplayer .aplayer-list ol li.aplayer-list-light { background: var(--theme-soft); }
-:root .aplayer .aplayer-list ol li.aplayer-list-light .aplayer-list-title { color: var(--theme-color); }
+:root .aplayer .aplayer-list ol li.aplayer-list-light .aplayer-list-title { color: var(--link-color); }
 :root .aplayer .aplayer-list ol li .aplayer-list-index,
 :root .aplayer .aplayer-list ol li .aplayer-list-author { color: var(--muted); }
 :root .aplayer .aplayer-list ol li .aplayer-list-index { flex: none; }
@@ -214,7 +214,7 @@
   margin: 0;
   padding: 6px 16px;
   border: 1px solid var(--ap-glass-edge);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ap-glass-bg);
   /* the same recipe as the header */
   -webkit-backdrop-filter: saturate(1.4) blur(12px);

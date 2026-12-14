@@ -78,7 +78,7 @@
   .article-container del { opacity: 0.7; }
   .article-container mark {
     padding: 0.05em 0.28em;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     background: rgba(255, 212, 59, 0.32);
     color: inherit;
   }
@@ -90,7 +90,7 @@
     padding: 0.12em 0.42em;
     margin: 0 0.15em;
     border: 1px solid var(--code-inline-border);
-    border-radius: 5px;
+    border-radius: var(--radius-xs);
     font-family: var(--code-font-family);
     font-size: 0.87em;
     color: var(--code-inline-color);
@@ -101,9 +101,9 @@
 
   .article-container blockquote {
     padding: 12px 16px;
-    border: 1px solid color-mix(in srgb, var(--theme-color) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--theme-color) 22%, transparent);
     border-left: 4px solid var(--theme-color);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--blockquote-bg);
     color: var(--blockquote-color);
   }
@@ -148,7 +148,7 @@
   :root[data-theme='dark'] .article-container th { background: color-mix(in srgb, var(--theme-color) 15%, transparent); }
 
   /* ---- images ---- */
-  .article-container img { display: block; margin: 0 auto 4px; border-radius: 6px; }
+  .article-container img { display: block; margin: 0 auto 4px; border-radius: var(--radius-sm); }
   .article-container p img { display: inline-block; vertical-align: middle; }
   .article-container .lightbox { display: inline-block; max-width: 100%; }
   .article-container p:has(> .lightbox:only-child) { text-align: center; }
@@ -216,7 +216,7 @@
   position: relative;
   overflow: hidden;
   margin: 0 0 20px;
-  border-radius: 10px;
+  border-radius: var(--card-radius);
   box-shadow: var(--code-shadow);
   /* Off-screen blocks skip style and layout: on a long post they are most of
      the DOM, and each full style pass (first layout, the start of every view
@@ -237,7 +237,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 38px;
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
 }
 /* coloured traffic lights */
 .article-container .expressive-code .frame.is-terminal .header::before {
@@ -266,7 +266,7 @@
   overflow: auto;
   scrollbar-width: thin; /* EC's unlayered reset overrides the global scrollbar rule. */
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent; /* code is always on a dark surface */
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
 }
 /* Keep room for growing line numbers without the plugin's default 2ch on each side. */
 .article-container .expressive-code .gutter .ln { padding-inline: 1ch; }
@@ -292,7 +292,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: #9aa4b2;
   transition: background 0.2s, color 0.2s;
 }
@@ -321,7 +321,7 @@
 .article-container .expressive-code.is-folded .code-actions .code-fold::before { transform: rotate(90deg); }
 .article-container .expressive-code.is-folded pre,
 .article-container .expressive-code.is-folded .code-expand { display: none; }
-.article-container .expressive-code.is-folded .frame.is-terminal .header { border-radius: 10px; }
+.article-container .expressive-code.is-folded .frame.is-terminal .header { border-radius: var(--card-radius); }
 
 /* Butterfly's expand bar. Collapsed: the code is cut at 360px with no scrollbars and a
    fading bar lies over its last lines. Expanded: the code renders at full height (only the
@@ -338,7 +338,7 @@
   margin: 0;
   padding: 6px 0;
   border: 0;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
   background: var(--ec-frm-edBg, #21252b);
   font: inherit;
   line-height: 1;

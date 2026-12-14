@@ -1,6 +1,6 @@
 /* =========================================================================
-   Tag-plugin styles, modernised from Hexo Butterfly / tag-plugins-plus
-   with harmonized light & dark palettes and WCAG-checked contrast:
+   Tag-plugin styles, unified onto the site's global design tokens
+   (global.css: --c-*, --surface-tint-base, --surface-subtle, --radius-*):
    - note        GitHub alerts + Butterfly note (flat / simple / modern)
    - tabs        Butterfly tabs
    - tip, folding, span/p, checkbox/radio, psw, bubble, site-card
@@ -10,26 +10,28 @@
 @layer content {
   /* ------------------------------------------------------------- note -- */
   .note {
-    --note-c: #64748b;
+    --note-c: var(--c-gray);
+    --note-accent: var(--note-icon-color, var(--note-c));
     --note-fg: var(--font-color);
-    --note-text: var(--note-c);
+    --note-text: color-mix(in srgb, var(--note-accent) 78%, #0f172a);
     position: relative;
     margin: 0 0 20px;
     padding: 14px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
   .note.flat {
-    --note-bg: #f8fafc;
-    border: 1px solid color-mix(in srgb, var(--note-text) 20%, transparent);
-    border-left: 4px solid var(--note-text);
+    --note-bg: color-mix(in srgb, var(--note-accent) 10%, var(--surface-tint-base));
+    border: 1px solid color-mix(in srgb, var(--note-accent) 24%, transparent);
+    border-left: 4px solid var(--note-accent);
   }
   .note.simple {
-    border: 1px solid color-mix(in srgb, var(--note-text) 36%, transparent);
-    border-left: 4px solid var(--note-text);
+    border: 1px solid color-mix(in srgb, var(--note-accent) 34%, transparent);
+    border-left: 4px solid var(--note-accent);
   }
   .note.modern {
-    --note-bg: #f1f5f9;
-    border: 1px solid color-mix(in srgb, var(--note-text) 24%, transparent);
+    --note-bg: color-mix(in srgb, var(--note-accent) 15%, var(--surface-tint-base));
+    --note-fg: var(--note-text);
+    border: 1px solid color-mix(in srgb, var(--note-accent) 28%, transparent);
   }
   .note:is(.flat, .modern) {
     background-color: var(--note-bg);
@@ -76,7 +78,7 @@
     height: 1.15em;
     margin: 0;
     transform: translateY(-50%);
-    background: var(--note-icon-color, var(--note-text));
+    background: var(--note-text);
     -webkit-mask: var(--note-icon) no-repeat center;
     -webkit-mask-size: contain;
     mask: var(--note-icon) no-repeat center;
@@ -85,50 +87,39 @@
   .note.icon-padding::before { content: none; }
 
   /* Semantic types — later rules win, matching Butterfly ({% note info success %} is green) */
-  .note.default { --note-glyph: var(--icon-note-default); --note-c: #64748b; --note-flat: #f8fafc; --note-mod-bg: #f1f5f9; --note-mod-fg: #475569; --note-link-hover: #334155; }
-  .note.primary { --note-glyph: var(--icon-note-primary); --note-c: #7c3aed; --note-flat: #f6f3ff; --note-mod-bg: #ede9fe; --note-mod-fg: #6d28d9; --note-link-hover: #5b21b6; }
-  .note.info { --note-glyph: var(--icon-note-info); --note-c: #38a8f5; --note-flat: #f0f9ff; --note-mod-bg: #e0f2fe; --note-mod-fg: #0369a1; --note-link-hover: #075985; }
-  .note.success { --note-glyph: var(--icon-note-success); --note-c: #16a34a; --note-flat: #f0fdf4; --note-mod-bg: #dcfce7; --note-mod-fg: #15803d; --note-link-hover: #166534; }
-  .note.warning { --note-glyph: var(--icon-note-warning); --note-c: #e59400; --note-flat: #fffbeb; --note-mod-bg: #fef3c7; --note-mod-fg: #b45309; --note-link-hover: #92400e; }
-  .note.danger { --note-glyph: var(--icon-note-danger); --note-c: #ef4444; --note-flat: #fef2f2; --note-mod-bg: #fee2e2; --note-mod-fg: #b91c1c; --note-link-hover: #991b1b; }
-  .note:is(.default, .primary, .info, .success, .warning, .danger).flat { --note-bg: var(--note-flat); }
-  .note:is(.default, .primary, .info, .success, .warning, .danger).modern { --note-bg: var(--note-mod-bg); --note-fg: var(--note-mod-fg); }
-  .note:is(.default, .primary, .info, .success, .warning, .danger):not(.modern) {
-    --note-text: var(--note-c);
-    border-left-color: var(--note-text);
-  }
+  .note.default { --note-glyph: var(--icon-note-default); --note-c: var(--c-gray); }
+  .note.primary { --note-glyph: var(--icon-note-primary); --note-c: var(--c-purple); }
+  .note.info { --note-glyph: var(--icon-note-info); --note-c: var(--c-blue); }
+  .note.success { --note-glyph: var(--icon-note-success); --note-c: var(--c-green); }
+  .note.warning { --note-glyph: var(--icon-note-warning); --note-c: var(--c-amber); }
+  .note.danger { --note-glyph: var(--icon-note-danger); --note-c: var(--c-red); }
   .note:not(.modern) :is(h2, h3, h4, h5, h6) { color: var(--note-text); }
   .article-container :is(.note, .tip) strong { color: inherit; }
   .article-container .note.modern a:not(.btn) { color: inherit; }
-  .article-container .note.modern a:not(.btn):hover { color: var(--note-link-hover, currentColor); }
+  .article-container .note.modern a:not(.btn):hover { opacity: 0.8; }
 
-  /* Colour variants (tag-plugins-plus): border + tint + icon colour */
-  .note.blue { --note-icon-color: #38a8f5; --note-tint: #f0f9ff; }
-  .note.pink { --note-icon-color: #ec4899; --note-tint: #fdf2f8; }
-  .note.red { --note-icon-color: #ef4444; --note-tint: #fef2f2; }
-  .note.purple { --note-icon-color: #7c3aed; --note-tint: #f6f3ff; }
-  .note.orange { --note-icon-color: #f97316; --note-tint: #fff7ed; }
-  .note.green { --note-icon-color: #16a34a; --note-tint: #f0fdf4; }
+  /* Colour variants (tag-plugins-plus): unified with global semantic palette */
+  .note.blue { --note-icon-color: var(--c-blue); }
+  .note.pink { --note-icon-color: var(--c-pink); }
+  .note.red { --note-icon-color: var(--c-red); }
+  .note.purple { --note-icon-color: var(--c-purple); }
+  .note.orange { --note-icon-color: var(--c-orange); }
+  .note.green { --note-icon-color: var(--c-green); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) {
-    --note-text: var(--note-icon-color);
-    border-color: color-mix(in srgb, var(--note-icon-color) 22%, transparent);
+    border-color: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
     border-left-color: var(--note-icon-color);
   }
-  .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled):not(.simple) { --note-bg: var(--note-tint); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green).modern:not(.disabled) {
     border-left-width: 1px;
-    --note-fg: var(--note-icon-color);
   }
 
-  /* Dark mode: translucent tinted glass surfaces that blend organically into the dark
-     glass `#post` card, with crisp hairline borders and bright accents. */
+  /* Dark mode: same translucent tint formula, lifted accent text for contrast */
   :root[data-theme='dark'] .note {
-    --note-accent: var(--note-icon-color, var(--note-c, #94a3b8));
-    --note-text: color-mix(in srgb, var(--note-accent) 78%, white);
+    --note-text: color-mix(in srgb, var(--note-accent) 74%, white);
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
-    background-color: color-mix(in srgb, var(--note-accent) 12%, rgba(255, 255, 255, 0.03));
+    background-color: color-mix(in srgb, var(--note-accent) 12%, var(--surface-tint-base));
     border-color: color-mix(in srgb, var(--note-accent) 28%, rgba(255, 255, 255, 0.08));
     color: rgba(255, 255, 255, 0.86);
   }
@@ -139,29 +130,26 @@
   :root[data-theme='dark'] .note:not(.modern):not(.disabled) {
     border-left-color: var(--note-text);
   }
-  :root[data-theme='dark'] .note > .note-icon {
-    background: var(--note-text);
-  }
   html.read-mode .note > .note-icon,
   html.read-mode .note::before { background: var(--font-color); }
 
   /* -------------------------------------------------------------- tip -- */
-  /* Soft tinted callout banners with the signature top-left floating round badge:
-     airy and harmonious on light cards, low-glare translucent tint on dark glass cards. */
+  /* Frosted tinted callout banners with the signature top-left round badge,
+     sharing the exact translucent glass language as `.card`, `.note`, and `blockquote`. */
   .tip {
     --tip-glyph: var(--icon-info-i);
-    --tip-accent: #64748b;
+    --tip-accent: var(--c-gray);
     position: relative;
     margin: 24px 0 20px;
     padding: 10px 18px 10px 22px;
     border: 1px solid color-mix(in srgb, var(--tip-accent) 26%, transparent);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: linear-gradient(
       95deg,
-      color-mix(in srgb, var(--tip-accent) 11%, #fff),
-      color-mix(in srgb, var(--tip-accent) 4%, #fff)
+      color-mix(in srgb, var(--tip-accent) 12%, var(--surface-tint-base)),
+      color-mix(in srgb, var(--tip-accent) 5%, var(--surface-tint-base))
     );
-    box-shadow: 0 4px 14px -10px color-mix(in srgb, var(--tip-accent) 40%, transparent);
+    box-shadow: 0 4px 14px -10px color-mix(in srgb, var(--tip-accent) 38%, transparent);
     color: var(--font-color);
   }
   .tip p { margin: 0; padding: 0.35rem 0; }
@@ -180,7 +168,7 @@
   .tip::before {
     border-radius: 50%;
     background: var(--tip-accent);
-    box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--tip-accent) 65%, transparent), 0 0 0 2px #fff;
+    box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--tip-accent) 60%, transparent), 0 0 0 2px rgba(255, 255, 255, 0.85);
   }
   .tip::after {
     background: #fff;
@@ -189,23 +177,23 @@
     mask: var(--tip-glyph) no-repeat center;
     mask-size: 12px 12px;
   }
-  .tip.info { --tip-accent: #38a8f5; }
-  .tip.success { --tip-accent: #16a34a; --tip-glyph: var(--icon-checkmark); }
-  .tip.warning { --tip-accent: #f97316; --tip-glyph: var(--icon-exclamation); }
-  .tip.error { --tip-accent: #ef4444; --tip-glyph: var(--icon-xmark); }
-  .tip.bolt { --tip-accent: #16a34a; --tip-glyph: var(--icon-bolt); }
-  .tip.ban { --tip-accent: #ef4444; --tip-glyph: var(--icon-ban); }
-  .tip.home { --tip-accent: #0ec0ef; --tip-glyph: var(--icon-home); }
-  .tip.sync { --tip-accent: #06b6d4; --tip-glyph: var(--icon-sync); }
-  .tip.cogs { --tip-accent: #6366f1; --tip-glyph: var(--icon-cogs); }
-  .tip.key { --tip-accent: #64748b; --tip-glyph: var(--icon-key); }
-  .tip.bell { --tip-accent: #eab308; --tip-glyph: var(--icon-bell); }
+  .tip.info { --tip-accent: var(--c-blue); }
+  .tip.success { --tip-accent: var(--c-green); --tip-glyph: var(--icon-checkmark); }
+  .tip.warning { --tip-accent: var(--c-orange); --tip-glyph: var(--icon-exclamation); }
+  .tip.error { --tip-accent: var(--c-red); --tip-glyph: var(--icon-xmark); }
+  .tip.bolt { --tip-accent: var(--c-green); --tip-glyph: var(--icon-bolt); }
+  .tip.ban { --tip-accent: var(--c-red); --tip-glyph: var(--icon-ban); }
+  .tip.home { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-home); }
+  .tip.sync { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-sync); }
+  .tip.cogs { --tip-accent: var(--c-purple); --tip-glyph: var(--icon-cogs); }
+  .tip.key { --tip-accent: var(--c-gray); --tip-glyph: var(--icon-key); }
+  .tip.bell { --tip-accent: var(--c-yellow); --tip-glyph: var(--icon-bell); }
   :root[data-theme='dark'] .tip {
     border-color: color-mix(in srgb, var(--tip-accent) 30%, rgba(255, 255, 255, 0.08));
     background: linear-gradient(
       95deg,
-      color-mix(in srgb, var(--tip-accent) 14%, rgba(255, 255, 255, 0.03)),
-      color-mix(in srgb, var(--tip-accent) 6%, rgba(255, 255, 255, 0.02))
+      color-mix(in srgb, var(--tip-accent) 14%, var(--surface-tint-base)),
+      color-mix(in srgb, var(--tip-accent) 6%, var(--surface-tint-base))
     );
     box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.45);
     color: rgba(255, 255, 255, 0.88);
@@ -228,9 +216,9 @@
   /* ---------------------------------------------------------- folding -- */
   /* Unified accent token so all 7 colours work cleanly in both light and dark modes. */
   details.folding-tag {
-    --fold-accent: #64748b;
-    --fold-bg: var(--card-solid-bg);
-    --fold-tint: color-mix(in srgb, var(--fold-accent) 9%, #fff);
+    --fold-accent: var(--c-gray);
+    --fold-bg: var(--surface-subtle);
+    --fold-tint: color-mix(in srgb, var(--fold-accent) 11%, var(--surface-tint-base));
     --fold-line: color-mix(in srgb, var(--fold-accent) 26%, transparent);
     --fold-text: var(--font-color);
     --fold-text-strong: var(--text-highlight-color);
@@ -238,7 +226,7 @@
     margin: 1em 0;
     padding: 16px;
     border: 1px solid var(--fold-line);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--fold-bg);
     font-size: var(--global-font-size);
     transition: border-color 0.25s ease, background-color 0.25s ease;
@@ -247,7 +235,7 @@
     position: relative;
     margin: -16px;
     padding: 12px 36px 12px 16px;
-    border-radius: 7px;
+    border-radius: calc(var(--radius-md) - 1px);
     background: var(--fold-tint);
     color: var(--fold-text);
     font-size: 0.9rem;
@@ -270,13 +258,13 @@
     transition: opacity 0.2s ease;
   }
   details.folding-tag > summary:hover::after { opacity: 1; }
-  details.folding-tag[data-color='purple'] { --fold-accent: #8b5cf6; }
-  details.folding-tag[data-color='blue'] { --fold-accent: #0ea5e9; }
-  details.folding-tag[data-color='cyan'] { --fold-accent: #06b6d4; }
-  details.folding-tag[data-color='green'] { --fold-accent: #10b981; }
-  details.folding-tag[data-color='yellow'] { --fold-accent: #eab308; }
-  details.folding-tag[data-color='orange'] { --fold-accent: #f97316; }
-  details.folding-tag[data-color='red'] { --fold-accent: #ef4444; }
+  details.folding-tag[data-color='purple'] { --fold-accent: var(--c-purple); }
+  details.folding-tag[data-color='blue'] { --fold-accent: var(--c-blue); }
+  details.folding-tag[data-color='cyan'] { --fold-accent: var(--c-cyan); }
+  details.folding-tag[data-color='green'] { --fold-accent: var(--c-green); }
+  details.folding-tag[data-color='yellow'] { --fold-accent: var(--c-yellow); }
+  details.folding-tag[data-color='orange'] { --fold-accent: var(--c-orange); }
+  details.folding-tag[data-color='red'] { --fold-accent: var(--c-red); }
   details.folding-tag[open] { border-color: color-mix(in srgb, var(--fold-accent) 38%, transparent); }
   details.folding-tag[open] > summary {
     margin-bottom: 0;
@@ -287,8 +275,7 @@
   }
   details.folding-tag[open] > summary::after { content: '−'; }
   :root[data-theme='dark'] details.folding-tag {
-    --fold-bg: rgba(255, 255, 255, 0.025);
-    --fold-tint: color-mix(in srgb, var(--fold-accent) 13%, rgba(255, 255, 255, 0.04));
+    --fold-tint: color-mix(in srgb, var(--fold-accent) 13%, var(--surface-tint-base));
     --fold-line: color-mix(in srgb, var(--fold-accent) 30%, rgba(255, 255, 255, 0.08));
     --fold-text: rgba(255, 255, 255, 0.8);
     --fold-text-strong: rgba(255, 255, 255, 0.94);
@@ -304,7 +291,7 @@
     margin: 0 0 20px;
     overflow: hidden;
     border: 1px solid var(--tab-border-color);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--tab-button-active-bg);
   }
   .tabs > .tab-list {
@@ -361,7 +348,7 @@
     mask: var(--icon-arrow-up) no-repeat center;
     mask-size: contain;
   }
-  .tabs .tab-to-top:hover { color: var(--theme-color); }
+  .tabs .tab-to-top:hover { color: var(--link-color); }
   @keyframes tabshow {
     0% { opacity: 0; transform: translateY(8px); }
     100% { opacity: 1; transform: translateY(0); }
@@ -391,24 +378,23 @@
   span.p.h3 { padding-top: 2em; font-size: 1.375rem; }
   span.p.h4 { padding-top: 2em; font-size: 1.125rem; }
   span.p.h5 { padding-top: 1.5em; font-size: 1rem; }
-  span.p.red { color: #dc2626; }
-  span.p.yellow { color: #b45309; }
-  span.p.green { color: #16a34a; }
-  span.p.cyan { color: #0891b2; }
-  span.p.blue { color: #0284c7; }
-  span.p.purple { color: #7c3aed; }
-  span.p.gray { color: #64748b; }
-  :root[data-theme='dark'] span.p.red { color: #f87171; }
-  :root[data-theme='dark'] span.p.yellow { color: #facc15; }
-  :root[data-theme='dark'] span.p.green { color: #4ade80; }
-  :root[data-theme='dark'] span.p.cyan { color: #22d3ee; }
-  :root[data-theme='dark'] span.p.blue { color: #38bdf8; }
-  :root[data-theme='dark'] span.p.purple { color: #a78bfa; }
-  :root[data-theme='dark'] span.p.gray { color: #94a3b8; }
+  span.p:is(.red, .yellow, .green, .cyan, .blue, .purple, .gray) {
+    color: color-mix(in srgb, var(--p-c) 78%, #0f172a);
+  }
+  :root[data-theme='dark'] span.p:is(.red, .yellow, .green, .cyan, .blue, .purple, .gray) {
+    color: color-mix(in srgb, var(--p-c) 72%, white);
+  }
+  span.p.red { --p-c: var(--c-red); }
+  span.p.yellow { --p-c: var(--c-amber); }
+  span.p.green { --p-c: var(--c-green); }
+  span.p.cyan { --p-c: var(--c-cyan); }
+  span.p.blue { --p-c: var(--c-blue); }
+  span.p.purple { --p-c: var(--c-purple); }
+  span.p.gray { --p-c: var(--c-gray); }
 
   /* -------------------------------------------------- checkbox / radio -- */
   .checkbox {
-    --cb-c: #0ea5e9;
+    --cb-c: var(--c-blue);
     display: flex;
     align-items: center;
   }
@@ -420,7 +406,7 @@
     height: 16px;
     margin: 0 8px 0 0;
     border: 2px solid var(--cb-c);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     outline: none;
     appearance: none;
     opacity: 1;
@@ -469,29 +455,29 @@
     transform: scale(1);
     background: var(--cb-c);
   }
-  .checkbox.red { --cb-c: #ef4444; }
-  .checkbox.green { --cb-c: #10b981; }
-  .checkbox.yellow { --cb-c: #eab308; }
-  .checkbox.cyan { --cb-c: #06b6d4; }
-  .checkbox.blue { --cb-c: #0ea5e9; }
+  .checkbox.red { --cb-c: var(--c-red); }
+  .checkbox.green { --cb-c: var(--c-green); }
+  .checkbox.yellow { --cb-c: var(--c-yellow); }
+  .checkbox.cyan { --cb-c: var(--c-cyan); }
+  .checkbox.blue { --cb-c: var(--c-blue); }
   .checkbox .checkbox-label { display: inline-block; margin-top: 2px; }
 
   /* -------------------------------------------------------------- psw -- */
   .psw {
     padding: 0 3px;
-    border-radius: 4px;
-    background: #94a3b8;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--c-gray) 65%, white);
     color: transparent;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
   .psw:is(:hover, :focus) { background: none; color: var(--font-color); }
-  :root[data-theme='dark'] .psw { background: #3a3f47; }
+  :root[data-theme='dark'] .psw { background: color-mix(in srgb, var(--c-gray) 38%, #1e2024); }
   :root[data-theme='dark'] .psw:is(:hover, :focus) { background: none; color: var(--font-color); }
 
   /* ----------------------------------------------------------- bubble -- */
   .bubble-content {
-    --bubble-text-color: #c68a00;
-    --bubble-text-hover-color: var(--theme-color);
+    --bubble-text-color: color-mix(in srgb, var(--c-amber) 82%, #0f172a);
+    --bubble-text-hover-color: var(--link-color);
     display: inline-block;
     border-bottom: 1.5px dashed currentColor;
     color: var(--bubble-text-color);
@@ -499,8 +485,7 @@
     transition: color 0.2s ease-in-out;
   }
   :root[data-theme='dark'] .bubble-content {
-    --bubble-text-color: #f5b841;
-    --bubble-text-hover-color: var(--link-color);
+    --bubble-text-color: color-mix(in srgb, var(--c-yellow) 76%, white);
   }
   .bubble-content:is(:hover, :focus) { color: var(--bubble-text-hover-color); }
   .bubble-notation { display: inline-block; }
@@ -544,8 +529,8 @@
     height: 120px;
     overflow: hidden;
     border: 1px solid var(--light-grey);
-    border-radius: 8px;
-    background: #f4f6f8;
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     transition: box-shadow 0.25s ease, transform 0.25s ease;
   }
@@ -565,7 +550,7 @@
     width: 32px;
     height: 32px;
     margin: 2px 8px 0 0;
-    border-radius: 16px;
+    border-radius: 50%;
     pointer-events: none;
   }
   .site-card .info span { display: block; }
@@ -596,7 +581,6 @@
   .site-card:hover .info .title { color: var(--theme-hover); }
   :root[data-theme='dark'] .site-card .img {
     border-color: var(--card-border);
-    background: #1e2024;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
   :root[data-theme='dark'] .site-card:hover .img {

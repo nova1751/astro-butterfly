@@ -127,7 +127,7 @@ for (const p of posts) {
     width: 80px;
     height: 80px;
     overflow: hidden;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--light-grey);
   }
   .article-sort-item-img img {
@@ -161,7 +161,7 @@ for (const p of posts) {
     transition: color 0.2s, transform 0.2s;
   }
   .article-sort-item-title:hover {
-    color: var(--theme-color);
+    color: var(--link-color);
     transform: translateX(4px);
   }
   @media (max-width: 768px) {

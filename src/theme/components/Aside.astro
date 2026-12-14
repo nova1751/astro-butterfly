@@ -196,7 +196,7 @@ const buildDate = formatDate(new Date());
     .sticky_layout { position: static; }
   }
   .card-announcement :global(.announce-icon) {
-    color: red;
+    color: var(--c-red);
     animation: announce 1.2s ease-in-out infinite;
   }
   @keyframes announce {
@@ -290,14 +290,14 @@ const buildDate = formatDate(new Date());
     padding: 6px 0;
   }
   .aside-list-item:not(:last-child) {
-    border-bottom: 1px dashed rgba(0, 0, 0, 0.05);
+    border-bottom: 1px dashed var(--light-grey);
   }
   .thumbnail {
     flex: none;
     width: 4.2em;
     height: 4.2em;
     overflow: hidden;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
   .thumbnail img {
     width: 100%;
@@ -372,7 +372,7 @@ const buildDate = formatDate(new Date());
     gap: 8px;
     padding: 3px 10px;
     margin: 2px -10px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     transition: all 0.2s;
   }
   .card-list a:hover {
@@ -401,7 +401,7 @@ const buildDate = formatDate(new Date());
     padding: 0 4px;
   }
   .card-tag-cloud a:hover {
-    color: var(--theme-color) !important;
+    color: var(--link-color) !important;
   }
 
   .webinfo {

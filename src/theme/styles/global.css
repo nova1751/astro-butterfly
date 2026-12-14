@@ -34,6 +34,18 @@
     --theme-soft: rgba(73, 177, 245, 0.12);
     --theme-pink: #ff7eb3;
 
+    /* Unified semantic palette shared across callouts, toasts, badges, and alerts */
+    --c-gray: #64748b;
+    --c-blue: var(--theme-color);
+    --c-cyan: #0ec0ef;
+    --c-green: #16a34a;
+    --c-yellow: #eab308;
+    --c-amber: #e59400;
+    --c-orange: #f97316;
+    --c-red: #ef4444;
+    --c-purple: #7c3aed;
+    --c-pink: #ec4899;
+
     --font-color: #4c4948;
     --text-highlight-color: #1f2d3d;
     --muted: #605b60; /* 4.6:1 on white */
@@ -43,6 +55,8 @@
     --card-bg: rgba(255, 255, 255, 0.55);
     --card-solid-bg: #fff;
     --card-border: rgba(255, 255, 255, 0.6);
+    --surface-tint-base: rgba(255, 255, 255, 0.52);
+    --surface-subtle: rgba(255, 255, 255, 0.44);
     --nav-bg: rgba(255, 255, 255, 0.92);
     /* Nav text once the bar is fixed; over the banner it is always #eee. */
     --nav-font-color: var(--font-color);
@@ -50,9 +64,14 @@
     --toast-bg: rgba(255, 255, 255, 0.88);
     --toast-border: rgba(15, 23, 42, 0.08);
     --toast-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.3);
-    --link-color: #1479bf; /* theme blue darkened to 4.6:1 on white for body links */
+    --link-color: #1479bf; /* theme blue darkened to 4.6:1 on white for interactive text & links */
     --dropdown-bg: rgba(255, 255, 255, 0.92);
+    /* Unified 4-step radius scale + pill */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
     --card-radius: 10px;
+    --radius-pill: 999px;
     --card-box-shadow: 0 3px 8px 6px rgba(7, 17, 27, 0.05);
     --card-hover-box-shadow: 0 3px 8px 6px rgba(7, 17, 27, 0.09);
     --header-mask: rgba(0, 0, 0, 0.3);
@@ -64,17 +83,17 @@
     --dark-grey: #cacaca;
     --white: #fff;
     --blockquote-color: #6a737d;
-    --blockquote-bg: var(--theme-soft);
+    --blockquote-bg: color-mix(in srgb, var(--theme-color) 10%, var(--surface-tint-base));
     --toc-link-color: #666261;
     --btn-bg: var(--theme-color);
     --btn-color: #fff;
     --btn-hover-color: var(--theme-hover);
     --text-bg-hover: var(--theme-color);
-    --tab-border-color: rgba(15, 23, 42, 0.1);
-    --tab-button-bg: #f4f6f8;
-    --tab-button-color: #475569;
-    --tab-button-hover-bg: #e9eef3;
-    --tab-button-active-bg: var(--card-solid-bg);
+    --tab-border-color: var(--light-grey);
+    --tab-button-bg: rgba(255, 255, 255, 0.42);
+    --tab-button-color: var(--font-color);
+    --tab-button-hover-bg: rgba(255, 255, 255, 0.68);
+    --tab-button-active-bg: rgba(255, 255, 255, 0.62);
     --code-inline-color: #c7254e;
     --code-inline-bg: #f3f5f8; /* Neutral opaque surface so inline code harmonizes inside coloured callouts too. */
     --code-inline-border: rgba(15, 23, 42, 0.09);
@@ -126,6 +145,8 @@
     --card-bg: rgba(0, 0, 0, 0.5);
     --card-solid-bg: #121212;
     --card-border: rgba(255, 255, 255, 0.06);
+    --surface-tint-base: rgba(255, 255, 255, 0.03);
+    --surface-subtle: rgba(255, 255, 255, 0.025);
     --nav-bg: rgba(18, 18, 18, 0.88);
     /* Dimmer than the #eee over the banner, so dark mode shows the switch too. */
     --nav-font-color: rgba(255, 255, 255, 0.6);
@@ -147,11 +168,11 @@
     --toc-link-color: rgba(255, 255, 255, 0.6);
     /* Buttons, progress bars and scrollbars follow the darker accent;
        text links use a lighter blue for readability on dark surfaces. */
-    --tab-border-color: rgba(255, 255, 255, 0.1);
+    --tab-border-color: var(--light-grey);
     --tab-button-bg: rgba(255, 255, 255, 0.06);
-    --tab-button-color: rgba(255, 255, 255, 0.72);
+    --tab-button-color: var(--font-color);
     --tab-button-hover-bg: rgba(255, 255, 255, 0.11);
-    --tab-button-active-bg: rgba(255, 255, 255, 0.02);
+    --tab-button-active-bg: rgba(255, 255, 255, 0.025);
     --code-inline-color: #ff9e96;
     --code-inline-bg: #25282e;
     --code-inline-border: rgba(255, 255, 255, 0.1);
@@ -196,7 +217,7 @@
     transition: color 0.2s ease-in-out;
     overflow-wrap: break-word;
   }
-  a:hover { color: var(--theme-color); }
+  a:hover { color: var(--link-color); }
   /* every inline SVG icon (astro-icon) sits on the text baseline like Font Awesome */
   svg[data-icon] {
     flex: none;
@@ -205,7 +226,7 @@
     vertical-align: -0.125em;
   }
   :root { accent-color: var(--theme-color); caret-color: var(--theme-color); }
-  :focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; border-radius: 4px; }
+  :focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; border-radius: var(--radius-xs); }
   ::selection { background: var(--theme-color); color: #f7f7f7; }
   h1, h2, h3, h4, h5, h6 { font-weight: 700; line-height: 1.5; color: var(--text-highlight-color); }
   .sr-only {
@@ -214,7 +235,7 @@
   }
   .skip-link {
     position: fixed; top: -100px; left: 12px; z-index: 1000;
-    padding: 6px 14px; border-radius: 6px; background: var(--btn-bg); color: var(--btn-color);
+    padding: 6px 14px; border-radius: var(--radius-sm); background: var(--btn-bg); color: var(--btn-color);
   }
   .skip-link:focus { top: 12px; }
 }
@@ -277,7 +298,7 @@
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 0 16px; line-height: 2.4; border-radius: 6px;
+    padding: 0 16px; line-height: 2.4; border-radius: var(--radius-sm);
     background: var(--btn-bg); color: var(--btn-color);
     transition: background 0.3s;
   }
@@ -298,7 +319,7 @@
 @layer utilities {
   .hl-label {
     display: inline-block; padding: 0 6px; margin: 0 2px; line-height: 1.6;
-    border-radius: 6px; background: var(--theme-color); color: #fff;
+    border-radius: var(--radius-sm); background: var(--theme-color); color: #fff;
   }
   .hl-label.pink { background: var(--theme-pink); }
   a.hl-label:hover { color: #fff; opacity: 0.85; }
@@ -311,7 +332,7 @@
    ========================================================================= */
 @layer components {
   #toast {
-    --toast-accent: #22c55e;
+    --toast-accent: var(--c-green);
     --toast-icon: var(--icon-checkmark);
     position: fixed;
     left: 50%;
@@ -324,7 +345,7 @@
     max-width: min(calc(100vw - 32px), 420px);
     padding: 8px 18px 8px 8px;
     border: 1px solid var(--toast-border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--toast-bg);
     box-shadow: var(--toast-shadow);
     color: var(--text-highlight-color);
@@ -360,11 +381,11 @@
     mask: var(--toast-icon) no-repeat center;
     mask-size: contain;
   }
-  #toast[data-type='info'] { --toast-accent: var(--theme-color); --toast-icon: var(--icon-info-i); }
-  #toast[data-type='warning'] { --toast-accent: #f59e0b; --toast-icon: var(--icon-exclamation); }
-  #toast[data-type='error'] { --toast-accent: #ef4444; --toast-icon: var(--icon-xmark); }
-  #toast[data-type='light'] { --toast-accent: #f59e0b; --toast-icon: var(--icon-sun); }
-  #toast[data-type='dark'] { --toast-accent: #6366f1; --toast-icon: var(--icon-moon); }
+  #toast[data-type='info'] { --toast-accent: var(--c-blue); --toast-icon: var(--icon-info-i); }
+  #toast[data-type='warning'] { --toast-accent: var(--c-amber); --toast-icon: var(--icon-exclamation); }
+  #toast[data-type='error'] { --toast-accent: var(--c-red); --toast-icon: var(--icon-xmark); }
+  #toast[data-type='light'] { --toast-accent: var(--c-amber); --toast-icon: var(--icon-sun); }
+  #toast[data-type='dark'] { --toast-accent: var(--c-purple); --toast-icon: var(--icon-moon); }
   @media (max-width: 768px) {
     #toast {
       top: calc(var(--nav-offset, 50px) + 12px + env(safe-area-inset-top));

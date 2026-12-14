@@ -52,11 +52,11 @@ const scale = (n: number) => (max === min ? 0.5 : (n - min) / (max - min));
   }
   .tag-cloud-list a {
     padding: 2px 4px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     transition: transform 0.3s;
   }
   .tag-cloud-list a:hover {
-    color: var(--theme-color) !important;
+    color: var(--link-color) !important;
     transform: scale(1.1);
   }
   @media (max-width: 768px) {

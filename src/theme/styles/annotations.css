@@ -51,7 +51,7 @@
     align-items: center;
     gap: 5px;
     padding: 5px 13px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--theme-color);
     color: #fff;
     font-size: 0.85rem;
@@ -246,7 +246,7 @@
     .anno-sheet-bar {
       width: 36px;
       height: 4px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       background: var(--dark-grey);
       opacity: 0.7;
     }
@@ -287,9 +287,9 @@
   .anno-all-btn {
     margin-left: auto;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--anno-soft);
-    color: var(--theme-color);
+    color: var(--link-color);
     font-size: 0.78rem;
     font-weight: 500;
   }
@@ -301,7 +301,7 @@
     place-items: center;
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: 1.3rem;
     line-height: 1;
     color: var(--muted);
@@ -335,7 +335,7 @@
     margin-bottom: 12px;
     padding: 10px 12px;
     border: 1px solid var(--light-grey);
-    border-radius: 10px;
+    border-radius: var(--card-radius);
     background: var(--card-solid-bg);
     transition: border-color 0.2s, box-shadow 0.2s;
   }
@@ -380,7 +380,7 @@
     display: flex;
     gap: 8px;
     padding: 6px 4px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
   .anno-comment.anno-flash {
     animation: anno-flash 1.6s ease-out;
@@ -425,7 +425,7 @@
   }
   .anno-master {
     padding: 0 5px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     background: var(--theme-color);
     color: #fff;
     font-size: 0.72rem;
@@ -461,7 +461,7 @@
   }
 
   .anno-link-btn {
-    color: var(--theme-color);
+    color: var(--link-color);
     font-size: inherit;
   }
   .anno-link-btn:hover {
@@ -488,7 +488,7 @@
     width: 100%;
     padding: 6px 10px;
     border: 1px solid var(--light-grey);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: transparent;
     font-size: 0.88rem;
   }
@@ -503,7 +503,7 @@
 
   .anno-editor {
     border: 1px solid var(--light-grey);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
   .anno-editor:focus-within {
     border-color: var(--theme-color);
@@ -511,7 +511,7 @@
   .anno-form .anno-editor textarea {
     display: block;
     border: 0;
-    border-radius: 8px 8px 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
   .anno-toolbar {
     display: flex;
@@ -523,14 +523,14 @@
     place-items: center;
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     color: var(--muted);
     font-size: 1.05rem;
   }
   .anno-tool:hover,
   .anno-tool[aria-expanded='true'] {
     background: var(--light-grey);
-    color: var(--theme-color);
+    color: var(--link-color);
   }
   .anno-emoji {
     border-top: 1px solid var(--light-grey);
@@ -550,7 +550,7 @@
   .anno-emoji-item {
     min-height: 36px;
     padding: 2px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: 0.82rem;
     white-space: nowrap;
     overflow: hidden;
@@ -571,7 +571,7 @@
   .anno-emoji-tab {
     flex: none;
     padding: 2px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--muted);
     font-size: 0.78rem;
   }
@@ -594,7 +594,7 @@
     align-items: center;
     gap: 8px;
     padding: 6px 8px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--anno-soft);
     font-size: 0.82rem;
   }
@@ -626,12 +626,14 @@
     gap: 4px;
     margin-left: auto;
     padding: 4px 10px;
-    border: 1px solid var(--theme-color);
-    border-radius: 999px;
-    color: var(--theme-color);
+    border: 1px solid color-mix(in srgb, var(--link-color) 55%, transparent);
+    border-radius: var(--radius-pill);
+    color: var(--link-color);
     font-size: 0.78rem;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
   .anno-edit-btn:hover {
+    border-color: var(--theme-color);
     background: var(--theme-color);
     color: #fff;
   }
@@ -643,19 +645,22 @@
   }
   .anno-form-error {
     margin: 0;
-    color: #e5484d;
+    color: var(--c-red);
     font-size: 0.82rem;
+  }
+  :root[data-theme='dark'] .anno-form-error {
+    color: color-mix(in srgb, var(--c-red) 74%, white);
   }
   .anno-preview {
     padding: 6px 10px;
     border: 1px dashed var(--light-grey);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: 0.88rem;
     overflow-wrap: anywhere;
   }
   .anno-btn[aria-pressed='true'] {
-    border-color: var(--theme-color);
-    color: var(--theme-color);
+    border-color: var(--link-color);
+    color: var(--link-color);
   }
   .anno-form-actions {
     display: flex;
@@ -665,13 +670,21 @@
   .anno-btn {
     padding: 5px 14px;
     border: 1px solid var(--light-grey);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: 0.85rem;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .anno-btn:hover:not(:disabled) {
+    background: var(--anno-soft);
   }
   .anno-btn-primary {
     border-color: var(--theme-color);
     background: var(--theme-color);
     color: #fff;
+  }
+  .anno-btn-primary:hover:not(:disabled) {
+    border-color: var(--btn-hover-color);
+    background: var(--btn-hover-color);
   }
   .anno-btn:disabled {
     opacity: 0.6;

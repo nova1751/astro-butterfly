@@ -134,7 +134,7 @@ const shares = [
     margin: 40px 0 10px;
     padding: 10px 16px;
     border: 1px solid var(--light-grey);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     transition: box-shadow 0.3s;
   }
   .post-copyright:hover {
@@ -189,7 +189,7 @@ const shares = [
   .post-meta__tags {
     padding: 0 12px;
     border: 1px solid color-mix(in srgb, var(--link-color) 55%, transparent);
-    border-radius: 12px;
+    border-radius: var(--radius-pill);
     font-size: 0.85em;
     line-height: 1.8;
     color: var(--link-color);
@@ -231,7 +231,7 @@ const shares = [
   .pagination-post {
     display: flex;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     margin-bottom: 40px;
   }
   .pagination-related {
@@ -349,7 +349,7 @@ const shares = [
     gap: 6px;
   }
   .relatedPosts-list .pagination-related {
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     height: 200px;
   }
   @media (max-width: 768px) {

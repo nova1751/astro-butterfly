@@ -69,19 +69,19 @@ const childrenOf = (key: string) => cats.filter((c) => c.path.length > 1 && c.sl
     align-items: center;
     gap: 10px;
     padding: 6px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     font-size: 1.1em;
     line-height: 1.6;
     transition: background 0.2s, color 0.2s;
   }
   .category-link:hover {
     background: var(--theme-soft);
-    color: var(--theme-color);
+    color: var(--link-color);
   }
   .category-link :global(.category-icon) {
     width: 1em;
     height: 1em;
-    color: var(--theme-color);
+    color: var(--link-color);
   }
   .category-name {
     min-width: 0;
@@ -93,7 +93,7 @@ const childrenOf = (key: string) => cats.filter((c) => c.path.length > 1 && c.sl
     flex: none;
     min-width: 1.9em;
     padding: 0 0.5em;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--light-grey);
     color: var(--muted);
     font-size: 0.75em;
