@@ -36,6 +36,7 @@ export interface RailHandlers extends CardHandlers {
 }
 
 const GAP = 10;
+const BOTTOM_SLACK = 16;
 const DRAFT_ID = '__draft';
 
 interface Item {
@@ -212,8 +213,7 @@ export function createRail(handlers: RailHandlers) {
 
     const railLeft = Math.round(layoutBox.right + scrollX);
     const railTop = Math.round(post.top + scrollY);
-    const nextRailHeight = Math.max(Math.round(post.height), 200);
-    const articleBottom = article.bottom + scrollY - railTop;
+    const postHeight = Math.max(Math.round(post.height), 200);
 
     const placed = items
       .map((i) => ({
@@ -236,17 +236,22 @@ export function createRail(handlers: RailHandlers) {
       bottom = Math.max(bottom, top + placed[k].h + GAP);
     }
 
-    const tailTotal = tailHeights.reduce((sum, h) => sum + h + GAP, 0);
-    let y = Math.max(bottom + GAP, 0, articleBottom - tailTotal);
+    // Flush-align orphan ("原文已修改") cards with the bottom edge of the `#post` card
+    // (or directly below normal cards if those already extend further down).
+    const tailTotal = tailHeights.length
+      ? tailHeights.reduce((sum, h) => sum + h, 0) + (tailHeights.length - 1) * GAP
+      : 0;
+    let y = tailHeights.length ? Math.max(bottom + GAP, 0, postHeight - tailTotal) : bottom;
     const tailTops: number[] = [];
     for (const h of tailHeights) {
       tailTops.push(y);
       y += h + GAP;
     }
+    const tailBottom = tailHeights.length ? y - GAP : 0;
 
-    // Write phase: apply computed geometry in one pass.
-    railHeight = nextRailHeight;
-    naturalBottom = Math.max(bottom, y, 200) + 40;
+    // Write phase: apply computed geometry in one pass (+BOTTOM_SLACK preserves bottom card shadow without creating scroll).
+    railHeight = postHeight + BOTTOM_SLACK;
+    naturalBottom = Math.max(bottom, tailBottom, 200) + BOTTOM_SLACK;
     setPx(el, 'left', railLeft);
     setPx(el, 'top', railTop);
     setPx(el, 'height', railHeight);

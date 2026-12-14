@@ -519,6 +519,7 @@ test('wide: clicking a later card natively scrolls the rail to align without cha
   }
   seed(backend, 'next', p1.slice(1, 6), '同一处的第二条批注');
   seed(backend, 'third', p1.slice(2, 7), '同一处的第三条批注');
+  seed(backend, 'gone', '一段已经不存在的旧原文', '孤儿批注');
   await page.reload();
 
   const c1 = page.locator('.anno-rail [data-thread-id="multi"]');
@@ -547,6 +548,18 @@ test('wide: clicking a later card natively scrolls the rail to align without cha
   expect(Math.abs(initial.textY - initial.q1Y)).toBeLessThanOrEqual(4);
   expect(initial.gap12).toBeGreaterThanOrEqual(8);
   expect(initial.gap23).toBeGreaterThanOrEqual(8);
+
+  const orphanCheck = await page.evaluate(() => {
+    const post = document.getElementById('post')!.getBoundingClientRect();
+    const orphan = document.querySelector('.anno-rail [data-thread-id="gone"]')!.getBoundingClientRect();
+    const rail = document.querySelector<HTMLElement>('.anno-rail')!;
+    return {
+      bottomDiff: Math.abs(Math.round(orphan.bottom - post.bottom)),
+      scrollable: rail.scrollHeight > rail.clientHeight,
+    };
+  });
+  expect(orphanCheck.bottomDiff).toBeLessThanOrEqual(2);
+  expect(orphanCheck.scrollable).toBe(false);
 
   await c2.locator('.anno-quote').click();
   await expect
