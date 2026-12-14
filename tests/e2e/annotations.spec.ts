@@ -550,15 +550,17 @@ test('wide: clicking a later card natively scrolls the rail to align without cha
   expect(initial.gap23).toBeGreaterThanOrEqual(8);
 
   const orphanCheck = await page.evaluate(() => {
-    const post = document.getElementById('post')!.getBoundingClientRect();
-    const orphan = document.querySelector('.anno-rail [data-thread-id="gone"]')!.getBoundingClientRect();
+    const copy = document.querySelector('#post .post-copyright')!.getBoundingClientRect();
+    const lastNormal = document.querySelector('.anno-rail [data-thread-id="third"]')!.getBoundingClientRect();
+    const title = document.querySelector('.anno-rail .anno-orphans-title')!.getBoundingClientRect();
     const rail = document.querySelector<HTMLElement>('.anno-rail')!;
+    const expectedTop = Math.max(Math.round(copy.top), Math.round(lastNormal.bottom + 20));
     return {
-      bottomDiff: Math.abs(Math.round(orphan.bottom - post.bottom)),
+      topDiff: Math.abs(Math.round(title.top) - expectedTop),
       scrollable: rail.scrollHeight > rail.clientHeight,
     };
   });
-  expect(orphanCheck.bottomDiff).toBeLessThanOrEqual(2);
+  expect(orphanCheck.topDiff).toBeLessThanOrEqual(2);
   expect(orphanCheck.scrollable).toBe(false);
 
   await c2.locator('.anno-quote').click();

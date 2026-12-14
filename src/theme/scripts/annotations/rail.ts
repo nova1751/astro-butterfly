@@ -209,11 +209,13 @@ export function createRail(handlers: RailHandlers) {
     const layoutBox = document.querySelector('.layout')?.getBoundingClientRect();
     const article = document.getElementById('article-container')?.getBoundingClientRect();
     const post = (document.getElementById('post') ?? document.getElementById('article-container'))?.getBoundingClientRect();
+    const copyright = document.querySelector('#post .post-copyright')?.getBoundingClientRect();
     if (!layoutBox || !article || !post) return;
 
     const railLeft = Math.round(layoutBox.right + scrollX);
     const railTop = Math.round(post.top + scrollY);
     const postHeight = Math.max(Math.round(post.height), 200);
+    const tailAnchor = copyright ? copyright.top + scrollY - railTop : article.bottom + scrollY - railTop + 24;
 
     const placed = items
       .map((i) => ({
@@ -236,12 +238,9 @@ export function createRail(handlers: RailHandlers) {
       bottom = Math.max(bottom, top + placed[k].h + GAP);
     }
 
-    // Flush-align orphan ("原文已修改") cards with the bottom edge of the `#post` card
+    // Start orphan ("原文已修改") group level with the post copyright block right after the article
     // (or directly below normal cards if those already extend further down).
-    const tailTotal = tailHeights.length
-      ? tailHeights.reduce((sum, h) => sum + h, 0) + (tailHeights.length - 1) * GAP
-      : 0;
-    let y = tailHeights.length ? Math.max(bottom + GAP, 0, postHeight - tailTotal) : bottom;
+    let y = tailHeights.length ? Math.max(bottom + GAP, 0, Math.round(tailAnchor)) : bottom;
     const tailTops: number[] = [];
     for (const h of tailHeights) {
       tailTops.push(y);
