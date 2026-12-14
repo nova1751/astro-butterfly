@@ -166,7 +166,7 @@
   }
   /* dark mode dims photos a little, like the Hexo site (img brightness .8) */
   :root[data-theme='dark'] img { filter: brightness(0.85); }
-  /* theme switch: no colour transitions, or the cross-fade snapshot catches them mid-way */
+  /* theme switch: flip every colour at once instead of fading each element on its own clock */
   html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }

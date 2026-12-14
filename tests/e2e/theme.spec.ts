@@ -91,6 +91,30 @@ test('dark mode toggles and is remembered', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', next);
 });
 
+test('rightside toolbar: hidden until scrolled, never swallows the next tap, Escape folds the settings', async ({ page }) => {
+  await page.goto('/');
+  const gear = page.locator('[data-rightside-config]');
+  // at the top it is hidden for real: not visible and not reachable with Tab
+  await expect(gear).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(gear).toBeVisible();
+
+  await gear.click();
+  await expect(gear).toHaveAttribute('aria-expanded', 'true');
+  // switching the theme used to start a view transition that ate the following click
+  await page.locator('[data-darkmode]').click();
+  await gear.click({ timeout: 1000 });
+  await expect(page.locator('html')).not.toHaveClass(/rightside-config-open/);
+  await expect(gear).toHaveAttribute('aria-expanded', 'false');
+
+  await gear.click();
+  await page.locator('[data-hide-aside]').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).not.toHaveClass(/rightside-config-open/);
+  await expect(gear).toBeFocused();
+  await expect(page.locator('[data-darkmode]')).toBeHidden();
+});
+
 test('site search finds a post', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-search-open]').first().click();

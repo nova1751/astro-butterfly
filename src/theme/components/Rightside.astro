@@ -29,28 +29,29 @@ import { features } from '@/config';
 </div>
 
 <style>
+  /* Slides in from the right once the page scrolls. Hidden means hidden: visibility keeps the
+     off-screen buttons out of the tab order and away from stray taps. Only opacity and transform
+     animate, so nothing is laid out again on every frame. */
   #rightside {
     position: fixed;
-    right: -48px;
-    bottom: 40px;
+    right: calc(18px + env(safe-area-inset-right));
+    bottom: calc(40px + env(safe-area-inset-bottom));
     z-index: 100;
     opacity: 0;
-    transition: all 0.5s;
+    visibility: hidden;
+    transform: translateX(calc(100% + 24px));
+    transition: opacity 0.3s, transform 0.3s, visibility 0s 0.3s;
   }
   :global(html.show-rightside) #rightside,
   :global(html.read-mode) #rightside {
-    right: calc(18px + env(safe-area-inset-right));
     opacity: 1;
-  }
-  #rightside {
-    bottom: calc(40px + env(safe-area-inset-bottom));
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.3s, transform 0.3s;
   }
   @media (max-width: 768px) {
-    :global(html.show-rightside) #rightside,
-    :global(html.read-mode) #rightside {
-      right: calc(10px + env(safe-area-inset-right));
-    }
     #rightside {
+      right: calc(10px + env(safe-area-inset-right));
       bottom: calc(24px + env(safe-area-inset-bottom));
     }
     #rightside > div > :is(button, a) {
@@ -77,8 +78,20 @@ import { features } from '@/config';
     font-size: 16px;
     transition: background 0.3s;
   }
-  #rightside :is(button, a):hover {
-    background: var(--btn-hover-color);
+  /* fingers need bigger targets than a mouse (after the 768px rule above, which it overrides) */
+  @media (pointer: coarse) {
+    #rightside > div > :is(button, a) {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 6px;
+    }
+  }
+  /* Hover styles only where hover exists: iOS turns the first tap into a hover when :hover
+     changes what is shown, so the button would need a second tap. */
+  @media (hover: hover) {
+    #rightside :is(button, a):hover {
+      background: var(--btn-hover-color);
+    }
   }
   /* the 繁/簡 glyph sits where the icons do: same box, bold, icon-sized */
   #rightside .translate-btn {
@@ -121,8 +134,11 @@ import { features } from '@/config';
   .anno-btn-count:empty {
     display: none;
   }
-  .spin {
-    animation: spin 2s linear infinite;
+  /* not under reduced motion: the global 0.01ms duration would turn the spin into a jitter */
+  @media (prefers-reduced-motion: no-preference) {
+    .spin {
+      animation: spin 2s linear infinite;
+    }
   }
   @keyframes spin {
     to { transform: rotate(360deg); }
@@ -141,12 +157,19 @@ import { features } from '@/config';
     font-size: 12px;
     line-height: 1;
   }
-  .scroll-percent:empty,
-  .go-up:hover .scroll-percent {
+  .scroll-percent:empty {
     visibility: hidden;
   }
-  .go-up:has(.scroll-percent:not(:empty)):not(:hover) :global(svg) {
+  .go-up:has(.scroll-percent:not(:empty)) :global(svg) {
     visibility: hidden;
+  }
+  @media (hover: hover) {
+    .go-up:hover .scroll-percent {
+      visibility: hidden;
+    }
+    .go-up:hover :global(svg) {
+      visibility: visible !important;
+    }
   }
   @media (min-width: 901px) {
     .mobile-toc-btn {
