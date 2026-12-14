@@ -30,7 +30,7 @@ A blog theme for [Astro](https://astro.build) with the look of [hexo-theme-butte
 - A Simplified ⇄ Traditional Chinese switch, a top progress bar that appears only on slow loads, and Butterfly's typing sparks.
 
 **Optional services**, each switched on by filling in a key
-- [Twikoo](https://twikoo.js.org/) comments and a recent-comments widget.
+- [Twikoo](https://twikoo.js.org/) comments and a recent-comments widget, plus Feishu-style inline annotations: select text in a post to comment on it, with cards beside the lines on wide screens and a drawer / bottom sheet on smaller ones. Stored in the same Twikoo.
 - An aside clock with weather for the visitor's location ([QWeather](https://dev.qweather.com/), worldwide).
 - A floating [APlayer](https://github.com/nova1751/aplayer) music player fed by a Meting API.
 - [Busuanzi](https://busuanzi.ibruce.info/) visitor counters.
@@ -80,6 +80,7 @@ Then:
 | `pnpm new "Title" [dir]` | Create a post with a unique `abbrlink`. |
 | `pnpm check` | Run the TypeScript and Astro checks. |
 | `pnpm test` / `pnpm test:e2e` | Run the unit tests / browser tests (Playwright, against the build). |
+| `pnpm mock:twikoo` | Local stand-in Twikoo backend with sample annotations. Use with `PUBLIC_TWIKOO_ENV=http://127.0.0.1:8787/ pnpm dev`. |
 | `pnpm migrate:tags [paths]` | Convert Hexo `{% tag %}` syntax. See [migrating](./docs/migrate-from-hexo.md). |
 
 ## Project structure

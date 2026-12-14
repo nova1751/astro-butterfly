@@ -76,6 +76,7 @@ export const nav: NavItem[] = [
 export const comments = {
   twikoo: { envId: 'https://twikoo.example.com/' },
   newest: 5, // 侧栏"最新评论"的条数
+  annotations: true, // 划词批注，见下文
 };
 ```
 
@@ -85,6 +86,24 @@ export const comments = {
 - "最新评论"的结果缓存 10 分钟。
 - 单篇文章或页面可以在 Front Matter 里写 `comments: false` 关闭评论。
 - 分类和标签总览也遵循这个开关。分别在 `src/content/pages/categories/index.md` 和 `src/content/pages/tags/index.md` 设置 `title` 与 `comments: false` 即可关闭对应总览页的评论。
+- 构建时设置环境变量 `PUBLIC_TWIKOO_ENV` 可以覆盖 `envId`，比如本地指向 `pnpm mock:twikoo`。
+
+### 划词批注
+
+`annotations: true`（默认）时，文章页支持飞书文档式的批注：选中正文里的一段文字，点「批注」即可发表，其他读者可以在批注下回复。只在填了 `envId`、且这篇文章没有关闭评论时生效。
+
+- **存储**：批注是同一个 Twikoo 里 URL 为 `<文章路径>#annotations` 的普通评论，不需要额外部署。后台管理、邮件通知、反垃圾规则照常生效；侧栏"最新评论"里显示为 `[划词批注]`，点进去会直接定位到那条批注。
+- **定位**：按原文和前后文重新匹配，文章小改后仍能对上；原文被删掉的批注标为"原文已修改"，排在最后。
+- **宽屏（≥ 1360px）**：卡片浮在页面内容右侧，和被批注的那一行水平对齐；点击高亮或卡片时，页面会滚动到高亮和整张卡片同时可见。右下角的荧光笔按钮可以收起或展开卡片。侧栏在右边时，卡片排在侧栏外侧。
+- **卡片收起时 / 中屏 / 手机**：有批注的行在屏幕最右边缘显示一个带数量的标签。点击后，中屏从右侧滑出抽屉，手机从底部弹出面板，可以下拉关闭，并会避开软键盘。
+- 表情沿用 Twikoo 后台的 `EMOTION_CDN` 设置。
+
+本地调试不用碰线上数据：
+
+```sh
+pnpm mock:twikoo                                # http://127.0.0.1:8787/，自带示例批注，--reset 重置
+PUBLIC_TWIKOO_ENV=http://127.0.0.1:8787/ pnpm dev
+```
 
 ## clock：时钟与天气
 

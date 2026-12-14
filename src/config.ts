@@ -109,10 +109,13 @@ export const clock = {
   cacheMinutes: 30,
 };
 
-/** Twikoo (https://twikoo.js.org). Empty envId = no comment box, no "最新评论" card. */
+/** Twikoo (https://twikoo.js.org). Empty envId = no comment box, no "最新评论" card, no annotations. */
 export const comments = {
-  twikoo: { envId: '' },
+  /** `PUBLIC_TWIKOO_ENV` points a build at another backend, e.g. the local `pnpm mock:twikoo` */
+  twikoo: { envId: import.meta.env.PUBLIC_TWIKOO_ENV || '' },
   newest: 5,
+  /** 划词批注：选中正文发表批注，存于同一 Twikoo 的 `<文章路径>#annotations` 下。仅在开启评论的文章生效 */
+  annotations: true,
 };
 
 /**

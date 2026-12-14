@@ -111,8 +111,27 @@
     --note-fg: var(--note-icon-color);
   }
 
-  /* Shade the callout itself so nested code and images retain their own palette. */
-  :root[data-theme='dark'] .note { --note-tone: 80%; }
+  /* Dark mode: deep tinted surfaces with bright accent borders and light prose so
+     nested inline code and code blocks harmonize cleanly without jarring contrast. */
+  :root[data-theme='dark'] .note {
+    --note-accent: var(--note-icon-color, var(--note-c, #9aa4af));
+    --note-text: color-mix(in srgb, var(--note-accent) 80%, white);
+    color: rgba(255, 255, 255, 0.84);
+  }
+  :root[data-theme='dark'] .note:is(.flat, .modern) {
+    background-color: color-mix(in srgb, var(--note-accent) 14%, #181a1c);
+    color: rgba(255, 255, 255, 0.84);
+  }
+  :root[data-theme='dark'] .note.simple {
+    border-color: color-mix(in srgb, var(--note-accent) 40%, #2c2f33);
+    border-left-color: var(--note-text);
+  }
+  :root[data-theme='dark'] .note:not(.modern):not(.disabled) {
+    border-left-color: var(--note-text);
+  }
+  :root[data-theme='dark'] .note > .note-icon {
+    background: var(--note-text);
+  }
   html.read-mode .note > .note-icon,
   html.read-mode .note::before { background: var(--font-color); }
 
@@ -175,11 +194,17 @@
   .tip.bell { background: linear-gradient(230deg, #ffaa0d, #deb455); box-shadow: 0 3px 5px #d3d2de; text-shadow: 0 -1px #c1c0d4; --tip-glyph: var(--icon-bell); }
   .tip.bell::before { background: linear-gradient(560deg, #f9ae07, #ffb615); }
   :root[data-theme='dark'] .tip {
-    background-color: rgb(70% 70% 70%);
+    background-color: rgb(62% 62% 62%);
     background-blend-mode: multiply;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.55);
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: none;
   }
-  :root[data-theme='dark'] .tip::before,
-  :root[data-theme='dark'] .tip::after { filter: brightness(0.7); }
+  :root[data-theme='dark'] .tip::before {
+    box-shadow: 0 0 0 2.5px var(--card-solid-bg);
+    filter: brightness(0.75);
+  }
+  :root[data-theme='dark'] .tip::after { filter: brightness(0.9); }
 
   /* font-awesome-animation: faa-horizontal (always / on hover) */
   @keyframes faa-horizontal {
@@ -346,7 +371,7 @@
   span.p.bold { font-weight: bold; }
   span.p:is(.h1, .h2) { padding-bottom: 0.2rem; font-weight: 500; }
   span.p.h1 { padding-top: 2em; font-size: 1.625rem; }
-  span.p.h2 { padding-top: 2em; border-bottom: 1px solid rgba(68, 68, 68, 0.1); font-size: 1.625rem; }
+  span.p.h2 { padding-top: 2em; border-bottom: 1px solid var(--light-grey); font-size: 1.625rem; }
   span.p.h3 { padding-top: 2em; font-size: 1.375rem; }
   span.p.h4 { padding-top: 2em; font-size: 1.125rem; }
   span.p.h5 { padding-top: 1.5em; font-size: 1rem; }
@@ -440,7 +465,8 @@
     transition: all 0.28s ease;
   }
   .psw:is(:hover, :focus) { background: none; color: #444; }
-  :root[data-theme='dark'] .psw:is(:hover, :focus) { color: var(--font-color); }
+  :root[data-theme='dark'] .psw { background: #3a3d42; }
+  :root[data-theme='dark'] .psw:is(:hover, :focus) { background: none; color: var(--font-color); }
 
   /* ----------------------------------------------------------- bubble -- */
   .bubble-content {
@@ -548,6 +574,7 @@
       0 8px 16px 0 rgba(0, 0, 0, 0.1);
   }
   .site-card:hover .info .title { color: #ff5722; }
+  :root[data-theme='dark'] .site-card .img { background: #1e1e1e; }
   :root[data-theme='dark'] .site-card .info .title { color: var(--text-highlight-color); }
   :root[data-theme='dark'] .site-card .info .desc { color: var(--muted); }
 }

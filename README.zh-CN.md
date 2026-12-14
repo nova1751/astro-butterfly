@@ -29,7 +29,7 @@
 - 简繁切换；只在加载慢时才出现的顶部进度条；Butterfly 的打字冒光特效。
 
 **可选服务**，填入对应的 key 即可开启
-- [Twikoo](https://twikoo.js.org/) 评论，以及侧栏的"最新评论"卡片。
+- [Twikoo](https://twikoo.js.org/) 评论，以及侧栏的"最新评论"卡片；同一个 Twikoo 还支撑飞书文档式的划词批注：选中正文即可批注和回复，宽屏时卡片浮在对应行旁边，窄屏用抽屉或底部面板显示。
 - 侧栏电子钟，按访客所在地显示天气（[和风天气](https://dev.qweather.com/)，支持全球）。
 - [APlayer](https://github.com/nova1751/aplayer) 悬浮音乐播放器，歌单来自 Meting API。
 - [不蒜子](https://busuanzi.ibruce.info/) 访问统计。
@@ -79,6 +79,7 @@ pnpm dev            # http://localhost:4321
 | `pnpm new "标题" [目录]` | 新建文章，自动生成不重复的 `abbrlink` |
 | `pnpm check` | TypeScript 与 Astro 检查 |
 | `pnpm test` / `pnpm test:e2e` | 单元测试 / 浏览器测试（Playwright，针对构建产物运行） |
+| `pnpm mock:twikoo` | 本地假 Twikoo 后端，自带几条示例批注；配合 `PUBLIC_TWIKOO_ENV=http://127.0.0.1:8787/ pnpm dev` 使用 |
 | `pnpm migrate:tags [路径]` | 转换 Hexo 的 `{% 标签 %}` 写法，见 [迁移指南](./docs/migrate-from-hexo.md) |
 
 ## 目录结构

@@ -11,7 +11,7 @@ import PostFooter from '@/theme/components/PostFooter.astro';
 import Toc from '@/theme/components/Toc.astro';
 import Comments from '@/theme/components/Comments.astro';
 import { getPosts, postUrl, topImgOf, coverOf, excerpt } from '@/lib/posts';
-import { features } from '@/config';
+import { comments, features } from '@/config';
 
 export const getStaticPaths = (async () => {
   return (await getPosts()).map((post) => ({ params: { abbrlink: post.data.abbrlink }, props: { post } }));
@@ -25,6 +25,7 @@ const { wordcount = 0, minutes = 1, hasMath = false } = remarkPluginFrontmatter 
 // day count, and shows it for a post that crossed the limit since the build.
 const outdatedDays = Math.floor((Date.now() - post.data.updated.getTime()) / 86_400_000);
 const outdated = features.outdatedNoticeDays > 0 && outdatedDays >= features.outdatedNoticeDays;
+const annotations = comments.annotations && !!comments.twikoo.envId && post.data.comments;
 ---
 
 <Layout
@@ -54,7 +55,13 @@ const outdated = features.outdatedNoticeDays > 0 && outdatedDays >= features.out
         </div>
       )
     }
-    <div id="article-container" class="article-container" data-pagefind-body>
+    <div
+      id="article-container"
+      class="article-container"
+      data-pagefind-body
+      data-anno-env={annotations ? comments.twikoo.envId : undefined}
+      data-anno-path={annotations ? postUrl(post) : undefined}
+    >
       <Content />
     </div>
     <div class="post-footer-extras">

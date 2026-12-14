@@ -1,6 +1,7 @@
 import twikooUrl from 'twikoo?url';
 import { load, save } from './store';
 import { useFallbackFont } from './fallback-font';
+import { relTime } from './rel-time';
 
 /** Make comment images open in the lightbox too. */
 function bindCommentImages(scope: Element) {
@@ -44,14 +45,11 @@ function loadTwikoo() {
   });
 }
 
-const relTime = (ts: number) => {
-  const diff = (Date.now() - ts) / 1000;
-  const rtf = new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto' });
-  for (const [unit, s] of [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]] as const) {
-    if (diff >= s) return rtf.format(-Math.floor(diff / s), unit);
-  }
-  return '刚刚';
-};
+/** Annotations are stored under `<path>#annotations`; they open in the annotation panel. */
+const ANNO_SUFFIX = '#annotations';
+const commentHref = (c: RecentComment) =>
+  c.url.endsWith(ANNO_SUFFIX) ? `${c.url.slice(0, -ANNO_SUFFIX.length)}#anno-${c.id}` : `${c.url}#${c.id}`;
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Comment box: initialise when it comes near the viewport. */
@@ -82,7 +80,8 @@ function initCommentBox() {
       el.querySelector('button')?.addEventListener('click', () => start(), { once: true });
     }
   };
-  if (location.hash.startsWith('#') && location.hash.length > 1 && !document.getElementById(location.hash.slice(1))) {
+  const hash = location.hash;
+  if (hash.length > 1 && !hash.startsWith('#anno') && !document.getElementById(hash.slice(1))) {
     void start(); // deep link to a comment
     document.addEventListener('astro:before-swap', () => observer?.disconnect(), { once: true });
     return;
@@ -127,9 +126,9 @@ function initNewestComments() {
       ? items
           .map(
             (c) => `<li class="aside-list-item">
-      <a class="thumbnail" href="${esc(c.url)}#${esc(c.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(c.avatar)}" alt="" loading="lazy" width="64" height="64"></a>
+      <a class="thumbnail" href="${esc(commentHref(c))}" tabindex="-1" aria-hidden="true"><img src="${esc(c.avatar)}" alt="" loading="lazy" width="64" height="64"></a>
       <div class="content">
-        <a class="comment line-clamp-2" href="${esc(c.url)}#${esc(c.id)}">${esc(c.commentText)}</a>
+        <a class="comment line-clamp-2" href="${esc(commentHref(c))}">${esc(c.commentText)}</a>
         <div class="name"><span>${esc(c.nick)}</span> / <time datetime="${new Date(c.created).toISOString()}">${relTime(c.created)}</time></div>
       </div></li>`,
           )
@@ -147,7 +146,10 @@ function initNewestComments() {
     try {
       const tk = await loadTwikoo();
       const items = await tk.getRecentComments({ envId, pageSize: 5, includeReply: true });
-      const clean = items.map((c) => ({ ...c, commentText: c.commentText.replace(/\s+/g, ' ').trim() || '[图片]' }));
+      const clean = items.map((c) => {
+        const text = c.commentText.replace(/\s+/g, ' ').trim() || '[图片]';
+        return { ...c, commentText: c.url.endsWith(ANNO_SUFFIX) ? `[划词批注] ${text}` : text };
+      });
       save('twikoo-newest-comments', clean, 10 / 1440);
       render(clean);
     } catch {

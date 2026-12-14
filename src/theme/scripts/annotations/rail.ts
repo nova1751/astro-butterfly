@@ -1,0 +1,249 @@
+/**
+ * Wide screens (>= 1360px): Feishu-style floating annotation cards to the right
+ * of the article, each aligned beside its annotated line.
+ *
+ * Unlike a naive full re-render, active-state changes and background re-anchoring
+ * update attributes and positions in-place so open reply/draft forms are never wiped.
+ */
+import type { TextAnchor } from './anchor';
+import type { Thread } from './api';
+import { draftCard, threadCard, type CardHandlers } from './cards';
+import { h } from './render';
+
+export interface RailDraft {
+  anchor: TextAnchor;
+  range: Range | null;
+}
+
+export interface RailView {
+  threads: Thread[];
+  ranges: ReadonlyMap<string, Range>;
+  activeId?: string;
+  draft?: RailDraft;
+}
+
+export interface RailHandlers extends CardHandlers {
+  onHover: (id: string | undefined) => void;
+}
+
+const GAP = 10;
+const DRAFT_ID = '__draft';
+
+interface Item {
+  id: string;
+  el: HTMLElement;
+  range: Range | null;
+}
+
+const lineRect = (r: Range) => r.getClientRects()[0] ?? r.getBoundingClientRect();
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+const navHeight = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 60;
+
+export function createRail(handlers: RailHandlers) {
+  const el = h('div', { class: 'anno-rail', role: 'complementary', 'aria-label': '划词批注', hidden: true });
+  document.body.append(el);
+
+  let items: Item[] = [];
+  let tail: HTMLElement[] = [];
+  let activeId: string | undefined;
+  let frame = 0;
+  let clickedTop: number | undefined;
+
+  const ro = new ResizeObserver(() => schedule());
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(() => ((frame = 0), layout()));
+  };
+  addEventListener('resize', schedule);
+
+  // Capture phase: the quote button's own click handler selects the thread before the
+  // event bubbles here, and bringTextToCard() must already see where the card sits.
+  el.addEventListener(
+    'click',
+    (e) => {
+      const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
+      if (card && (e.target as Element).closest('.anno-quote')) {
+        clickedTop = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
+      }
+    },
+    true,
+  );
+  el.addEventListener('click', (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
+    if (!card) return;
+    const target = e.target as Element;
+    if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form')) return;
+    clickedTop = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
+    handlers.onSelectThread(card.dataset.threadId!);
+  });
+  el.addEventListener('pointerover', (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
+    handlers.onHover(card && !card.hasAttribute('data-orphan') ? card.dataset.threadId : undefined);
+  });
+  el.addEventListener('pointerleave', () => handlers.onHover(undefined));
+
+  const hasOpenForm = () => Boolean(el.querySelector('.anno-form'));
+  const hasUnsavedInput = () =>
+    [...el.querySelectorAll<HTMLTextAreaElement>('.anno-form textarea')].some((t) => t.value.trim().length > 0);
+
+  function render(view: RailView) {
+    activeId = view.draft ? DRAFT_ID : view.activeId;
+    ro.disconnect();
+    items = [];
+    const gone: Thread[] = [];
+
+    if (view.draft) {
+      items.push({ id: DRAFT_ID, el: draftCard(view.draft.anchor, handlers).el, range: view.draft.range });
+    }
+    for (const t of view.threads) {
+      const range = view.ranges.get(t.root.id);
+      if (!range) gone.push(t);
+      else {
+        items.push({
+          id: t.root.id,
+          el: threadCard(t, { orphan: false, active: t.root.id === activeId }, handlers),
+          range,
+        });
+      }
+    }
+    tail = gone.length
+      ? [
+          h('h3', { class: 'anno-orphans-title' }, '原文已修改'),
+          ...gone.map((t) => threadCard(t, { orphan: true, active: t.root.id === activeId }, handlers)),
+        ]
+      : [];
+
+    const parts = [...items.map((i) => i.el), ...tail];
+    el.replaceChildren(...parts);
+    for (const p of parts) ro.observe(p);
+    layout();
+  }
+
+  /** Update ranges without destroying DOM (preserves active reply/draft forms). */
+  function syncRanges(ranges: ReadonlyMap<string, Range>, draftRange?: Range | null) {
+    for (const item of items) {
+      if (item.id === DRAFT_ID) item.range = draftRange ?? item.range;
+      else item.range = ranges.get(item.id) ?? null;
+    }
+    schedule();
+  }
+
+  /** Toggle active card in-place and re-align cards smoothly without rebuilding DOM. */
+  function setActive(id: string | undefined) {
+    activeId = el.querySelector('.anno-draft') ? DRAFT_ID : id;
+    for (const card of el.querySelectorAll<HTMLElement>('.anno-thread')) {
+      card.toggleAttribute('data-active', card.dataset.threadId === activeId);
+    }
+    layout();
+  }
+
+  function layout() {
+    if (el.hidden) return;
+    const layoutBox = document.querySelector('.layout')?.getBoundingClientRect();
+    const article = document.getElementById('article-container')?.getBoundingClientRect();
+    if (!layoutBox || !article) return;
+
+    el.style.left = `${Math.round(layoutBox.right + scrollX + 12)}px`;
+    const min = article.top + scrollY;
+    const ceiling = navHeight() + GAP;
+
+    const placed = items
+      .map((i) => ({
+        i,
+        // offset by card top padding so the card's quote aligns level with the text line
+        want: i.range ? lineRect(i.range).top + scrollY - 12 : min,
+        h: i.el.offsetHeight,
+      }))
+      .sort((a, b) => a.want - b.want);
+
+    const pos: number[] = [];
+    const a = placed.findIndex((p) => p.i.id === activeId);
+    if (a >= 0) {
+      pos[a] = placed[a].want;
+      for (let k = a - 1; k >= 0; k--) pos[k] = Math.min(placed[k].want, pos[k + 1] - GAP - placed[k].h);
+      for (let k = a + 1; k < placed.length; k++) pos[k] = Math.max(placed[k].want, pos[k - 1] + placed[k - 1].h + GAP);
+      // Only if pushing earlier cards hits the navbar ceiling, shift minimally downward
+      if (pos[0] < ceiling) {
+        const shift = ceiling - pos[0];
+        for (let k = 0; k < placed.length; k++) pos[k] += shift;
+      }
+    } else {
+      for (let k = 0; k < placed.length; k++) pos[k] = Math.max(placed[k].want, k ? pos[k - 1] + placed[k - 1].h + GAP : min);
+    }
+
+    let bottom = min;
+    placed.forEach((p, k) => {
+      p.i.el.style.top = `${Math.round(pos[k])}px`;
+      bottom = pos[k] + p.h + GAP;
+    });
+
+    const tailHeight = tail.reduce((sum, t) => sum + t.offsetHeight + GAP, 0);
+    let y = Math.max(bottom + GAP, min, article.bottom + scrollY - tailHeight);
+    for (const t of tail) {
+      t.style.top = `${Math.round(y)}px`;
+      y += t.offsetHeight + GAP;
+    }
+  }
+
+  /**
+   * Scroll the page smoothly so both the annotated text AND its card fit comfortably
+   * inside the viewport (keeping them horizontally aligned). Only stops short when
+   * the page physically hits top=0 or maxScroll.
+   */
+  function ensureVisible(id: string, preferredTop?: number) {
+    const item = items.find((i) => i.id === id);
+    if (el.hidden || !item) return;
+    const cardRect = item.el.getBoundingClientRect();
+    const cardH = cardRect.height;
+    const navBottom = navHeight() + 16;
+    const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+
+    if (item.range) {
+      const textTop = lineRect(item.range).top;
+      const desired = clamp(preferredTop ?? textTop, navBottom, maxTop);
+      const next = clamp(scrollY + textTop - desired, 0, maxScroll);
+      if (Math.abs(next - scrollY) > 1) scrollTo({ top: next, behavior: 'smooth' });
+      return;
+    }
+    // Orphan card (no text range): bring the card itself into view
+    const desired = clamp(cardRect.top, navBottom, maxTop);
+    const next = clamp(scrollY + cardRect.top - desired, 0, maxScroll);
+    if (Math.abs(next - scrollY) > 1) scrollTo({ top: next, behavior: 'smooth' });
+  }
+
+  /** Scroll the page smoothly so the clicked card and its text stay level and fully in view. */
+  function bringTextToCard(id: string) {
+    const at = clickedTop;
+    clickedTop = undefined;
+    ensureVisible(id, at);
+  }
+
+  return {
+    el,
+    render,
+    syncRanges,
+    setActive,
+    bringTextToCard,
+    ensureVisible,
+    hasOpenForm,
+    hasUnsavedInput,
+    layout: schedule,
+    get visible() {
+      return !el.hidden;
+    },
+    show(on: boolean) {
+      if (el.hidden === !on) return;
+      el.hidden = !on;
+      if (on) schedule();
+    },
+    draftTextarea: () => el.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
+    destroy() {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      removeEventListener('resize', schedule);
+      el.remove();
+    },
+  };
+}
+
+export type Rail = ReturnType<typeof createRail>;

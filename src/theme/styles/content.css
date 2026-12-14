@@ -79,11 +79,12 @@
   .article-container mark { background: rgba(255, 220, 0, 0.35); color: inherit; padding: 0 2px; }
 
   .article-container :not(pre) > code {
-    padding: 2px 4px;
+    padding: 1px 5px;
     margin: 0 2px;
+    border: 1px solid var(--code-inline-border);
     border-radius: 4px;
     font-family: var(--code-font-family);
-    font-size: 0.9em;
+    font-size: 0.88em;
     color: var(--code-inline-color);
     background: var(--code-inline-bg);
     text-shadow: none;

@@ -1,0 +1,597 @@
+/**
+ * Inline annotations (划词批注): select text in a post to annotate and discuss
+ * it in replies. Storage is the blog's Twikoo backend (see api.ts).
+ *
+ * Adaptive Feishu-style layout:
+ * - Wide screens (>= 1360px): compact floating cards to the right of the article,
+ *   aligned beside their annotated lines (rail.ts). Clicking a highlight or a card
+ *   scrolls so the text and the whole card sit level and in view.
+ * - Rail collapsed / narrower screens: numbered tabs on the viewport's right edge,
+ *   one per annotated line (markers.ts), never inside the article card.
+ * - Medium screens (769px – 1359px): docked right-edge overlay drawer (panel.ts).
+ * - Phones (<= 768px): swipeable bottom sheet with keyboard tracking (panel.ts).
+ * - Each annotation is one independent card; open reply/draft forms survive
+ *   background DOM mutations and active-state changes.
+ */
+import annotationsCss from '@/theme/styles/annotations.css?url';
+import { loadStyle } from '../load-style';
+import { toast } from '../store';
+import { createAnchor, locateAnchor, MAX_QUOTE, trimSpan, type TextSpan } from './anchor';
+import { encodeAnnotation, fetchThreads, getConfig, submitComment, textToHtml, TwikooError, type EmojiImages, type Thread } from './api';
+import { avatarUrl } from './avatar';
+import type { CardHandlers } from './cards';
+import { loadEmoji } from './emoji';
+import { clearAll, paint, rangeHit } from './highlight';
+import { createMarkers } from './markers';
+import { createPanel, flash } from './panel';
+import { createRail, type RailDraft } from './rail';
+import { createSelectionTrigger } from './selection';
+import { buildIndex, offsetOf, spanToRange, type TextIndex } from './text-index';
+
+const CJK = /[㐀-鿿]/;
+/** Wide enough for left aside + readable article + compact 300px floating cards */
+const WIDE = '(min-width: 1360px)';
+const RAIL_HIDDEN_KEY = 'anno-rail-hidden';
+
+/** Traditional → Simplified, char by char (same length), loaded only when a quote fails to match. */
+let fold: ((s: string) => string) | undefined;
+async function loadFold() {
+  const { SIMPLIFIED, TRADITIONAL } = await import('../zh-map');
+  const s = [...SIMPLIFIED];
+  const map = new Map([...TRADITIONAL].map((c, i) => [c, s[i]]));
+  fold ??= (text) => {
+    let out = '';
+    for (const ch of text) out += map.get(ch) ?? ch;
+    return out;
+  };
+}
+
+/** Keep the currently read line vertically stable if toggling the wide rail reflows the article. */
+function keepReadingPosition(article: HTMLElement, change: () => void) {
+  const box = article.getBoundingClientRect();
+  if (box.bottom < 0 || box.top > innerHeight) return change();
+  const x = box.left + 24;
+  const y = Math.min(Math.max(box.top + 4, innerHeight * 0.3), box.bottom - 4);
+  const caret = document.caretRangeFromPoint?.(x, y);
+  const probe: Range | Element | null = caret && article.contains(caret.startContainer) ? caret : document.elementFromPoint(x, y);
+  const top = () => (probe instanceof Range ? (probe.getClientRects()[0] ?? probe.getBoundingClientRect()).top : probe?.getBoundingClientRect().top);
+  const before = top();
+  change();
+  const after = top();
+  if (before !== undefined && after !== undefined && Math.abs(after - before) > 1) {
+    scrollBy({ top: after - before, behavior: 'instant' });
+  }
+}
+
+/**
+ * Align `range` horizontally with its annotation card inside the docked drawer
+ * (or comfortably above the bottom sheet on phones). Clamped to [0, maxScroll]
+ * so it only gives up when the page physically cannot scroll any further.
+ */
+function alignRangeToCard(range: Range, card: HTMLElement | null, isPhone: boolean, sheetBottom: number, behavior: ScrollBehavior = 'smooth') {
+  const r = range.getClientRects()[0] ?? range.getBoundingClientRect();
+  const navBottom = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 60) + 12;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  let targetY: number;
+  if (isPhone) {
+    const room = Math.max(80, sheetBottom - navBottom);
+    if (r.top >= navBottom + 8 && r.bottom <= sheetBottom - 8 && behavior !== 'instant') return;
+    targetY = navBottom + Math.max(8, (room - r.height) / 2);
+  } else if (card) {
+    const anchor = card.querySelector<HTMLElement>('.anno-quote') ?? card;
+    const cardY = anchor.getBoundingClientRect().top;
+    targetY = Math.min(Math.max(cardY, navBottom), innerHeight - Math.max(r.height, 40) - 16);
+  } else {
+    targetY = navBottom + Math.max(8, (innerHeight - navBottom - r.height) / 2);
+  }
+  const desired = Math.min(Math.max(scrollY + r.top - targetY, 0), maxScroll);
+  if (Math.abs(desired - scrollY) > 1) scrollTo({ top: desired, behavior });
+}
+
+/** Find the thread holding a comment id (either root or reply). */
+const findThread = (threads: readonly Thread[], commentId: string) =>
+  threads.find((t) => t.root.id === commentId || t.replies.some((r) => r.id === commentId));
+
+export function initAnnotations() {
+  const article = document.querySelector<HTMLElement>('#article-container[data-anno-path]');
+  if (!article) return;
+  const envId = article.dataset.annoEnv!;
+  const path = article.dataset.annoPath!;
+  const ctrl = new AbortController();
+  const { signal } = ctrl;
+  const wide = matchMedia(WIDE);
+  const phone = matchMedia('(max-width: 768px)');
+
+  let index: TextIndex = buildIndex(article);
+  let raw: Thread[] = [];
+  let ordered: Thread[] = [];
+  const ranges = new Map<string, Range>();
+  const located = new Set<string>();
+  let activeId: string | undefined;
+  let focusIds: string[] | undefined;
+  let draft: RailDraft | undefined;
+  let loading = true;
+  let error: string | undefined;
+  let deepLinkDone = false;
+  let railHidden = (() => {
+    try {
+      return localStorage.getItem(RAIL_HIDDEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  const emoji = async () => loadEmoji(await getConfig(envId));
+  const emojiFor = async (text: string): Promise<EmojiImages | undefined> => (/:[^\s:]+:/.test(text) ? (await emoji()).images : undefined);
+  const sheetTop = () => (phone.matches && panel.isOpen ? panel.el.getBoundingClientRect().top : innerHeight);
+
+  const paintActive = (ids: readonly string[] | undefined) => {
+    const list = (ids ?? (activeId ? [activeId] : [])).map((k) => ranges.get(k)).filter((r): r is Range => Boolean(r));
+    paint('anno-active', list);
+  };
+
+  function activate(id: string | undefined) {
+    activeId = id;
+    paintActive(undefined);
+    markers.setActive(id ? [id] : undefined);
+    if (rail.visible) rail.setActive(id);
+    if (panel.isOpen) panel.setActive(id);
+  }
+
+  function clearDraft() {
+    draft = undefined;
+    paint('anno-draft', []);
+  }
+
+  function renderPanel() {
+    panel.render({
+      threads: ordered,
+      located,
+      activeId,
+      focusIds,
+      draft: draft?.anchor,
+      loading,
+      error,
+    });
+  }
+
+  function syncViews(forceRebuild = false) {
+    const isWide = wide.matches;
+    const railOn = isWide && !railHidden && (ordered.length > 0 || Boolean(draft));
+    if (railOn !== rail.visible) {
+      keepReadingPosition(article!, () => {
+        document.documentElement.classList.toggle('anno-rail-on', railOn);
+        rail.show(railOn);
+      });
+    }
+    btn?.setAttribute('aria-pressed', String(isWide ? railOn : panel.isOpen));
+    btn?.setAttribute('title', isWide ? (railOn ? '隐藏划词批注' : '显示划词批注') : '划词批注');
+
+    // Right-edge marker dock only appears when floating cards aren't already shown
+    markers.show(!railOn);
+
+    if (railOn) {
+      if (forceRebuild || !rail.hasOpenForm()) {
+        rail.render({ threads: ordered, ranges, activeId, draft });
+      } else {
+        rail.syncRanges(ranges, draft?.range);
+      }
+    }
+    if (!isWide && panel.isOpen && (forceRebuild || !panel.hasOpenForm())) {
+      renderPanel();
+    }
+  }
+
+  function setRailHidden(hidden: boolean) {
+    railHidden = hidden;
+    if (hidden && draft) clearDraft();
+    try {
+      localStorage.setItem(RAIL_HIDDEN_KEY, hidden ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+    if (hidden) toast('已收起划词批注，点右下角批注按钮或行侧数字可重新打开');
+    syncViews(true);
+  }
+
+  const cardHandlers: CardHandlers = {
+    loadEmoji: emoji,
+    profile: async (identity) => {
+      const config = await getConfig(envId);
+      return { avatar: await avatarUrl(identity, config), admin: Boolean(config.IS_ADMIN) };
+    },
+    onSubmitDraft: async (note, identity) => {
+      const anchor = draft!.anchor;
+      const html = encodeAnnotation(anchor, note, await emojiFor(note));
+      const id = await submitComment({ envId, path, identity, html, quote: anchor.exact });
+      clearDraft();
+      activeId = id;
+      if (!wide.matches) focusIds = [id];
+      await refresh(true);
+      if (wide.matches) {
+        const c = rail.el.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
+        if (c) flash(c);
+      } else {
+        panel.reveal(id, id);
+      }
+      toast('批注已发布');
+    },
+    onSubmitReply: async (thread, target, text, identity) => {
+      const id = await submitComment({
+        envId,
+        path,
+        identity,
+        html: textToHtml(text, await emojiFor(text)),
+        quote: thread.anchor.exact,
+        pid: target.id,
+        rid: thread.root.id,
+      });
+      activeId = thread.root.id;
+      await refresh(true);
+      const scope = wide.matches ? rail.el : panel.el;
+      const c = scope.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
+      if (c) flash(c);
+      toast('回复已发布');
+    },
+    onCancelDraft: () => {
+      clearDraft();
+      if (wide.matches) {
+        syncViews(true);
+      } else if (ordered.length && !focusIds) {
+        renderPanel();
+      } else {
+        panel.close();
+      }
+    },
+    onSelectThread: (id) => select(id),
+    onOpenReply: (id) => {
+      if (!wide.matches || !rail.visible) return false;
+      activate(id);
+      requestAnimationFrame(() => rail.ensureVisible(id));
+      return true;
+    },
+  };
+
+  const rail = createRail({
+    ...cardHandlers,
+    onHover: (id) => paintActive(id ? [id] : undefined),
+  });
+
+  const markers = createMarkers({
+    onPick: (ids) => {
+      if (wide.matches) {
+        if (railHidden) {
+          railHidden = false;
+          try {
+            localStorage.setItem(RAIL_HIDDEN_KEY, '0');
+          } catch {
+            /* ignore */
+          }
+          syncViews(true);
+        }
+        select(ids[0]);
+      } else {
+        openFocus(ids);
+      }
+    },
+    onHover: (ids) => paintActive(ids),
+  });
+
+  const panel = createPanel({
+    ...cardHandlers,
+    onHover: (id) => paintActive(id ? [id] : undefined),
+    onClose: () => {
+      focusIds = undefined;
+      activate(undefined);
+      if (draft) clearDraft();
+    },
+    onRetry: () => void refresh(true),
+    onShowAll: () => {
+      focusIds = undefined;
+      renderPanel();
+    },
+  });
+  document.body.append(panel.backdrop, panel.el);
+
+  const btn = document.querySelector<HTMLElement>('[data-anno-btn]');
+  const badge = btn?.querySelector<HTMLElement>('[data-anno-count]');
+  if (btn) btn.hidden = false;
+  btn?.addEventListener(
+    'click',
+    () => {
+      if (wide.matches) {
+        if (!ordered.length && !draft) {
+          toast('选中正文里的任意文字即可添加批注');
+          return;
+        }
+        setRailHidden(!railHidden);
+      } else if (panel.isOpen && !focusIds && !draft) {
+        panel.close();
+      } else {
+        if (draft) clearDraft();
+        focusIds = undefined;
+        renderPanel();
+        panel.open();
+      }
+    },
+    { signal },
+  );
+
+  const panelCard = (id: string) => panel.el.querySelector<HTMLElement>(`.anno-thread[data-thread-id="${CSS.escape(id)}"]`);
+
+  function select(id: string, opts: { scroll?: boolean } = {}) {
+    activate(id);
+    if (wide.matches) {
+      if (!rail.visible) syncViews(true);
+      if (opts.scroll !== false) rail.bringTextToCard(id);
+      return;
+    }
+    const card = panelCard(id);
+    card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const r = ranges.get(id);
+    if (r && opts.scroll !== false) requestAnimationFrame(() => alignRangeToCard(r, panelCard(id), phone.matches, sheetTop()));
+  }
+
+  function openFocus(ids: string[]) {
+    trigger.hide();
+    if (draft) clearDraft();
+    focusIds = ids;
+    activate(ids[0]);
+    renderPanel();
+    panel.open();
+    const card = panelCard(ids[0]);
+    card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const r = ranges.get(ids[0]);
+    if (r) requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
+  }
+
+  function relocate(forceRebuild = false) {
+    index = buildIndex(article!);
+    ranges.clear();
+    located.clear();
+    const found: { thread: Thread; span: TextSpan; range: Range }[] = [];
+    const lost: Thread[] = [];
+    for (const t of raw) {
+      const span = locateAnchor(index.text, t.anchor, fold);
+      const range = span ? spanToRange(index, span) : null;
+      if (span && range) {
+        found.push({ thread: t, span, range });
+        ranges.set(t.root.id, range);
+        located.add(t.root.id);
+      } else {
+        lost.push(t);
+      }
+    }
+    found.sort((a, b) => a.span.start - b.span.start || a.span.end - b.span.end || a.thread.root.created - b.thread.root.created);
+    lost.sort((a, b) => a.root.created - b.root.created);
+    ordered = [...found.map((f) => f.thread), ...lost];
+
+    if (activeId && !ordered.some((t) => t.root.id === activeId)) activeId = undefined;
+    paint('anno', [...ranges.values()]);
+    paintActive(undefined);
+
+    // Update right-edge markers (shown when floating cards are collapsed or on <= 1359px)
+    markers.update(
+      found.map((f) => ({ id: f.thread.root.id, range: f.range, count: 1 + f.thread.replies.length })),
+      activeId ? [activeId] : undefined,
+    );
+
+    const totalComments = raw.reduce((n, t) => n + 1 + t.replies.length, 0);
+    if (badge) badge.textContent = raw.length ? String(raw.length) : '';
+    btn?.setAttribute('aria-label', raw.length ? `查看 ${raw.length} 条批注（共 ${totalComments} 条评论）` : '划词批注');
+
+    syncViews(forceRebuild);
+
+    if (!fold && lost.some((t) => CJK.test(t.anchor.exact))) {
+      void loadFold().then(() => !signal.aborted && relocate());
+    }
+  }
+
+  async function refresh(forceRebuild = false) {
+    loading = true;
+    error = undefined;
+    if (!wide.matches && panel.isOpen && (forceRebuild || !panel.hasOpenForm())) renderPanel();
+    try {
+      raw = await fetchThreads(envId, path);
+    } catch (e) {
+      error = e instanceof TwikooError ? e.message : '批注加载失败';
+    }
+    if (signal.aborted) return;
+    loading = false;
+    relocate(forceRebuild);
+    if (!deepLinkDone && !error) followDeepLink();
+  }
+
+  function followDeepLink() {
+    deepLinkDone = true;
+    const hash = location.hash;
+    const explicit = /^#(?:anno-|annotations#)([\w-]+)$/.exec(hash);
+    const id = explicit?.[1] ?? /^#([\w-]+)$/.exec(hash)?.[1];
+    const thread = id ? findThread(ordered, id) : undefined;
+    if (!thread && !explicit && hash !== '#annotations') return;
+
+    if (wide.matches) {
+      railHidden = false;
+      if (!thread) return syncViews(true);
+      const r = ranges.get(thread.root.id);
+      if (r) alignRangeToCard(r, null, false, innerHeight, 'instant');
+      activeId = thread.root.id;
+      syncViews(true);
+      activate(thread.root.id);
+      const c = rail.el.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id!)}"]`);
+      if (c) flash(c);
+      return;
+    }
+
+    if (!thread || !id) {
+      focusIds = undefined;
+      renderPanel();
+      panel.open();
+      return;
+    }
+    openFocus([thread.root.id]);
+    panel.reveal(thread.root.id, id);
+  }
+
+  function hitAll(x: number, y: number): string[] {
+    const hits: { id: string; len: number }[] = [];
+    for (const [id, r] of ranges) {
+      if (rangeHit(r, x, y)) hits.push({ id, len: r.toString().length });
+    }
+    hits.sort((a, b) => a.len - b.len);
+    return hits.map((h) => h.id);
+  }
+
+  const trigger = createSelectionTrigger(
+    article,
+    (range) => {
+      index = buildIndex(article);
+      const span = trimSpan(index.text, {
+        start: offsetOf(index, range.startContainer, range.startOffset),
+        end: offsetOf(index, range.endContainer, range.endOffset),
+      });
+      if (span.end <= span.start) return;
+      if (span.end - span.start > MAX_QUOTE) return toast(`一次最多选 ${MAX_QUOTE} 个字`, 'warning');
+      getSelection()?.removeAllRanges();
+      const r = spanToRange(index, span);
+      draft = { anchor: createAnchor(index.text, span.start, span.end), range: r };
+      paint('anno-draft', r ? [r] : []);
+      activate(undefined);
+
+      if (wide.matches) {
+        railHidden = false;
+        syncViews(true);
+        rail.draftTextarea()?.focus({ preventScroll: true });
+        requestAnimationFrame(() => rail.ensureVisible('__draft'));
+        return;
+      }
+
+      focusIds = undefined;
+      renderPanel();
+      panel.open('draft');
+      if (r) requestAnimationFrame(() => alignRangeToCard(r, panel.el.querySelector<HTMLElement>('.anno-draft'), phone.matches, sheetTop()));
+    },
+    signal,
+  );
+
+  let pickedAt = 0;
+  article.addEventListener(
+    'click',
+    (e) => {
+      if (!getSelection()?.isCollapsed || (e.target as Element).closest('a, button, input, textarea, summary, label')) return;
+      const ids = hitAll(e.clientX, e.clientY);
+      if (!ids.length) return;
+      pickedAt = e.timeStamp;
+      trigger.hide();
+      if (wide.matches) {
+        if (railHidden) {
+          railHidden = false;
+          syncViews(true);
+        }
+        select(ids[0]);
+      } else {
+        openFocus(ids);
+      }
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.timeStamp === pickedAt) return;
+      const inside = e.composedPath().some((n) => n instanceof Element && n.matches('.anno-rail, #anno-panel, .anno-trigger, .anno-markers, #rightside'));
+      if (inside) return;
+      if (wide.matches) {
+        if (!activeId || draft || rail.hasUnsavedInput()) return;
+        activate(undefined);
+      } else if (panel.isOpen && !phone.matches && !panel.hasUnsavedInput()) {
+        panel.close();
+      }
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (panel.isOpen) return panel.close();
+      if (!wide.matches) return;
+      if (draft) {
+        clearDraft();
+        syncViews(true);
+      } else if (activeId) {
+        activate(undefined);
+      }
+    },
+    { signal },
+  );
+
+  addEventListener(
+    'hashchange',
+    () => {
+      if (!location.hash.startsWith('#anno')) return;
+      deepLinkDone = false;
+      void refresh(true);
+    },
+    { signal },
+  );
+
+  wide.addEventListener(
+    'change',
+    () => {
+      if (wide.matches && panel.isOpen) panel.close();
+      syncViews(true);
+    },
+    { signal },
+  );
+
+  let frame = 0;
+  article.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse' || frame || !ranges.size) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        article.classList.toggle('anno-hover', hitAll(e.clientX, e.clientY).length > 0);
+      });
+    },
+    { signal },
+  );
+
+  let mutationTimer = 0;
+  const observer = new MutationObserver(() => {
+    clearTimeout(mutationTimer);
+    mutationTimer = window.setTimeout(() => relocate(), 300);
+  });
+  observer.observe(article, { childList: true, subtree: true, characterData: true });
+
+  const resize = new ResizeObserver(() => {
+    rail.layout();
+    markers.layout();
+  });
+  resize.observe(article);
+
+  document.addEventListener(
+    'astro:before-swap',
+    () => {
+      ctrl.abort();
+      observer.disconnect();
+      resize.disconnect();
+      clearTimeout(mutationTimer);
+      cancelAnimationFrame(frame);
+      clearAll();
+      panel.destroy();
+      rail.destroy();
+      markers.destroy();
+      document.documentElement.classList.remove('anno-open', 'anno-rail-on');
+    },
+    { once: true },
+  );
+
+  void loadStyle(annotationsCss).catch(() => {});
+  const start = () => !signal.aborted && void refresh();
+  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 3000 });
+  else setTimeout(start, 1200);
+}

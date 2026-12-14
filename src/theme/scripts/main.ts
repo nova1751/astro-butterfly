@@ -169,6 +169,11 @@ function initPageComments() {
   return true;
 }
 
+function initPageAnnotations() {
+  if (!document.querySelector('#article-container[data-anno-path]')) return;
+  void import('./annotations').then((m) => m.initAnnotations());
+}
+
 function initPageMermaid() {
   if (!__HAS_MERMAID__ || !document.querySelector('.mermaid-diagram')) return false;
   void import('./mermaid').then((m) => m.initMermaid());
@@ -185,6 +190,7 @@ document.addEventListener('astro:page-load', async () => {
   initClock();
   initMusic();
   initPageComments();
+  initPageAnnotations();
   initPageMermaid();
   if (document.querySelector('[data-toc]') || document.querySelector('[data-mobile-toc]') || document.querySelector('[data-comment-btn]')) {
     await initPageToc();

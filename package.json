@@ -24,6 +24,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "new": "node scripts/new-post.mjs",
+    "mock:twikoo": "node scripts/mock-twikoo.mjs",
     "migrate:tags": "node scripts/migrate-tags.mjs",
     "build:font": "node scripts/build-font.mjs"
   },
