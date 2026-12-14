@@ -481,6 +481,24 @@ test('wide: rail scrolls with hidden scrollbar and folds older replies when > 3'
   await expect(card.locator('[data-comment-id="mr1"]')).toBeVisible();
   const scrollable = await sticky.evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrollable).toBe(true);
+  await expect(sticky).toHaveCSS('overscroll-behavior-y', 'auto');
+  await sticky.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const sBox = (await sticky.boundingBox())!;
+  const winBefore = await page.evaluate(() => scrollY);
+  await page.mouse.move(sBox.x + sBox.width / 2, sBox.y + sBox.height / 2);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(winBefore);
+
+  await page.mouse.move(10, 200);
+  await page.evaluate(() => {
+    document.querySelector('.anno-rail-sticky')!.scrollTop = 0;
+    scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight * 0.6, behavior: 'instant' }));
+  await expect.poll(() => sticky.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 });
 
 test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {

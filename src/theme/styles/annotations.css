@@ -130,7 +130,6 @@
     margin: 0 -4px;
     overflow-y: auto;
     overflow-anchor: none;
-    overscroll-behavior: contain;
     scrollbar-width: none;
     transition: top 0.25s var(--ease, ease-out), max-height 0.25s var(--ease, ease-out);
   }

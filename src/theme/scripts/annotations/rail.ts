@@ -53,11 +53,100 @@ export function createRail(handlers: RailHandlers) {
   let items: Item[] = [];
   let activeId: string | undefined;
   let frame = 0;
+  let syncFrame = 0;
+  let lastWindowY = scrollY;
+  let hoveringRail = false;
+  /** Target scrollY of a programmatic bringTextToCard() scroll; pauses passive rail sync until settled. */
+  let programmaticTarget: number | undefined;
+  let settleTimer = 0;
 
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(() => ((frame = 0), layout()));
   };
   addEventListener('resize', schedule);
+
+  const clearProgrammatic = () => {
+    programmaticTarget = undefined;
+    clearTimeout(settleTimer);
+  };
+
+  /**
+   * Passively scroll the right annotation column as the reader scrolls the article,
+   * interpolating cleanly between each annotation's document position and its card's
+   * offset in the column. Never fights manual rail scrolling or open reply/draft forms.
+   */
+  function syncToArticle() {
+    const dy = scrollY - lastWindowY;
+    lastWindowY = scrollY;
+    if (el.hidden || !dy) return;
+    if (programmaticTarget !== undefined) {
+      clearTimeout(settleTimer);
+      if (Math.abs(scrollY - programmaticTarget) <= 3) programmaticTarget = undefined;
+      else settleTimer = window.setTimeout(clearProgrammatic, 200);
+      return;
+    }
+    if (hoveringRail || hasOpenForm()) return;
+    const maxScrollTop = scroller.scrollHeight - scroller.clientHeight;
+    if (maxScrollTop <= 1) return;
+
+    const box = scroller.getBoundingClientRect();
+    const readingOffset = Math.min(box.height * 0.25, 180);
+    const readingDocY = scrollY + box.top + readingOffset;
+    const anchors: { docY: number; st: number }[] = [];
+    for (const item of items) {
+      if (!item.range) continue;
+      const quote = item.el.querySelector<HTMLElement>('.anno-quote') ?? item.el;
+      const docY = lineRect(item.range).top + scrollY;
+      const cardOffset = quote.getBoundingClientRect().top - box.top + scroller.scrollTop;
+      anchors.push({ docY, st: clamp(cardOffset - readingOffset, 0, maxScrollTop) });
+    }
+    if (!anchors.length) return;
+    const railDocTop = parseFloat(el.style.top) || box.top + scrollY;
+    const railDocBottom = railDocTop + (parseFloat(el.style.height) || 0);
+    // Ensure scrolling all the way to the top/bottom of the article reaches 0 / maxScrollTop.
+    const pts: { docY: number; st: number }[] = [
+      { docY: railDocTop, st: 0 },
+      ...anchors,
+      { docY: Math.max(railDocBottom - box.height * 0.5, anchors[anchors.length - 1].docY + 1), st: maxScrollTop },
+    ];
+    let target = maxScrollTop;
+    if (readingDocY <= pts[0].docY) {
+      target = pts[0].st;
+    } else {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        if (readingDocY <= b.docY) {
+          const span = Math.max(1, b.docY - a.docY);
+          const t = clamp((readingDocY - a.docY) / span, 0, 1);
+          target = a.st + (b.st - a.st) * t;
+          break;
+        }
+      }
+    }
+    const cur = scroller.scrollTop;
+    const diff = target - cur;
+    if (Math.abs(diff) <= 1) return;
+    // Never scroll the column opposite to the reader's scroll direction (e.g. right after manual rail scrolling).
+    if (Math.sign(diff) !== Math.sign(dy)) return;
+    const step = Math.max(Math.abs(dy) * 1.5, 24);
+    scroller.scrollTop = Math.abs(diff) <= step ? target : cur + Math.sign(diff) * step;
+  }
+
+  const onWindowScroll = () => {
+    if (!syncFrame) {
+      syncFrame = requestAnimationFrame(() => {
+        syncFrame = 0;
+        syncToArticle();
+      });
+    }
+  };
+  addEventListener('scroll', onWindowScroll, { passive: true });
+  const onUserInput = () => {
+    if (programmaticTarget !== undefined) clearProgrammatic();
+  };
+  addEventListener('wheel', onUserInput, { passive: true });
+  addEventListener('touchstart', onUserInput, { passive: true });
 
   scroller.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
@@ -66,11 +155,17 @@ export function createRail(handlers: RailHandlers) {
     if (target.closest('a, button, input, textarea, form')) return;
     handlers.onSelectThread(card.dataset.threadId!);
   });
+  scroller.addEventListener('pointerenter', () => {
+    hoveringRail = true;
+  });
   scroller.addEventListener('pointerover', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     handlers.onHover(card && !card.hasAttribute('data-orphan') ? card.dataset.threadId : undefined);
   });
-  scroller.addEventListener('pointerleave', () => handlers.onHover(undefined));
+  scroller.addEventListener('pointerleave', () => {
+    hoveringRail = false;
+    handlers.onHover(undefined);
+  });
 
   const hasOpenForm = () => Boolean(scroller.querySelector('.anno-form'));
   const hasUnsavedInput = () =>
@@ -213,7 +308,12 @@ export function createRail(handlers: RailHandlers) {
       const desiredScrollTop = quoteOffset - (textDocTop - railDocTop);
       if (desiredScrollTop >= 0) scroller.scrollTo({ top: desiredScrollTop, behavior: 'smooth' });
     }
-    if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
+    if (Math.abs(next - scrollY) > 2) {
+      programmaticTarget = next;
+      clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(clearProgrammatic, 900);
+      scrollTo({ top: next, behavior: 'smooth' });
+    }
   }
 
   /** Keep an active composer (draft / reply form) scrolled cleanly into view inside the column. */
@@ -250,7 +350,12 @@ export function createRail(handlers: RailHandlers) {
     draftTextarea: () => scroller.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
     destroy() {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(syncFrame);
+      clearTimeout(settleTimer);
       removeEventListener('resize', schedule);
+      removeEventListener('scroll', onWindowScroll);
+      removeEventListener('wheel', onUserInput);
+      removeEventListener('touchstart', onUserInput);
       el.remove();
     },
   };
