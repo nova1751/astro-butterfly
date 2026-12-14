@@ -144,7 +144,8 @@
     font-size: 0.95em;
   }
   .article-container :is(th, td) { padding: 6px 12px; border: 1px solid var(--light-grey); vertical-align: middle; }
-  .article-container th { font-weight: 700; background: rgba(73, 177, 245, 0.08); }
+  .article-container th { font-weight: 700; background: color-mix(in srgb, var(--theme-color) 10%, transparent); }
+  :root[data-theme='dark'] .article-container th { background: color-mix(in srgb, var(--theme-color) 15%, transparent); }
 
   /* ---- images ---- */
   .article-container img { display: block; margin: 0 auto 4px; border-radius: 6px; }

@@ -87,8 +87,8 @@
   /* Semantic types — later rules win, matching Butterfly ({% note info success %} is green) */
   .note.default { --note-glyph: var(--icon-note-default); --note-c: #64748b; --note-flat: #f8fafc; --note-mod-bg: #f1f5f9; --note-mod-fg: #475569; --note-link-hover: #334155; }
   .note.primary { --note-glyph: var(--icon-note-primary); --note-c: #7c3aed; --note-flat: #f6f3ff; --note-mod-bg: #ede9fe; --note-mod-fg: #6d28d9; --note-link-hover: #5b21b6; }
-  .note.info { --note-glyph: var(--icon-note-info); --note-c: #0ea5e9; --note-flat: #f0f9ff; --note-mod-bg: #e0f2fe; --note-mod-fg: #0369a1; --note-link-hover: #075985; }
-  .note.success { --note-glyph: var(--icon-note-success); --note-c: #10b981; --note-flat: #ecfdf5; --note-mod-bg: #d1fae5; --note-mod-fg: #047857; --note-link-hover: #065f46; }
+  .note.info { --note-glyph: var(--icon-note-info); --note-c: #38a8f5; --note-flat: #f0f9ff; --note-mod-bg: #e0f2fe; --note-mod-fg: #0369a1; --note-link-hover: #075985; }
+  .note.success { --note-glyph: var(--icon-note-success); --note-c: #16a34a; --note-flat: #f0fdf4; --note-mod-bg: #dcfce7; --note-mod-fg: #15803d; --note-link-hover: #166534; }
   .note.warning { --note-glyph: var(--icon-note-warning); --note-c: #e59400; --note-flat: #fffbeb; --note-mod-bg: #fef3c7; --note-mod-fg: #b45309; --note-link-hover: #92400e; }
   .note.danger { --note-glyph: var(--icon-note-danger); --note-c: #ef4444; --note-flat: #fef2f2; --note-mod-bg: #fee2e2; --note-mod-fg: #b91c1c; --note-link-hover: #991b1b; }
   .note:is(.default, .primary, .info, .success, .warning, .danger).flat { --note-bg: var(--note-flat); }
@@ -103,12 +103,12 @@
   .article-container .note.modern a:not(.btn):hover { color: var(--note-link-hover, currentColor); }
 
   /* Colour variants (tag-plugins-plus): border + tint + icon colour */
-  .note.blue { --note-icon-color: #0ea5e9; --note-tint: #f0f9ff; }
+  .note.blue { --note-icon-color: #38a8f5; --note-tint: #f0f9ff; }
   .note.pink { --note-icon-color: #ec4899; --note-tint: #fdf2f8; }
   .note.red { --note-icon-color: #ef4444; --note-tint: #fef2f2; }
   .note.purple { --note-icon-color: #7c3aed; --note-tint: #f6f3ff; }
   .note.orange { --note-icon-color: #f97316; --note-tint: #fff7ed; }
-  .note.green { --note-icon-color: #10b981; --note-tint: #ecfdf5; }
+  .note.green { --note-icon-color: #16a34a; --note-tint: #f0fdf4; }
   .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) {
     --note-text: var(--note-icon-color);
     border-color: color-mix(in srgb, var(--note-icon-color) 22%, transparent);
@@ -190,16 +190,16 @@
     mask-size: 12px 12px;
   }
   .tip.info { --tip-accent: #38a8f5; }
-  .tip.success { --tip-accent: #10b981; --tip-glyph: var(--icon-checkmark); }
-  .tip.warning { --tip-accent: #e59400; --tip-glyph: var(--icon-exclamation); }
+  .tip.success { --tip-accent: #16a34a; --tip-glyph: var(--icon-checkmark); }
+  .tip.warning { --tip-accent: #f97316; --tip-glyph: var(--icon-exclamation); }
   .tip.error { --tip-accent: #ef4444; --tip-glyph: var(--icon-xmark); }
-  .tip.bolt { --tip-accent: #10b981; --tip-glyph: var(--icon-bolt); }
+  .tip.bolt { --tip-accent: #16a34a; --tip-glyph: var(--icon-bolt); }
   .tip.ban { --tip-accent: #ef4444; --tip-glyph: var(--icon-ban); }
-  .tip.home { --tip-accent: #14b8a6; --tip-glyph: var(--icon-home); }
+  .tip.home { --tip-accent: #0ec0ef; --tip-glyph: var(--icon-home); }
   .tip.sync { --tip-accent: #06b6d4; --tip-glyph: var(--icon-sync); }
   .tip.cogs { --tip-accent: #6366f1; --tip-glyph: var(--icon-cogs); }
   .tip.key { --tip-accent: #64748b; --tip-glyph: var(--icon-key); }
-  .tip.bell { --tip-accent: #f59e0b; --tip-glyph: var(--icon-bell); }
+  .tip.bell { --tip-accent: #eab308; --tip-glyph: var(--icon-bell); }
   :root[data-theme='dark'] .tip {
     border-color: color-mix(in srgb, var(--tip-accent) 30%, rgba(255, 255, 255, 0.08));
     background: linear-gradient(
