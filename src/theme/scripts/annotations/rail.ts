@@ -46,9 +46,8 @@ export function createRail(handlers: RailHandlers) {
   let tail: HTMLElement[] = [];
   let activeId: string | undefined;
   let frame = 0;
-  let clickedTop: number | undefined;
-  /** The quote itself was clicked: bring text + card to a comfortable reading spot, not just level. */
-  let clickedQuote = false;
+  /** Where the clicked quote sat; only a click on the quote moves the page to a reading spot. */
+  let quoteTop: number | undefined;
 
   const ro = new ResizeObserver(() => schedule());
   const schedule = () => {
@@ -62,10 +61,8 @@ export function createRail(handlers: RailHandlers) {
     'click',
     (e) => {
       const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
-      if (card && (e.target as Element).closest('.anno-quote')) {
-        clickedTop = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
-        clickedQuote = true;
-      }
+      const quote = card && (e.target as Element).closest<HTMLElement>('.anno-quote');
+      if (quote) quoteTop = quote.getBoundingClientRect().top;
     },
     true,
   );
@@ -74,7 +71,8 @@ export function createRail(handlers: RailHandlers) {
     if (!card) return;
     const target = e.target as Element;
     if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form')) return;
-    clickedTop = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
+    // Expanding a folded card is not a request to move the page: it only scrolls if the
+    // card (now level with its text) would otherwise end up out of view.
     handlers.onSelectThread(card.dataset.threadId!);
   });
   el.addEventListener('pointerover', (e) => {
@@ -215,15 +213,13 @@ export function createRail(handlers: RailHandlers) {
   }
 
   /**
-   * Scroll the page smoothly so the clicked card and its text stay level and fully in view;
-   * a click on the quote additionally moves the pair up to a comfortable reading position.
+   * Scroll the page smoothly so the selected card and its text stay level and in view;
+   * after a click on the quote, the pair also moves up to a comfortable reading position.
    */
   function bringTextToCard(id: string) {
-    const at = clickedTop;
-    const reading = clickedQuote;
-    clickedTop = undefined;
-    clickedQuote = false;
-    ensureVisible(id, at, reading);
+    const at = quoteTop;
+    quoteTop = undefined;
+    ensureVisible(id, at, at !== undefined);
   }
 
   return {

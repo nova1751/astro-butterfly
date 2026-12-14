@@ -303,6 +303,17 @@ test('wide: clicking a quote low on screen lifts the pair to a reading position;
   await quote.click();
   await settled();
   expect(Math.abs((await page.evaluate(() => scrollY)) - y1)).toBeLessThanOrEqual(2);
+
+  // expanding a folded card from its body (not the quote) never moves the page to a reading spot
+  await page.mouse.click(5, vh / 2);
+  await expect(card).not.toHaveAttribute('data-active');
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 260));
+  await settled();
+  const y2 = await page.evaluate(() => scrollY);
+  await card.locator('.anno-content').first().click();
+  await expect(card).toHaveAttribute('data-active');
+  await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y2)).toBeLessThanOrEqual(2);
 });
 
 test('medium: docked right-edge drawer opens from a highlight and keeps overlapping annotations independent', async ({ page, isMobile }) => {
