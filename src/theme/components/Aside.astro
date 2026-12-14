@@ -46,7 +46,7 @@ const topCats = showCategories
       .slice(0, aside.categories)
   : [];
 
-// tag cloud: size & colour by frequency (deterministic, restrained scale for scannability)
+// tag cloud: size & colour by frequency (deterministic, unlike Butterfly's random order)
 const maxCount = Math.max(...tags.map((t) => t.posts.length));
 const minCount = Math.min(...tags.map((t) => t.posts.length));
 const cloud = showTags
@@ -56,7 +56,9 @@ const cloud = showTags
       .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
       .map((t) => {
         const ratio = maxCount === minCount ? 0.5 : (t.posts.length - minCount) / (maxCount - minCount);
-        return { ...t, size: (0.95 + ratio * 0.33).toFixed(2), mix: Math.round(ratio * 100) };
+        const minSize = isHome ? 1.15 : 0.95;
+        const span = isHome ? 0.35 : 0.33;
+        return { ...t, size: (minSize + ratio * span).toFixed(2), mix: Math.round(ratio * 100) };
       })
   : [];
 
@@ -142,7 +144,7 @@ const buildDate = isHome ? formatDate(new Date()) : '';
 
         <slot name="top" />
 
-        {clock.enable && <ClockWidget />}
+        {!isHome && clock.enable && <ClockWidget />}
 
         {mode === 'post' && hasSticky && (
           <div class="sticky_layout">
@@ -205,7 +207,9 @@ const buildDate = isHome ? formatDate(new Date()) : '';
         )}
 
         {isHome && (
-          <>
+          <div class="sticky_layout">
+            {clock.enable && <ClockWidget />}
+
             <section class="card card-widget card-recent-post">
               <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
               <ul class="aside-list">
@@ -255,35 +259,33 @@ const buildDate = isHome ? formatDate(new Date()) : '';
               </div>
             </section>
 
-            <div class="sticky_layout">
-              <section class="card card-widget card-archives">
-                <h2 class="item-headline"><Icon name="fa6-solid:box-archive" /><span>归档</span></h2>
-                <ul class="card-list">
-                  {months.map((m) => (
-                    <li>
-                      <a href={url(`/archives/${m.year}/${m.month}/`)}>
-                        <span class="card-list-name">{`${MONTH_NAMES[Number(m.month) - 1]} ${m.year}`}</span>
-                        <span class="card-list-count">{m.posts.length}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <a class="card-more" href={url('/archives/')}>查看更多</a>
-              </section>
+            <section class="card card-widget card-archives">
+              <h2 class="item-headline"><Icon name="fa6-solid:box-archive" /><span>归档</span></h2>
+              <ul class="card-list">
+                {months.map((m) => (
+                  <li>
+                    <a href={url(`/archives/${m.year}/${m.month}/`)}>
+                      <span class="card-list-name">{`${MONTH_NAMES[Number(m.month) - 1]} ${m.year}`}</span>
+                      <span class="card-list-count">{m.posts.length}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a class="card-more" href={url('/archives/')}>查看更多</a>
+            </section>
 
-              <section class="card card-widget card-webinfo">
-                <h2 class="item-headline"><Icon name="fa6-solid:chart-line" /><span>网站资讯</span></h2>
-                <dl class="webinfo">
-                  <div><dt>文章数目</dt><dd>{posts.length}</dd></div>
-                  <div><dt>已运行时间</dt><dd>{runDays} 天</dd></div>
-                  <div><dt>本站总字数</dt><dd>{formatCount(totalWords)}</dd></div>
-                  {features.busuanzi && <div><dt>本站访客数</dt><dd><span data-bsz="site_uv" aria-busy="true">…</span></dd></div>}
-                  {features.busuanzi && <div><dt>本站总访问量</dt><dd><span data-bsz="site_pv" aria-busy="true">…</span></dd></div>}
-                  <div><dt>最后更新时间</dt><dd><time datetime={buildDate}>{buildDate}</time></dd></div>
-                </dl>
-              </section>
-            </div>
-          </>
+            <section class="card card-widget card-webinfo">
+              <h2 class="item-headline"><Icon name="fa6-solid:chart-line" /><span>网站资讯</span></h2>
+              <dl class="webinfo">
+                <div><dt>文章数目</dt><dd>{posts.length}</dd></div>
+                <div><dt>已运行时间</dt><dd>{runDays} 天</dd></div>
+                <div><dt>本站总字数</dt><dd>{formatCount(totalWords)}</dd></div>
+                {features.busuanzi && <div><dt>本站访客数</dt><dd><span data-bsz="site_uv" aria-busy="true">…</span></dd></div>}
+                {features.busuanzi && <div><dt>本站总访问量</dt><dd><span data-bsz="site_pv" aria-busy="true">…</span></dd></div>}
+                <div><dt>最后更新时间</dt><dd><time datetime={buildDate}>{buildDate}</time></dd></div>
+              </dl>
+            </section>
+          </div>
         )}
       </>
     )
