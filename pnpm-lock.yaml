@@ -57,8 +57,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       twikoo:
-        specifier: 2.0.17
-        version: 2.0.17
+        specifier: 2.0.20
+        version: 2.0.20
       unist-util-visit:
         specifier: 5.2.0
         version: 5.2.0
@@ -917,8 +917,8 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
-  '@twikoojs/shared@2.0.17':
-    resolution: {integrity: sha512-pE3scZcxAiVrQjpDCtUlZxXax7F3FL7YJS/+epZqJX9Ja9qJWrCxl6Y2aOG7bqzmnnGDR/QNB88jrq67lYtYPQ==}
+  '@twikoojs/shared@2.0.20':
+    resolution: {integrity: sha512-Ydy/Yy9ORiN3/alxpDRxo4mDleG3Gq09X7Bac/CEkVkkKnC0k1QdskVx7J/87CizPL+XAeMFsvEAcICahkK69w==}
 
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
@@ -2570,8 +2570,8 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
-  twikoo@2.0.17:
-    resolution: {integrity: sha512-TX8y0jUoaIZkTUAvW6zzJoZr9/F8iWmoM/q1DqVROHtjfEqGz2FFLZ8II0yyRu92SL41fodk1Ay/L+xAU7mJhw==}
+  twikoo@2.0.20:
+    resolution: {integrity: sha512-3BRSaACT7Q18fwzlVaBTJ+u/CKOQLe3RrdDPZo4EdjuD/9qXf+VyeSYDPIxRnLMZofLZGCS4iXX2ZssFEFFW7Q==}
 
   typesafe-path@0.2.2:
     resolution: {integrity: sha512-OJabfkAg1WLZSqJAJ0Z6Sdt3utnbzr/jh+NAHoyWHJe8CMSy79Gm085094M9nvTPy22KzTVn5Zq5mbapCI/hPA==}
@@ -3722,7 +3722,7 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@twikoojs/shared@2.0.17': {}
+  '@twikoojs/shared@2.0.20': {}
 
   '@tybys/wasm-util@0.10.4':
     dependencies:
@@ -6035,9 +6035,9 @@ snapshots:
 
   tslib@2.8.1: {}
 
-  twikoo@2.0.17:
+  twikoo@2.0.20:
     dependencies:
-      '@twikoojs/shared': 2.0.17
+      '@twikoojs/shared': 2.0.20
 
   typesafe-path@0.2.2: {}
 

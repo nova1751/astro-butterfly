@@ -528,6 +528,11 @@ export function initAnnotations() {
         const nextId = cur >= 0 && ids.length > 1 ? ids[(cur + 1) % ids.length] : ids[0];
         if (railHidden) {
           railHidden = false;
+          try {
+            localStorage.setItem(RAIL_HIDDEN_KEY, '0');
+          } catch {
+            /* ignore */
+          }
           syncViews(true, ranges.get(nextId));
         }
         select(nextId, { related: ids.filter((id) => id !== nextId) });

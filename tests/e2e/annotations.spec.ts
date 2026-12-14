@@ -464,12 +464,25 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   await expect(marker).toHaveCount(1);
   await page.evaluate(() => {
     const m = document.querySelector('.anno-marker')!;
+    scrollBy({ top: m.getBoundingClientRect().top - 560, behavior: 'instant' });
+  });
+  await expect(page.locator('html')).toHaveClass(/show-rightside/);
+  const mBox = (await marker.boundingBox())!;
+  const leftHit = await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('.anno-marker')), {
+    x: mBox.x + 8,
+    y: mBox.y + mBox.height / 2,
+  });
+  expect(leftHit).toBe(true);
+
+  await page.evaluate(() => {
+    const m = document.querySelector('.anno-marker')!;
     scrollBy({ top: m.getBoundingClientRect().top - 160, behavior: 'instant' });
   });
   const textTop = () =>
     page.evaluate(() => ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0].top);
   const beforeTop = await textTop();
-  await marker.click();
+  const topBox = (await marker.boundingBox())!;
+  await page.mouse.click(topBox.x + 8, topBox.y + topBox.height / 2);
   await expect(page.locator('.anno-rail')).toHaveJSProperty('hidden', false);
   await page.waitForTimeout(350);
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);

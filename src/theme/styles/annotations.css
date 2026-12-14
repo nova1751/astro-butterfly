@@ -1,15 +1,24 @@
 /* Inline annotations (scripts/annotations). Loaded on demand on posts with comments. */
 @layer components {
   :root {
-    --anno-mark: rgba(255, 196, 0, 0.24);
-    --anno-mark-line: rgba(230, 154, 0, 0.88);
-    --anno-mark-active: rgba(255, 174, 0, 0.46);
+    /* Refined warm amber distinguishes annotations cleanly from Butterfly blue links */
+    --anno-mark: rgba(245, 166, 35, 0.16);
+    --anno-mark-line: rgba(217, 130, 11, 0.78);
+    --anno-mark-active: rgba(245, 166, 35, 0.32);
+    --anno-mark-active-line: #c26d06;
+    --anno-marker-fg: #b45309;
+    --anno-marker-hover-bg: #d97706;
+    --anno-marker-hover-fg: #fff;
     --anno-soft: rgba(0, 0, 0, 0.04);
   }
   :root[data-theme='dark'] {
-    --anno-mark: rgba(255, 196, 0, 0.16);
-    --anno-mark-line: rgba(255, 196, 0, 0.62);
-    --anno-mark-active: rgba(255, 180, 0, 0.34);
+    --anno-mark: rgba(245, 184, 65, 0.13);
+    --anno-mark-line: rgba(245, 184, 65, 0.68);
+    --anno-mark-active: rgba(245, 184, 65, 0.24);
+    --anno-mark-active-line: #f5b841;
+    --anno-marker-fg: #f5b841;
+    --anno-marker-hover-bg: #e5a93b;
+    --anno-marker-hover-fg: #1a1400;
     --anno-soft: rgba(255, 255, 255, 0.06);
   }
 
@@ -20,6 +29,8 @@
   }
   ::highlight(anno-active) {
     background-color: var(--anno-mark-active);
+    text-decoration: underline 2px var(--anno-mark-active-line);
+    text-underline-offset: 4px;
   }
   ::highlight(anno-draft) {
     background-color: var(--theme-soft);
@@ -672,7 +683,7 @@
     position: absolute;
     top: 0;
     right: 0;
-    z-index: 20;
+    z-index: 101;
     width: 0;
     height: 0;
   }
@@ -682,31 +693,35 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    min-width: 40px;
-    height: 28px;
-    padding: 0 7px 0 9px;
+    gap: 5px;
+    min-width: 44px;
+    height: 32px;
+    padding: 0 9px 0 11px;
     translate: 0 -50%;
-    border: 1px solid color-mix(in srgb, var(--anno-mark-line) 65%, transparent);
+    border: 1px solid color-mix(in srgb, var(--anno-mark-line) 72%, transparent);
     border-right: 0;
-    border-radius: 14px 0 0 14px;
+    border-radius: 16px 0 0 16px;
     background: var(--card-solid-bg);
-    color: var(--anno-mark-line);
-    font-size: 0.76rem;
+    color: var(--anno-marker-fg);
+    font-size: 0.78rem;
     font-weight: 600;
     line-height: 1;
+    cursor: pointer;
     box-shadow: -2px 2px 10px -3px rgba(0, 0, 0, 0.24);
     transition: padding-right 0.15s, background-color 0.15s, color 0.15s, border-color 0.15s;
   }
+  .anno-marker > * {
+    pointer-events: none;
+  }
   .anno-marker .anno-icon {
-    font-size: 0.78rem;
+    font-size: 0.82rem;
   }
   .anno-marker:hover,
   .anno-marker[data-active] {
-    padding-right: 11px;
-    border-color: var(--anno-mark-line);
-    background: var(--anno-mark-line);
-    color: #fff;
+    padding-right: 13px;
+    border-color: var(--anno-marker-hover-bg);
+    background: var(--anno-marker-hover-bg);
+    color: var(--anno-marker-hover-fg);
   }
 
   @media (max-width: 768px) {
