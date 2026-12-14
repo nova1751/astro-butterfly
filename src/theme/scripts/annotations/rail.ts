@@ -234,9 +234,9 @@ export function createRail(handlers: RailHandlers) {
   }
 
   /**
-   * Card focused (quote, body, or reply): only scroll the outer page when the annotated
-   * text is outside the viewport so aligning the card never flings it off-screen; when
-   * the text is already on screen, leave the outer page completely steady.
+   * Card clicked in the rail (quote, body, or reply): smoothly scroll the outer page so
+   * the annotated line and its aligned card land vertically centered in the viewport.
+   * Deterministic target means repeat clicks or switching cards on the same line stay steady.
    */
   function bringTextToCard(id: string): boolean {
     const item = items.find((i) => i.id === id);
@@ -245,8 +245,7 @@ export function createRail(handlers: RailHandlers) {
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const computeNext = (navH: number) => {
       const navBottom = navH + 16;
-      if (rect.top >= navBottom && rect.bottom <= innerHeight - 24) return scrollY;
-      const desired = navBottom + Math.max(0, innerHeight - navBottom) / 4;
+      const desired = navBottom + Math.max(0, innerHeight - navBottom) * 0.38;
       return clamp(scrollY + rect.top - desired, 0, maxScroll);
     };
     const currentNav = visibleNavHeight();

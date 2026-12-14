@@ -290,15 +290,17 @@ test('wide: margin cards scroll naturally with the page, stay steady when on-scr
     }, mid);
 
   const vh = page.viewportSize()!.height;
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 260));
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 200));
   await settled();
-  const y0 = await page.evaluate(() => scrollY);
   await quote.click();
   await expect(card).toHaveAttribute('data-active', '');
   await settled();
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
-  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
+  const centeredTop = await textTop();
+  expect(centeredTop).toBeGreaterThan(vh * 0.25);
+  expect(centeredTop).toBeLessThan(vh * 0.55);
+  expect(Math.abs(centeredTop - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 
+  const y0 = await page.evaluate(() => scrollY);
   for (let k = 0; k < 3; k++) {
     await quote.click();
     await settled();
@@ -463,10 +465,24 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   await expect(page.locator('.anno-rail')).toHaveJSProperty('hidden', false);
   await page.waitForTimeout(350);
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
-  const yAfterOpen = await page.evaluate(() => scrollY);
+  await page.locator('.anno-rail [data-thread-id="mid"] .anno-content').first().click();
+  let lastY = -1;
+  await expect
+    .poll(
+      async () => {
+        const y = await page.evaluate(() => Math.round(scrollY));
+        const still = y === lastY;
+        lastY = y;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+  expect(await textTop()).toBeLessThan(460);
+  const yCentered = await page.evaluate(() => scrollY);
   await page.locator('.anno-rail [data-thread-id="mid"] .anno-content').first().click();
   await page.waitForTimeout(250);
-  expect(Math.abs((await page.evaluate(() => scrollY)) - yAfterOpen)).toBeLessThanOrEqual(2);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - yCentered)).toBeLessThanOrEqual(2);
 });
 
 test('wide: clicking a later card natively scrolls the rail to align without changing card gaps, and scrolling over the rail chains inner then outer', async ({ page, isMobile }) => {
