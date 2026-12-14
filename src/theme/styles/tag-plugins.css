@@ -336,7 +336,7 @@
   .tabs > .tab-list > button[aria-selected='true'] {
     border-top-color: var(--theme-color);
     background: var(--tab-button-active-bg);
-    color: var(--link-color);
+    color: var(--theme-color);
     font-weight: 600;
     cursor: default;
   }
@@ -368,7 +368,7 @@
     mask: var(--icon-arrow-up) no-repeat center;
     mask-size: contain;
   }
-  .tabs .tab-to-top:hover { color: var(--link-color); }
+  .tabs .tab-to-top:hover { color: var(--theme-color); }
   @keyframes tabshow {
     0% { opacity: 0; transform: translateY(8px); }
     100% { opacity: 1; transform: translateY(0); }
@@ -491,7 +491,7 @@
   /* ----------------------------------------------------------- bubble -- */
   .bubble-content {
     --bubble-text-color: var(--c-amber-text);
-    --bubble-text-hover-color: var(--link-color);
+    --bubble-text-hover-color: var(--theme-color);
     display: inline-block;
     border-bottom: 1.5px dashed currentColor;
     color: var(--bubble-text-color);

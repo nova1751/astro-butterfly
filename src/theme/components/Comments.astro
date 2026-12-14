@@ -99,9 +99,9 @@ const { path } = Astro.props;
     opacity: 1;
   }
   #twikoo :global(.tk-button:not(.tk-button--primary):not(.tk-button--text):not(.is-disabled):is(:hover, :focus, :active)) {
-    border-color: color-mix(in srgb, var(--link-color) 50%, transparent);
+    border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
     background-color: var(--theme-soft);
-    color: var(--link-color);
+    color: var(--theme-color);
   }
   #twikoo :global(.tk-input__inner) {
     border-color: var(--light-grey);
@@ -135,15 +135,21 @@ const { path } = Astro.props;
     color: var(--font-color);
   }
   #twikoo :global(:is(.tk-action-link, .tk-action-icon, .tk-button--text, .tk-actions button, .tk-icon.__comments, .tk-sort-item.__active, .tk-sort-item:focus)) {
-    color: var(--link-color);
+    color: var(--theme-color);
   }
   #twikoo :global(.tk-sort-item) {
-    color: color-mix(in srgb, var(--link-color) 62%, transparent);
+    color: color-mix(in srgb, var(--theme-color) 62%, transparent);
   }
   #twikoo :global(.tk-sort-item:hover),
   #twikoo :global(.tk-nick-link:hover),
   #twikoo :global(.tk-button--text:not(.is-disabled):hover) {
+    color: var(--theme-color);
+  }
+  #twikoo :global(:is(.tk-content, .tk-preview-container) a) {
     color: var(--link-color);
+  }
+  #twikoo :global(:is(.tk-content, .tk-preview-container) a:hover) {
+    text-decoration: underline;
   }
   #twikoo :global(.tk-icon.__comments.__active) {
     background: var(--btn-bg);
@@ -172,9 +178,9 @@ const { path } = Astro.props;
     border-color: color-mix(in srgb, var(--c-amber) 45%, transparent);
   }
   #twikoo :global(.tk-tag-blue) {
-    color: var(--link-color);
+    color: var(--theme-color);
     background-color: var(--theme-soft);
-    border-color: color-mix(in srgb, var(--link-color) 45%, transparent);
+    border-color: color-mix(in srgb, var(--theme-color) 45%, transparent);
   }
   #twikoo :global(.tk-tag-red) {
     color: var(--c-red-text);
@@ -231,9 +237,9 @@ const { path } = Astro.props;
     }
   }
   #twikoo :global(.tk-submit:has(.tk-preview-container) .tk-preview) {
-    border-color: color-mix(in srgb, var(--link-color) 65%, transparent);
+    border-color: color-mix(in srgb, var(--theme-color) 65%, transparent);
     background-color: var(--theme-soft);
-    color: var(--link-color);
+    color: var(--theme-color);
     font-weight: 600;
   }
   /* Emoji at the size annotations use, so a comment, its preview and an

@@ -33,7 +33,6 @@
     --theme-hover: #ff7242;
     --theme-soft: rgba(73, 177, 245, 0.12);
     --theme-pink: #ff7eb3;
-    --theme-pink-text: #e05290; /* bright sakura pink, pairs with --link-color in tag clouds */
 
     /* Unified semantic palette shared across callouts, toasts, badges, and alerts */
     --c-gray: #64748b;
@@ -150,7 +149,6 @@
     --theme-hover: #cf805d;
     --theme-soft: rgba(53, 134, 184, 0.16);
     --theme-pink: #c95d8a;
-    --theme-pink-text: #eb8cb4;
 
     --c-gray-text: color-mix(in srgb, var(--c-gray) 74%, white);
     --c-blue-text: color-mix(in srgb, var(--c-blue) 74%, white);
@@ -181,7 +179,7 @@
     --toast-bg: rgba(31, 31, 31, 0.9);
     --toast-border: rgba(255, 255, 255, 0.08);
     --toast-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
-    --link-color: #83c9ee;
+    --link-color: #6ab8e6;
     --dropdown-bg: rgba(0, 0, 0, 0.8);
     --card-box-shadow: 0 3px 8px 6px rgba(0, 0, 0, 0.18);
     --card-hover-box-shadow: 0 3px 8px 6px rgba(0, 0, 0, 0.28);
@@ -247,7 +245,7 @@
     transition: color 0.2s ease-in-out;
     overflow-wrap: break-word;
   }
-  a:hover { color: var(--link-color); }
+  a:hover { color: var(--theme-color); }
   /* every inline SVG icon (astro-icon) sits on the text baseline like Font Awesome */
   svg[data-icon] {
     flex: none;

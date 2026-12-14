@@ -289,7 +289,7 @@
     padding: 3px 10px;
     border-radius: var(--radius-pill);
     background: var(--anno-soft);
-    color: var(--link-color);
+    color: var(--theme-color);
     font-size: 0.78rem;
     font-weight: 500;
   }
@@ -455,13 +455,21 @@
     margin: 0 1px;
     vertical-align: bottom;
   }
+  .anno-content a,
+  .anno-preview a {
+    color: var(--link-color);
+  }
+  .anno-content a:hover,
+  .anno-preview a:hover {
+    text-decoration: underline;
+  }
   .anno-actions {
     margin-top: 2px;
     font-size: 0.78rem;
   }
 
   .anno-link-btn {
-    color: var(--link-color);
+    color: var(--theme-color);
     font-size: inherit;
   }
   .anno-link-btn:hover {
@@ -530,7 +538,7 @@
   .anno-tool:hover,
   .anno-tool[aria-expanded='true'] {
     background: var(--light-grey);
-    color: var(--link-color);
+    color: var(--theme-color);
   }
   .anno-emoji {
     border-top: 1px solid var(--light-grey);
@@ -626,9 +634,9 @@
     gap: 4px;
     margin-left: auto;
     padding: 4px 10px;
-    border: 1px solid color-mix(in srgb, var(--link-color) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--theme-color) 55%, transparent);
     border-radius: var(--radius-pill);
-    color: var(--link-color);
+    color: var(--theme-color);
     font-size: 0.78rem;
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
@@ -679,14 +687,14 @@
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
   .anno-btn:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--link-color) 50%, transparent);
+    border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
     background: var(--theme-soft);
-    color: var(--link-color);
+    color: var(--theme-color);
   }
   .anno-btn[aria-pressed='true'] {
-    border-color: color-mix(in srgb, var(--link-color) 65%, transparent);
+    border-color: color-mix(in srgb, var(--theme-color) 65%, transparent);
     background: var(--theme-soft);
-    color: var(--link-color);
+    color: var(--theme-color);
     font-weight: 600;
   }
   .anno-btn-primary {

@@ -149,7 +149,7 @@ const buildDate = showWebinfo ? formatDate(new Date()) : '';
         <h2 class="item-headline"><Icon name="fa6-solid:tags" /><span>标签</span></h2>
         <div class="card-tag-cloud">
           {cloud.map((t) => (
-            <a href={t.url} style={`font-size:${t.size}em;color:color-mix(in oklch, var(--theme-pink-text) ${t.mix}%, var(--link-color))`} title={`${t.name}（${t.posts.length}）`}>
+            <a href={t.url} style={`font-size:${t.size}em;color:color-mix(in oklch, var(--theme-pink) ${t.mix}%, var(--theme-color))`} title={`${t.name}（${t.posts.length}）`}>
               {t.name}
             </a>
           ))}
@@ -423,7 +423,7 @@ const buildDate = showWebinfo ? formatDate(new Date()) : '';
     display: inline-block;
   }
   .card-tag-cloud a:hover {
-    color: var(--link-color) !important;
+    color: var(--theme-color) !important;
   }
 
   .webinfo {
