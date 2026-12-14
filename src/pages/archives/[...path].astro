@@ -29,7 +29,7 @@ export const getStaticPaths = (async () => {
 const { base, label, all, page, total, items } = Astro.props;
 ---
 
-<Layout title="归档" header="page">
+<Layout title="归档" header="page" asideMode="archives">
   <div class="card page-card">
     <ArticleSort title={label} count={all.length} posts={items} />
     <Pagination base={url(base)} current={page} total={total} />

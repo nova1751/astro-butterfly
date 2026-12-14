@@ -12,7 +12,7 @@ const roots = cats.filter((c) => c.path.length === 1);
 const childrenOf = (key: string) => cats.filter((c) => c.path.length > 1 && c.slug.startsWith(`${key}/`) && c.slug.split('/').length === key.split('/').length + 1);
 ---
 
-<Layout title="分类" header="page">
+<Layout title="分类" header="page" asideMode="categories">
   <div class="card page-card">
     <h1 class="category-title">分类 - {roots.length}</h1>
     <ul class="category-list">

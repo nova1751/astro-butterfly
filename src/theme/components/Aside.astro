@@ -9,8 +9,12 @@ import { formatDate } from '@/lib/date';
 import { countWords, formatCount } from '@/lib/wordcount';
 
 interface Props {
-  /** 'home' = full discovery sidebar; 'post' = author/clock + sticky TOC only; 'compact' = sticky 3-card profile/clock */
-  mode?: 'home' | 'post' | 'compact';
+  /**
+   * 'home' = full discovery sidebar; 'post' = author/clock + sticky TOC;
+   * 'archives' | 'categories' | 'tags' = cross-taxonomy cards (never self-repeating);
+   * 'page' = standalone pages (author/clock + sticky recent posts)
+   */
+  mode?: 'home' | 'post' | 'archives' | 'categories' | 'tags' | 'page';
 }
 const { mode = 'home' } = Astro.props;
 
@@ -21,9 +25,13 @@ const [tags, cats] = await Promise.all([getTags(), getCategories()]);
 const sticky = Astro.slots.has('sticky') ? (await Astro.slots.render('sticky')).trim() : '';
 const hasSticky = sticky !== '';
 const isHome = mode === 'home';
-const isCompact = mode === 'compact' || (mode === 'post' && !hasSticky);
+const isBarePost = mode === 'post' && !hasSticky;
 
-const recent = isHome ? [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts) : [];
+const showRecent = isHome || mode === 'page';
+const showCategories = isHome || mode === 'archives' || mode === 'tags';
+const showTags = isHome || mode === 'archives' || mode === 'categories';
+
+const recent = showRecent ? [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts) : [];
 
 const [avatar, ...thumbs] = await Promise.all([
   optimize(site.avatar, imagePresets.avatar),
@@ -31,7 +39,7 @@ const [avatar, ...thumbs] = await Promise.all([
 ]);
 
 // top-level categories, most posts first
-const topCats = isHome
+const topCats = showCategories
   ? cats
       .filter((c) => c.path.length === 1)
       .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name))
@@ -41,7 +49,7 @@ const topCats = isHome
 // tag cloud: size & colour by frequency (deterministic, restrained scale for scannability)
 const maxCount = Math.max(...tags.map((t) => t.posts.length));
 const minCount = Math.min(...tags.map((t) => t.posts.length));
-const cloud = isHome
+const cloud = showTags
   ? [...tags]
       .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name))
       .slice(0, aside.tags)
@@ -62,7 +70,7 @@ const buildDate = isHome ? formatDate(new Date()) : '';
 
 <aside id="aside-content" aria-label="侧栏">
   {
-    isCompact ? (
+    isBarePost ? (
       <div class="sticky_layout">
         <section class="card card-widget card-info">
           <div class="avatar-img">
@@ -139,6 +147,60 @@ const buildDate = isHome ? formatDate(new Date()) : '';
         {mode === 'post' && hasSticky && (
           <div class="sticky_layout">
             <Fragment set:html={sticky} />
+          </div>
+        )}
+
+        {mode === 'page' && (
+          <div class="sticky_layout">
+            <section class="card card-widget card-recent-post">
+              <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
+              <ul class="aside-list">
+                {
+                  recent.map((p, i) => (
+                    <li class="aside-list-item">
+                      <a class="thumbnail" href={postUrl(p)} title={p.data.title} tabindex="-1" aria-hidden="true">
+                        <img src={thumbs[i].src} srcset={thumbs[i].srcset} alt="" loading="lazy" decoding="async" width="64" height="64" />
+                      </a>
+                      <div class="content">
+                        <a class="title line-clamp-2" href={postUrl(p)} title={p.data.title}>{p.data.title}</a>
+                        <time datetime={p.data.updated.toISOString()}>{formatDate(p.data.updated)}</time>
+                      </div>
+                    </li>
+                  ))
+                }
+              </ul>
+            </section>
+          </div>
+        )}
+
+        {(mode === 'archives' || mode === 'categories' || mode === 'tags') && (
+          <div class="sticky_layout">
+            {showCategories && (
+              <section class="card card-widget card-categories">
+                <h2 class="item-headline"><Icon name="fa6-solid:folder-open" /><span>分类</span></h2>
+                <ul class="card-list">
+                  {topCats.map((c) => (
+                    <li>
+                      <a href={c.url}><span class="card-list-name">{c.name}</span><span class="card-list-count">{c.posts.length}</span></a>
+                    </li>
+                  ))}
+                </ul>
+                {cats.length > aside.categories && <a class="card-more" href={url('/categories/')}>查看更多</a>}
+              </section>
+            )}
+
+            {showTags && (
+              <section class="card card-widget card-tags">
+                <h2 class="item-headline"><Icon name="fa6-solid:tags" /><span>标签</span></h2>
+                <div class="card-tag-cloud">
+                  {cloud.map((t) => (
+                    <a href={t.url} style={`font-size:${t.size}em;color:color-mix(in oklch, var(--theme-pink) ${t.mix}%, var(--theme-color))`} title={`${t.name}（${t.posts.length}）`}>
+                      {t.name}
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
