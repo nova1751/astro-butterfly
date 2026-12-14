@@ -13,10 +13,10 @@
     --note-c: var(--c-gray);
     --note-t: var(--c-gray-text);
     --note-accent: var(--note-icon-color, var(--note-c));
-    --note-bar: var(--note-accent);
+    --note-text: var(--note-icon-text, var(--note-t));
+    --note-bar: var(--note-text);
     --note-line: color-mix(in srgb, var(--note-accent) 24%, transparent);
     --note-fg: var(--font-color);
-    --note-text: var(--note-icon-text, var(--note-t));
     position: relative;
     margin: 0 0 20px;
     padding: 15px 17px 15px 21px;
@@ -117,9 +117,8 @@
     --note-line: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
   }
 
-  /* Dark mode: same translucent tint formula, calibrated --c-*-text lifts accent automatically */
+  /* Dark mode: same translucent tint formula, calibrated --c-*-text lifts bar, icon & title together */
   :root[data-theme='dark'] .note {
-    --note-bar: var(--note-text);
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
@@ -262,7 +261,7 @@
     -webkit-mask-size: contain;
     mask: var(--icon-chevron-down) no-repeat center;
     mask-size: contain;
-    opacity: 0.72;
+    opacity: 0.5;
     transition: transform 0.2s ease;
   }
   details.folding-tag > summary::after {
@@ -276,7 +275,7 @@
     background:
       linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat,
       linear-gradient(currentColor, currentColor) center / 1.5px 10px no-repeat;
-    opacity: 0.72;
+    opacity: 0.5;
   }
   details.folding-tag[data-color='purple'] { --fold-accent: var(--c-purple); }
   details.folding-tag[data-color='blue'] { --fold-accent: var(--c-blue); }
