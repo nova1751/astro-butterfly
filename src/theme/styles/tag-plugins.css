@@ -13,25 +13,27 @@
     --note-c: var(--c-gray);
     --note-t: var(--c-gray-text);
     --note-accent: var(--note-icon-color, var(--note-c));
+    --note-bar: var(--note-accent);
     --note-fg: var(--font-color);
     --note-text: var(--note-icon-text, var(--note-t));
     position: relative;
     margin: 0 0 20px;
-    padding: 14px 16px;
+    padding: 14px 16px 14px 20px;
     border-radius: var(--radius-md);
   }
   .note.flat {
     --note-bg: color-mix(in srgb, var(--note-accent) 10%, var(--surface-tint-base));
     border: 1px solid color-mix(in srgb, var(--note-accent) 24%, transparent);
-    border-left: 4px solid var(--note-accent);
+    box-shadow: inset 4px 0 0 0 var(--note-bar);
   }
   .note.simple {
     border: 1px solid color-mix(in srgb, var(--note-accent) 34%, transparent);
-    border-left: 4px solid var(--note-accent);
+    box-shadow: inset 4px 0 0 0 var(--note-bar);
   }
   .note.modern {
     --note-bg: color-mix(in srgb, var(--note-accent) 15%, var(--surface-tint-base));
     --note-fg: var(--note-text);
+    padding-left: 16px;
     border: 1px solid color-mix(in srgb, var(--note-accent) 28%, transparent);
   }
   .note:is(.flat, .modern) {
@@ -108,14 +110,11 @@
   .note.green { --note-icon-color: var(--c-green); --note-icon-text: var(--c-green-text); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) {
     border-color: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
-    border-left-color: var(--note-icon-color);
-  }
-  .note:is(.blue, .pink, .red, .purple, .orange, .green).modern:not(.disabled) {
-    border-left-width: 1px;
   }
 
   /* Dark mode: same translucent tint formula, calibrated --c-*-text lifts accent automatically */
   :root[data-theme='dark'] .note {
+    --note-bar: var(--note-text);
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
@@ -125,10 +124,6 @@
   }
   :root[data-theme='dark'] .note.simple {
     border-color: color-mix(in srgb, var(--note-accent) 38%, rgba(255, 255, 255, 0.08));
-    border-left-color: var(--note-text);
-  }
-  :root[data-theme='dark'] .note:not(.modern):not(.disabled) {
-    border-left-color: var(--note-text);
   }
   html.read-mode .note > .note-icon,
   html.read-mode .note::before { background: var(--font-color); }
