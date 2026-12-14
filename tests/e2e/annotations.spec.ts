@@ -606,6 +606,11 @@ test('wide: clicking a later card natively scrolls the rail to align without cha
   expect(Math.abs(aligned.gap12 - initial.gap12)).toBeLessThanOrEqual(1);
   expect(Math.abs(aligned.gap23 - initial.gap23)).toBeLessThanOrEqual(1);
 
+  await page.locator('#post').click({ position: { x: 16, y: 16 } });
+  await expect(c2).not.toHaveAttribute('data-active', '');
+  await page.waitForTimeout(250);
+  expect(Math.abs((await page.evaluate(() => document.querySelector<HTMLElement>('.anno-rail')!.scrollTop)) - aligned.scrollTop)).toBeLessThanOrEqual(2);
+
   await page.evaluate(() => scrollTo({ top: 320, behavior: 'instant' }));
   const railBox = await page.locator('.anno-rail').boundingBox();
   await page.mouse.move(railBox!.x + railBox!.width / 2, Math.max(railBox!.y + 80, 200));

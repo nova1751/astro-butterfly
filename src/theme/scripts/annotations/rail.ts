@@ -179,7 +179,7 @@ export function createRail(handlers: RailHandlers) {
     track.replaceChildren(...parts);
     for (const p of parts) ro.observe(p);
     layout();
-    scrollToActive('instant');
+    if (activeId) scrollToActive('instant');
   }
 
   /** Update ranges without destroying DOM (preserves active reply/draft forms). */
@@ -200,7 +200,7 @@ export function createRail(handlers: RailHandlers) {
       card.toggleAttribute('data-active', tid === activeId);
       card.toggleAttribute('data-related', tid !== activeId && related.has(tid));
     }
-    scrollToActive('smooth');
+    if (activeId) scrollToActive('smooth');
   }
 
   function layout() {
