@@ -112,9 +112,16 @@ export function emojiButton(textarea: HTMLTextAreaElement, load: () => Promise<E
     );
     grid.scrollTop = 0;
   };
+  const onOutside = (e: Event) => {
+    if (!pop.isConnected) return document.removeEventListener('click', onOutside, true);
+    const target = e.target as Node | null;
+    if (target && (pop.contains(target) || btn.contains(target))) return;
+    void toggle(false);
+  };
   const toggle = async (open = pop.hidden) => {
     pop.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
+    document[open ? 'addEventListener' : 'removeEventListener']('click', onOutside, true);
     if (!open || packs.length) return;
     grid.replaceChildren(h('p', { class: 'anno-status' }, '表情加载中…'));
     packs = (await load()).packs;

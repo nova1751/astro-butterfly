@@ -60,22 +60,26 @@ function initCommentBox() {
   const { signal } = ctrl;
   let observer: MutationObserver | undefined;
   const closeOwo = () => el.querySelectorAll('.OwO.OwO-open').forEach((n) => n.classList.remove('OwO-open'));
-  // Keep Twikoo's OwO picker open after picking an emoji so visitors can insert several in a row
-  // (matching the annotation composer; close via the smiley toggle, Escape, or submitting).
+  // Keep Twikoo's OwO picker open after picking an emoji so visitors can insert several in a row,
+  // and close it when clicking anywhere outside the picker, pressing Escape, or clicking its toggle.
   el.addEventListener(
     'click',
     (e) => {
-      const target = e.target as Element;
-      const item = target.closest('.OwO-item');
-      if (item) {
-        item.closest('.OwO')?.classList.add('OwO-open');
-      } else if (target.closest('.tk-send, .tk-cancel')) {
-        closeOwo();
-      }
+      const item = (e.target as Element).closest('.OwO-item');
+      if (item) item.closest('.OwO')?.classList.add('OwO-open');
     },
     { signal },
   );
-  el.addEventListener(
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!el.querySelector('.OwO.OwO-open')) return;
+      if ((e.target as Element).closest('.OwO')) return;
+      closeOwo();
+    },
+    { signal },
+  );
+  document.addEventListener(
     'keydown',
     (e) => {
       if (e.key === 'Escape' && el.querySelector('.OwO.OwO-open')) {

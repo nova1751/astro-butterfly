@@ -178,7 +178,7 @@
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
   }
-  .anno-rail > .anno-thread:not([data-active]) .anno-replies {
+  .anno-rail > .anno-thread:not([data-active]) :is(.anno-replies, .anno-reply-slot) {
     display: none;
   }
   .anno-thread-summary {

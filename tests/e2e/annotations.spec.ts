@@ -635,10 +635,12 @@ test('emoji packs work with no-referrer and remembered identity shows avatar and
   await expect(rail.locator('.anno-emoji-item img').first()).toHaveAttribute('referrerpolicy', 'no-referrer');
   await rail.getByRole('option', { name: 'tieba_laugh' }).click();
   await expect(textarea).toHaveValue('好耶|´・ω・)ノ:tieba_laugh: ');
+  await expect(rail.locator('.anno-emoji')).toBeVisible();
 
   // 预览 works like Twikoo's: rendered as published, and kept live while typing
   const previewBtn = rail.getByRole('button', { name: '预览' });
   await previewBtn.click();
+  await expect(rail.locator('.anno-emoji')).toBeHidden();
   await expect(previewBtn).toHaveAttribute('aria-pressed', 'true');
   const preview = rail.locator('.anno-draft .anno-preview');
   await expect(preview.locator('img.tk-owo-emotion')).toHaveAttribute('src', 'https://emoji.test/tieba_laugh.png');
@@ -648,6 +650,8 @@ test('emoji packs work with no-referrer and remembered identity shows avatar and
   await previewBtn.click();
   await expect(preview).toBeHidden();
 
+  await rail.getByRole('button', { name: '插入表情' }).click();
+  await expect(rail.locator('.anno-emoji')).toBeVisible();
   await textarea.press('Escape');
   await expect(rail.locator('.anno-emoji')).toBeHidden();
   await expect(rail.locator('.anno-draft')).toBeVisible();
