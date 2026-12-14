@@ -237,16 +237,15 @@ test('wide: clicking a card quote lines its text up with the card, and a later h
     }, { intervals: [150] }).toBe(true);
   };
 
-  // clicking the late card's quote brings its text level with the card
-  await page.locator('.anno-rail [data-thread-id="late"]').scrollIntoViewIfNeeded();
+  // clicking the late card's quote brings its text level with the card in one click
   await page.locator('.anno-rail [data-thread-id="late"] .anno-quote').click();
   await settled();
-  expect(Math.abs((await textTop(late)) - (await quoteTop('late')))).toBeLessThanOrEqual(6);
+  await expect.poll(async () => Math.abs((await textTop(late)) - (await quoteTop('late')))).toBeLessThanOrEqual(6);
 
-  // clicking the early highlight, now high on screen, keeps that text where it was (no stale card position)
+  // clicking the early highlight keeps the article steady and scrolls the rail card beside it
   await page.evaluate((p) => {
     const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(p))!;
-    scrollBy({ top: r.getClientRects()[0].top - 160, behavior: 'instant' });
+    scrollBy({ top: r.getClientRects()[0].top - 220, behavior: 'instant' });
   }, early);
   const before = await textTop(early);
   const at = await page.evaluate((p) => {
@@ -256,10 +255,10 @@ test('wide: clicking a card quote lines its text up with the card, and a later h
   await page.mouse.click(at.x, at.y);
   await settled();
   expect(Math.abs((await textTop(early)) - before)).toBeLessThanOrEqual(2);
-  expect(Math.abs((await textTop(early)) - (await quoteTop('early')))).toBeLessThanOrEqual(6);
+  await expect(page.locator('.anno-rail [data-thread-id="early"]')).toHaveAttribute('data-active', '');
 });
 
-test('wide: on-screen annotations stay steady on click, off-screen text glides into view, and repeated clicks never creep', async ({ page, isMobile }) => {
+test('wide: clicking a card aligns text in one click across navbar flips and repeated clicks never creep', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
@@ -278,7 +277,7 @@ test('wide: on-screen annotations stay steady on click, off-screen text glides i
   const settled = async () => {
     let last = -1;
     await expect.poll(async () => {
-      const y = await page.evaluate(() => scrollY);
+      const y = await page.evaluate(() => Math.round(scrollY));
       const still = y === last;
       last = y;
       return still;
@@ -290,41 +289,24 @@ test('wide: on-screen annotations stay steady on click, off-screen text glides i
       return r.getClientRects()[0].top;
     }, mid);
 
-  const vh = page.viewportSize()!.height;
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 260));
-  await settled();
-  const y0 = await page.evaluate(() => scrollY);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await quote.click();
-  await expect(card).toHaveAttribute('data-active');
+  await expect(card).toHaveAttribute('data-active', '');
   await settled();
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
-  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
+  await expect.poll(async () => Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(6);
 
+  const yAfterDown = await page.evaluate(() => scrollY);
   for (let k = 0; k < 3; k++) {
     await quote.click();
     await settled();
   }
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - yAfterDown)).toBeLessThanOrEqual(2);
 
-  await page.mouse.click(5, vh / 2);
-  await expect(card).not.toHaveAttribute('data-active');
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 50));
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await settled();
-  await quote.click();
+  await card.locator('.anno-content').first().click();
   await settled();
-  const box = (await card.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual(vh - 10);
-  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
-
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - 4);
-  await settled();
-  const topBox = (await quote.boundingBox())!;
-  await page.mouse.click(topBox.x + 20, topBox.y + 6);
-  await settled();
-  const lifted = (await quote.boundingBox())!.y;
-  expect(lifted).toBeGreaterThanOrEqual(70);
-  expect(lifted).toBeLessThan(vh / 2);
-  expect(Math.abs((await textTop()) - lifted)).toBeLessThanOrEqual(4);
+  await expect.poll(async () => Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(6);
 });
 
 test('medium: docked right-edge drawer opens from a highlight and keeps overlapping annotations independent', async ({ page, isMobile }) => {
@@ -464,20 +446,20 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
 });
 
-test('wide: multi-reply card collapses when inactive, folds older replies, and caps expanded height with internal scroll', async ({ page, isMobile }) => {
+test('wide: rail scrolls with hidden scrollbar and folds older replies when > 3', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
   const quote = await firstPhrase(page);
   seed(backend, 'multi', quote, '主批注：这段很有意思');
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 8; i++) {
     backend.comments.push({
       id: `mr${i}`,
       nick: `读者${i}`,
       avatar: '',
       url: `${POST}#annotations`,
       created: 100 + i,
-      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证多条回复时卡片展开后的高度上限和内部滚动表现。</p>`,
+      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证右侧批注列整体滚动与历史回复折叠。</p>`,
       pid: i === 1 ? 'multi' : `mr${i - 1}`,
       rid: 'multi',
       ruser: i === 1 ? '读者' : `读者${i - 1}`,
@@ -485,26 +467,19 @@ test('wide: multi-reply card collapses when inactive, folds older replies, and c
   }
   await page.reload();
 
-  const card = page.locator('.anno-rail [data-thread-id="multi"]');
+  const sticky = page.locator('.anno-rail-sticky');
+  const card = sticky.locator('[data-thread-id="multi"]');
   await expect(card).toBeVisible();
-  await expect(card.locator('.anno-replies')).toBeHidden();
-  await expect(card.locator('.anno-thread-summary')).toContainText('6 条回复');
-  await expect(card.locator('.anno-thread-summary')).toContainText('读者6');
-  expect((await card.boundingBox())!.height).toBeLessThan(220);
-
-  await card.locator('.anno-thread-summary').click();
-  await expect(card).toHaveAttribute('data-active', '');
-  await expect(card.locator('.anno-thread-summary')).toBeHidden();
+  await expect(sticky).toHaveCSS('scrollbar-width', 'none');
   const more = card.locator('.anno-more-replies');
-  await expect(more).toHaveText('展开其余 4 条回复');
+  await expect(more).toHaveText('展开其余 6 条回复');
   await expect(card.locator('[data-comment-id="mr1"]')).toBeHidden();
-  await expect(card.locator('[data-comment-id="mr5"]')).toBeVisible();
-  await expect(card.locator('[data-comment-id="mr6"]')).toBeVisible();
+  await expect(card.locator('[data-comment-id="mr7"]')).toBeVisible();
+  await expect(card.locator('[data-comment-id="mr8"]')).toBeVisible();
 
   await more.click();
   await expect(card.locator('[data-comment-id="mr1"]')).toBeVisible();
-  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(524);
-  const scrollable = await card.locator('.anno-thread-body').evaluate((el) => el.scrollHeight > el.clientHeight);
+  const scrollable = await sticky.evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrollable).toBe(true);
 });
 

@@ -28,6 +28,7 @@ export function createMarkers(handlers: MarkerHandlers) {
   let activeIds = new Set<string>();
   let allowed = false;
   let frame = 0;
+  let lastSig = '';
 
   el.addEventListener('click', (e) => {
     const m = (e.target as Element).closest<HTMLElement>('.anno-marker');
@@ -40,7 +41,10 @@ export function createMarkers(handlers: MarkerHandlers) {
   el.addEventListener('pointerleave', () => handlers.onHover(undefined));
 
   function layout() {
-    if (el.hidden || !threads.length) return el.replaceChildren();
+    if (el.hidden || !threads.length) {
+      lastSig = '';
+      return el.replaceChildren();
+    }
     const lines: { top: number; height: number; ids: string[]; count: number }[] = [];
     const sorted = threads
       .map((t) => ({ t, r: t.range.getClientRects()[0] ?? t.range.getBoundingClientRect() }))
@@ -56,6 +60,9 @@ export function createMarkers(handlers: MarkerHandlers) {
         lines.push({ top, height: r.height, ids: [t.id], count: t.count });
       }
     }
+    const sig = lines.map((l) => `${l.ids.join(',')}:${l.count}:${Math.round(l.top + l.height / 2)}`).join('|');
+    if (sig === lastSig) return;
+    lastSig = sig;
     el.replaceChildren(
       ...lines.map((l) =>
         h(
@@ -78,7 +85,7 @@ export function createMarkers(handlers: MarkerHandlers) {
 
   const syncHidden = () => {
     el.hidden = !allowed || !threads.length;
-    schedule();
+    layout();
   };
 
   const schedule = () => {

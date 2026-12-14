@@ -1,14 +1,18 @@
 /**
- * Wide screens (>= 1360px): Feishu-style floating annotation cards to the right
- * of the article, each aligned beside its annotated line.
+ * Wide screens (>= 1360px): Feishu-style sticky scrollable annotation column beside
+ * the article (hidden scrollbar, smooth bidirectional alignment).
  *
- * Unlike a naive full re-render, active-state changes and background re-anchoring
- * update attributes and positions in-place so open reply/draft forms are never wiped.
+ * - Clicking a highlight in the article scrolls the column so its card glides level
+ *   with that line without moving the article.
+ * - Clicking a card or its quote scrolls the article so the highlighted line glides
+ *   level beside that card in one smooth motion (accounting for navbar visibility).
+ * - Active-state changes and background re-anchoring update attributes in-place so
+ *   open reply/draft forms are never wiped.
  */
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
-import { fullNavHeight, h, navHeightAfterScroll, visibleNavHeight } from './render';
+import { h, navHeightAfterScroll, visibleNavHeight } from './render';
 
 export interface RailDraft {
   anchor: TextAnchor;
@@ -27,8 +31,10 @@ export interface RailHandlers extends CardHandlers {
   onHover: (id: string | undefined) => void;
 }
 
-const GAP = 10;
 const DRAFT_ID = '__draft';
+/** Matches #aside-content .sticky_layout vertical offset below the navbar. */
+const STICKY_GAP = 20;
+const BOTTOM_GAP = 16;
 
 interface Item {
   id: string;
@@ -37,51 +43,43 @@ interface Item {
 }
 
 const lineRect = (r: Range) => r.getClientRects()[0] ?? r.getBoundingClientRect();
-/** Distance from a card's top edge to its quote's top edge. */
-const quoteInset = (card: HTMLElement) => {
-  const quote = card.querySelector<HTMLElement>('.anno-quote');
-  return quote ? quote.getBoundingClientRect().top - card.getBoundingClientRect().top : 12;
-};
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
 export function createRail(handlers: RailHandlers) {
-  const el = h('div', { class: 'anno-rail', role: 'complementary', 'aria-label': '划词批注', hidden: true });
+  const scroller = h('div', { class: 'anno-rail-sticky' });
+  const el = h('div', { class: 'anno-rail', role: 'complementary', 'aria-label': '划词批注', hidden: true }, scroller);
   document.body.append(el);
 
   let items: Item[] = [];
-  let tail: HTMLElement[] = [];
   let activeId: string | undefined;
-  /** Downward push applied to the active card when earlier cards hit the navbar ceiling. */
-  let activeShift = 0;
   let frame = 0;
 
-  const ro = new ResizeObserver(() => schedule());
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(() => ((frame = 0), layout()));
   };
   addEventListener('resize', schedule);
 
-  el.addEventListener('click', (e) => {
+  scroller.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
-    if (!card) return;
+    if (!card || card.hasAttribute('data-orphan')) return;
     const target = e.target as Element;
-    if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form')) return;
+    if (target.closest('a, button, input, textarea, form')) return;
     handlers.onSelectThread(card.dataset.threadId!);
   });
-  el.addEventListener('pointerover', (e) => {
+  scroller.addEventListener('pointerover', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     handlers.onHover(card && !card.hasAttribute('data-orphan') ? card.dataset.threadId : undefined);
   });
-  el.addEventListener('pointerleave', () => handlers.onHover(undefined));
+  scroller.addEventListener('pointerleave', () => handlers.onHover(undefined));
 
-  const hasOpenForm = () => Boolean(el.querySelector('.anno-form'));
+  const hasOpenForm = () => Boolean(scroller.querySelector('.anno-form'));
   const hasUnsavedInput = () =>
-    [...el.querySelectorAll<HTMLTextAreaElement>('.anno-form textarea')].some((t) => t.value.trim().length > 0);
+    [...scroller.querySelectorAll<HTMLTextAreaElement>('.anno-form textarea')].some((t) => t.value.trim().length > 0);
 
   function render(view: RailView) {
     activeId = view.draft ? DRAFT_ID : view.activeId;
     const related = new Set(view.relatedIds ?? []);
-    ro.disconnect();
+    const prevScroll = scroller.scrollTop;
     items = [];
     const gone: Thread[] = [];
 
@@ -97,16 +95,22 @@ export function createRail(handlers: RailHandlers) {
         items.push({ id: t.root.id, el: card, range });
       }
     }
-    tail = gone.length
+    // Keep draft & threads in document reading order inside the scrollable column
+    items.sort((a, b) => {
+      const ta = a.range ? lineRect(a.range).top : Infinity;
+      const tb = b.range ? lineRect(b.range).top : Infinity;
+      return ta - tb;
+    });
+
+    const tail = gone.length
       ? [
           h('h3', { class: 'anno-orphans-title' }, '原文已修改'),
           ...gone.map((t) => threadCard(t, { orphan: true, active: t.root.id === activeId }, handlers)),
         ]
       : [];
 
-    const parts = [...items.map((i) => i.el), ...tail];
-    el.replaceChildren(...parts);
-    for (const p of parts) ro.observe(p);
+    scroller.replaceChildren(...items.map((i) => i.el), ...tail);
+    scroller.scrollTop = prevScroll;
     layout();
   }
 
@@ -119,105 +123,109 @@ export function createRail(handlers: RailHandlers) {
     schedule();
   }
 
-  /** Toggle active/related cards in-place and re-align cards smoothly without rebuilding DOM. */
+  /** Toggle active/related cards in-place without rebuilding DOM. */
   function setActive(id: string | undefined, relatedIds?: readonly string[]) {
-    activeId = el.querySelector('.anno-draft') ? DRAFT_ID : id;
+    activeId = scroller.querySelector('.anno-draft') ? DRAFT_ID : id;
     const related = new Set(relatedIds ?? []);
-    for (const card of el.querySelectorAll<HTMLElement>('.anno-thread')) {
+    for (const card of scroller.querySelectorAll<HTMLElement>('.anno-thread')) {
       const tid = card.dataset.threadId!;
       card.toggleAttribute('data-active', tid === activeId);
       card.toggleAttribute('data-related', tid !== activeId && related.has(tid));
     }
-    layout();
   }
 
+  /** Position the sticky track flush beside `.layout` and spanning `#post`'s vertical bounds. */
   function layout() {
     if (el.hidden) return;
     const layoutBox = document.querySelector('.layout')?.getBoundingClientRect();
-    const article = document.getElementById('article-container')?.getBoundingClientRect();
-    if (!layoutBox || !article) return;
+    const post = (document.getElementById('post') ?? document.getElementById('article-container'))?.getBoundingClientRect();
+    if (!layoutBox || !post) return;
 
     // .layout already carries 15px right padding, matching the 15px gap between aside and article.
     el.style.left = `${Math.round(layoutBox.right + scrollX)}px`;
-    const min = article.top + scrollY;
-    const ceiling = fullNavHeight() + GAP;
+    el.style.top = `${Math.round(post.top + scrollY)}px`;
+    el.style.height = `${Math.max(Math.round(post.height), 200)}px`;
+  }
 
-    const placed = items
-      .map((i) => ({
-        i,
-        // the card's quote sits exactly level with the text line: the same "level" that
-        // ensureVisible() aims for, so a second click on the quote never nudges the page
-        want: i.range ? lineRect(i.range).top + scrollY - quoteInset(i.el) : min,
-        h: i.el.offsetHeight,
-      }))
-      .sort((a, b) => a.want - b.want);
-
-    const pos: number[] = [];
-    const a = placed.findIndex((p) => p.i.id === activeId);
-    activeShift = 0;
-    if (a >= 0) {
-      pos[a] = placed[a].want;
-      for (let k = a - 1; k >= 0; k--) pos[k] = Math.min(placed[k].want, pos[k + 1] - GAP - placed[k].h);
-      for (let k = a + 1; k < placed.length; k++) pos[k] = Math.max(placed[k].want, pos[k - 1] + placed[k - 1].h + GAP);
-      // Only if pushing earlier cards hits the navbar ceiling, shift minimally downward
-      if (pos[0] < ceiling) {
-        const shift = ceiling - pos[0];
-        activeShift = shift;
-        for (let k = 0; k < placed.length; k++) pos[k] += shift;
-      }
+  /**
+   * Article → Column: smoothly scroll the annotation column so `id`'s card glides
+   * horizontally level with its highlighted text, without moving the article.
+   */
+  function alignCardToText(id: string, behavior: ScrollBehavior = 'smooth') {
+    const item = items.find((i) => i.id === id);
+    if (el.hidden || !item) return;
+    const box = scroller.getBoundingClientRect();
+    const cardRect = item.el.getBoundingClientRect();
+    const quote = item.el.querySelector<HTMLElement>('.anno-quote') ?? item.el;
+    const quoteRect = quote.getBoundingClientRect();
+    const quoteInset = quoteRect.top - cardRect.top;
+    if (item.range) {
+      const textY = lineRect(item.range).top;
+      const maxCardTop = Math.max(box.top + 8, box.bottom - Math.min(cardRect.height, box.height - 16) - 8);
+      const targetQuoteY = clamp(textY, box.top + 8 + quoteInset, maxCardTop + quoteInset);
+      const delta = quoteRect.top - targetQuoteY;
+      if (Math.abs(delta) > 2) scroller.scrollBy({ top: delta, behavior });
     } else {
-      for (let k = 0; k < placed.length; k++) pos[k] = Math.max(placed[k].want, k ? pos[k - 1] + placed[k - 1].h + GAP : min);
-    }
-
-    let bottom = min;
-    placed.forEach((p, k) => {
-      p.i.el.style.top = `${Math.round(pos[k])}px`;
-      bottom = pos[k] + p.h + GAP;
-    });
-
-    const tailHeight = tail.reduce((sum, t) => sum + t.offsetHeight + GAP, 0);
-    let y = Math.max(bottom + GAP, min, article.bottom + scrollY - tailHeight);
-    for (const t of tail) {
-      t.style.top = `${Math.round(y)}px`;
-      y += t.offsetHeight + GAP;
+      item.el.scrollIntoView({ block: 'nearest', behavior });
     }
   }
 
   /**
-   * Keep the annotated text and its floating card in view:
-   * - If the text is already on screen, leave the page where it is (only nudging minimally
-   *   when the expanded card would otherwise clip past the top or bottom edge).
-   * - If the text is off-screen (e.g. behind the navbar or scrolled past), glide both text
-   *   and card smoothly into a comfortable upper reading spot.
+   * Column → Article: smoothly scroll the article so `id`'s annotated line glides
+   * horizontally level beside its card in one motion (predicting navbar hide/show).
    */
-  function ensureVisible(id: string) {
+  function bringTextToCard(id: string) {
     const item = items.find((i) => i.id === id);
-    if (el.hidden || !item) return;
-    const cardRect = item.el.getBoundingClientRect();
-    const cardH = cardRect.height;
+    if (el.hidden || !item || !item.range) return;
+    layout();
+    // Ensure a card scrolled partially out of the column is fully visible first
+    item.el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+
+    const quote = item.el.querySelector<HTMLElement>('.anno-quote') ?? item.el;
+    const scrollerBox = scroller.getBoundingClientRect();
+    const quoteOffset = quote.getBoundingClientRect().top - scrollerBox.top + scroller.scrollTop;
+    const textRect = lineRect(item.range);
+    const textDocTop = textRect.top + scrollY;
+    const railDocTop = parseFloat(el.style.top) || scrollerBox.top + scrollY;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-    const shift = id === activeId ? activeShift : 0;
+
     const computeNext = (navH: number) => {
-      const navBottom = navH + 16;
-      const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH + shift, innerHeight - navBottom - 16) - 16);
-      const top = item.range ? lineRect(item.range).top : cardRect.top;
-      const inView = top >= navBottom && top <= innerHeight - 24;
-      const target = inView ? top : navBottom + Math.max(0, innerHeight - navBottom) / 4;
-      const desired = clamp(target, navBottom, maxTop);
-      return clamp(scrollY + top - desired, 0, maxScroll);
+      const stickyTop = navH + STICKY_GAP;
+      const futureMaxH = Math.max(120, innerHeight - stickyTop - BOTTOM_GAP);
+      const futureMaxScrollTop = Math.max(0, scroller.scrollHeight - futureMaxH);
+      const nextScrollTop = Math.min(scroller.scrollTop, futureMaxScrollTop);
+      const futureQuoteY = clamp(
+        stickyTop + quoteOffset - nextScrollTop,
+        stickyTop,
+        innerHeight - Math.max(textRect.height, 40) - BOTTOM_GAP,
+      );
+      return clamp(textDocTop - futureQuoteY, 0, maxScroll);
     };
+
     const currentNav = visibleNavHeight();
     let next = computeNext(currentNav);
-    // Scrolling up reveals the navbar, scrolling down hides it (unless in read mode).
     const futureNav = navHeightAfterScroll(next);
     if (futureNav !== currentNav) next = computeNext(futureNav);
-    // sub-pixel rounding of card positions is not worth a scroll
+
+    // If the target sits above the sticky threshold (hero still in view), align inside the column too
+    const stickyThreshold = railDocTop - (futureNav + STICKY_GAP);
+    if (next < stickyThreshold) {
+      const desiredScrollTop = quoteOffset - (textDocTop - railDocTop);
+      if (desiredScrollTop >= 0) scroller.scrollTo({ top: desiredScrollTop, behavior: 'smooth' });
+    }
     if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
   }
 
-  /** Ensure the selected card and its annotated text sit level and comfortably in view. */
-  function bringTextToCard(id: string) {
-    ensureVisible(id);
+  /** Keep an active composer (draft / reply form) scrolled cleanly into view inside the column. */
+  function ensureVisible(id: string) {
+    const item = items.find((i) => i.id === id);
+    if (el.hidden || !item) return;
+    if (id === DRAFT_ID) {
+      alignCardToText(id);
+      return;
+    }
+    const form = item.el.querySelector<HTMLElement>('.anno-form');
+    (form ?? item.el).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   return {
@@ -225,6 +233,7 @@ export function createRail(handlers: RailHandlers) {
     render,
     syncRanges,
     setActive,
+    alignCardToText,
     bringTextToCard,
     ensureVisible,
     hasOpenForm,
@@ -236,12 +245,11 @@ export function createRail(handlers: RailHandlers) {
     show(on: boolean) {
       if (el.hidden === !on) return;
       el.hidden = !on;
-      if (on) schedule();
+      if (on) layout();
     },
-    draftTextarea: () => el.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
+    draftTextarea: () => scroller.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
     destroy() {
       cancelAnimationFrame(frame);
-      ro.disconnect();
       removeEventListener('resize', schedule);
       el.remove();
     },

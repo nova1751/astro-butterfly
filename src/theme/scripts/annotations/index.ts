@@ -256,8 +256,7 @@ export function initAnnotations() {
       const scope = wide.matches ? rail.el : panel.el;
       const c = scope.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
       if (c) {
-        const body = c.closest<HTMLElement>('.anno-thread-body');
-        if (body && body.scrollHeight > body.clientHeight) body.scrollTop = body.scrollHeight;
+        c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         flash(c);
       }
       toast('回复已发布');
@@ -298,7 +297,7 @@ export function initAnnotations() {
           }
           syncViews(true, ranges.get(ids[0]));
         }
-        select(ids[0], { related: ids.slice(1) });
+        select(ids[0], { related: ids.slice(1), fromText: true });
       } else {
         openFocus(ids);
       }
@@ -348,11 +347,14 @@ export function initAnnotations() {
 
   const panelCard = (id: string) => panel.el.querySelector<HTMLElement>(`.anno-thread[data-thread-id="${CSS.escape(id)}"]`);
 
-  function select(id: string, opts: { scroll?: boolean; related?: readonly string[] } = {}) {
+  function select(id: string, opts: { scroll?: boolean; related?: readonly string[]; fromText?: boolean } = {}) {
     activate(id, opts.related);
     if (wide.matches) {
       if (!rail.visible) syncViews(true);
-      if (opts.scroll !== false) rail.bringTextToCard(id);
+      if (opts.scroll !== false) {
+        if (opts.fromText) rail.alignCardToText(id);
+        else rail.bringTextToCard(id);
+      }
       return;
     }
     const card = panelCard(id);
@@ -537,7 +539,7 @@ export function initAnnotations() {
           railHidden = false;
           syncViews(true, ranges.get(nextId));
         }
-        select(nextId, { related: ids.filter((id) => id !== nextId) });
+        select(nextId, { related: ids.filter((id) => id !== nextId), fromText: true });
       } else {
         openFocus(ids);
       }
