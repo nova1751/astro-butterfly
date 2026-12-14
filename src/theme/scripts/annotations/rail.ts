@@ -2,12 +2,11 @@
  * Wide screens (>= 1360px): Feishu-style sticky scrollable annotation column beside
  * the article (hidden scrollbar, smooth bidirectional alignment).
  *
- * - Clicking a highlight in the article scrolls the column so its card glides level
- *   with that line without moving the article.
- * - Clicking a card or its quote scrolls the article so the highlighted line glides
- *   level beside that card in one smooth motion (accounting for navbar visibility).
- * - Active-state changes and background re-anchoring update attributes in-place so
- *   open reply/draft forms are never wiped.
+ * - Starts horizontally aligned with the first annotation's text line.
+ * - Scrolling prioritizes the article first; once the article reaches the bottom,
+ *   scrolling continues seamlessly into the annotation column (and unwinds back up).
+ * - Clicking a highlight scrolls the column so its card glides level with that line;
+ *   clicking a card or quote scrolls the article so the line glides level beside it.
  */
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
@@ -53,115 +52,45 @@ export function createRail(handlers: RailHandlers) {
   let items: Item[] = [];
   let activeId: string | undefined;
   let frame = 0;
-  let syncFrame = 0;
-  let lastWindowY = scrollY;
-  let hoveringRail = false;
-  /** Target scrollY of a programmatic bringTextToCard() scroll; pauses passive rail sync until settled. */
-  let programmaticTarget: number | undefined;
-  let settleTimer = 0;
 
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(() => ((frame = 0), layout()));
   };
+  const ro = new ResizeObserver(schedule);
+  const layoutEl = document.querySelector('.layout');
+  if (layoutEl) ro.observe(layoutEl);
   addEventListener('resize', schedule);
 
-  const clearProgrammatic = () => {
-    programmaticTarget = undefined;
-    clearTimeout(settleTimer);
-  };
-
   /**
-   * Passively scroll the right annotation column as the reader scrolls the article,
-   * interpolating cleanly between each annotation's document position and its card's
-   * offset in the column. Never fights manual rail scrolling or open reply/draft forms.
+   * Scroll priority:
+   * - Down: scroll the article first until it hits the bottom, then scroll the annotation column.
+   * - Up: if at the bottom with the column scrolled down, unwind the column back to top first,
+   *   then scroll the article up (overscroll chains naturally when hovering the column).
    */
-  function syncToArticle() {
-    const dy = scrollY - lastWindowY;
-    lastWindowY = scrollY;
-    if (el.hidden || !dy) return;
-    if (programmaticTarget !== undefined) {
-      clearTimeout(settleTimer);
-      if (Math.abs(scrollY - programmaticTarget) <= 3) programmaticTarget = undefined;
-      else settleTimer = window.setTimeout(clearProgrammatic, 200);
-      return;
-    }
-    if (hoveringRail || hasOpenForm()) return;
-    const maxScrollTop = scroller.scrollHeight - scroller.clientHeight;
-    if (maxScrollTop <= 1) return;
-
-    const box = scroller.getBoundingClientRect();
-    const readingOffset = Math.min(box.height * 0.25, 180);
-    const readingDocY = scrollY + box.top + readingOffset;
-    const anchors: { docY: number; st: number }[] = [];
-    for (const item of items) {
-      if (!item.range) continue;
-      const quote = item.el.querySelector<HTMLElement>('.anno-quote') ?? item.el;
-      const docY = lineRect(item.range).top + scrollY;
-      const cardOffset = quote.getBoundingClientRect().top - box.top + scroller.scrollTop;
-      anchors.push({ docY, st: clamp(cardOffset - readingOffset, 0, maxScrollTop) });
-    }
-    if (!anchors.length) return;
-    const railDocTop = parseFloat(el.style.top) || box.top + scrollY;
-    const railDocBottom = railDocTop + (parseFloat(el.style.height) || 0);
-    // Ensure scrolling all the way to the top/bottom of the article reaches 0 / maxScrollTop.
-    const pts: { docY: number; st: number }[] = [
-      { docY: railDocTop, st: 0 },
-      ...anchors,
-      { docY: Math.max(railDocBottom - box.height * 0.5, anchors[anchors.length - 1].docY + 1), st: maxScrollTop },
-    ];
-    let target = maxScrollTop;
-    if (readingDocY <= pts[0].docY) {
-      target = pts[0].st;
-    } else {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i];
-        const b = pts[i + 1];
-        if (readingDocY <= b.docY) {
-          const span = Math.max(1, b.docY - a.docY);
-          const t = clamp((readingDocY - a.docY) / span, 0, 1);
-          target = a.st + (b.st - a.st) * t;
-          break;
+  const onWheel = (e: WheelEvent) => {
+    if (el.hidden || !e.deltaY) return;
+    const target = e.target as Element | null;
+    if (target?.closest('pre, textarea, .toc-content, .anno-emoji-grid, #anno-panel')) return;
+    const maxWin = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const maxRail = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const inRail = Boolean(target && el.contains(target));
+    if (e.deltaY > 0) {
+      if (scrollY < maxWin - 1) {
+        if (inRail) {
+          e.preventDefault();
+          scrollBy({ top: e.deltaY, behavior: 'instant' });
         }
-      }
-    }
-    const cur = scroller.scrollTop;
-    const diff = target - cur;
-    if (Math.abs(diff) <= 1) return;
-    // Never scroll the column opposite to the reader's scroll direction (e.g. right after manual rail scrolling).
-    if (Math.sign(diff) !== Math.sign(dy)) return;
-    const step = Math.max(Math.abs(dy) * 1.5, 24);
-    scroller.scrollTop = Math.abs(diff) <= step ? target : cur + Math.sign(diff) * step;
-  }
-
-  const onWindowScroll = () => {
-    if (!syncFrame) {
-      syncFrame = requestAnimationFrame(() => {
-        syncFrame = 0;
-        syncToArticle();
-      });
-    }
-  };
-  addEventListener('scroll', onWindowScroll, { passive: true });
-  const onUserInput = () => {
-    if (programmaticTarget !== undefined) clearProgrammatic();
-  };
-  addEventListener('wheel', onUserInput, { passive: true });
-  addEventListener('touchstart', onUserInput, { passive: true });
-
-  scroller.addEventListener(
-    'wheel',
-    (e) => {
-      if (e.deltaY <= 0) return;
-      const stickyTop = visibleNavHeight() + STICKY_GAP;
-      const box = scroller.getBoundingClientRect();
-      // Before the sticky column has docked at the top of the viewport, scroll the outer page first.
-      if (box.top > stickyTop + 2 && scrollY < document.documentElement.scrollHeight - innerHeight - 1) {
+      } else if (maxRail > 1 && scroller.scrollTop < maxRail - 1 && !inRail) {
         e.preventDefault();
-        scrollBy({ top: e.deltaY, behavior: 'instant' });
+        scroller.scrollBy({ top: e.deltaY, behavior: 'instant' });
       }
-    },
-    { passive: false },
-  );
+    } else if (scrollY >= maxWin - 1 && scroller.scrollTop > 1 && !inRail) {
+      e.preventDefault();
+      scroller.scrollBy({ top: e.deltaY, behavior: 'instant' });
+    }
+  };
+  addEventListener('wheel', onWheel, { passive: false });
+
   scroller.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     if (!card || card.hasAttribute('data-orphan')) return;
@@ -169,17 +98,11 @@ export function createRail(handlers: RailHandlers) {
     if (target.closest('a, button, input, textarea, form')) return;
     handlers.onSelectThread(card.dataset.threadId!);
   });
-  scroller.addEventListener('pointerenter', () => {
-    hoveringRail = true;
-  });
   scroller.addEventListener('pointerover', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     handlers.onHover(card && !card.hasAttribute('data-orphan') ? card.dataset.threadId : undefined);
   });
-  scroller.addEventListener('pointerleave', () => {
-    hoveringRail = false;
-    handlers.onHover(undefined);
-  });
+  scroller.addEventListener('pointerleave', () => handlers.onHover(undefined));
 
   const hasOpenForm = () => Boolean(scroller.querySelector('.anno-form'));
   const hasUnsavedInput = () =>
@@ -243,17 +166,28 @@ export function createRail(handlers: RailHandlers) {
     }
   }
 
-  /** Position the sticky track flush beside `.layout` and spanning `#post`'s vertical bounds. */
+  /**
+   * Position the sticky track flush beside `.layout`, starting horizontally level with
+   * the first located annotation's text line and extending down to the bottom of the page.
+   */
   function layout() {
     if (el.hidden) return;
     const layoutBox = document.querySelector('.layout')?.getBoundingClientRect();
     const post = (document.getElementById('post') ?? document.getElementById('article-container'))?.getBoundingClientRect();
     if (!layoutBox || !post) return;
 
+    const first = items.find((i) => i.range);
+    const firstQuote = first?.el.querySelector<HTMLElement>('.anno-quote') ?? first?.el;
+    const firstInset =
+      first && firstQuote ? firstQuote.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop : 14;
+    const minTop = post.top + scrollY;
+    const railTop = first?.range ? Math.max(minTop, lineRect(first.range).top + scrollY - firstInset) : minTop;
+    const pageBottom = Math.max(layoutBox.bottom + scrollY, document.documentElement.scrollHeight - BOTTOM_GAP);
+
     // .layout already carries 15px right padding, matching the 15px gap between aside and article.
     el.style.left = `${Math.round(layoutBox.right + scrollX)}px`;
-    el.style.top = `${Math.round(post.top + scrollY)}px`;
-    el.style.height = `${Math.max(Math.round(post.height), 200)}px`;
+    el.style.top = `${Math.round(railTop)}px`;
+    el.style.height = `${Math.max(Math.round(pageBottom - railTop), 200)}px`;
   }
 
   /**
@@ -287,7 +221,6 @@ export function createRail(handlers: RailHandlers) {
     const item = items.find((i) => i.id === id);
     if (el.hidden || !item || !item.range) return;
     layout();
-    // Ensure a card scrolled partially out of the column is fully visible first
     item.el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 
     const quote = item.el.querySelector<HTMLElement>('.anno-quote') ?? item.el;
@@ -316,18 +249,17 @@ export function createRail(handlers: RailHandlers) {
     const futureNav = navHeightAfterScroll(next);
     if (futureNav !== currentNav) next = computeNext(futureNav);
 
-    // If the target sits above the sticky threshold (hero still in view), align inside the column too
+    // If the target sits above the sticky threshold (rail not docked yet), align inside the column too
     const stickyThreshold = railDocTop - (futureNav + STICKY_GAP);
     if (next < stickyThreshold) {
       const desiredScrollTop = quoteOffset - (textDocTop - railDocTop);
       if (desiredScrollTop >= 0) scroller.scrollTo({ top: desiredScrollTop, behavior: 'smooth' });
+      // For the first card when rail isn't sticky yet, text & card already sit level in the document
+      if (Math.abs(textDocTop - (railDocTop + quoteOffset - scroller.scrollTop)) <= 4) {
+        if (textRect.top >= currentNav + STICKY_GAP && textRect.bottom <= innerHeight - BOTTOM_GAP) return;
+      }
     }
-    if (Math.abs(next - scrollY) > 2) {
-      programmaticTarget = next;
-      clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(clearProgrammatic, 900);
-      scrollTo({ top: next, behavior: 'smooth' });
-    }
+    if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
   }
 
   /** Keep an active composer (draft / reply form) scrolled cleanly into view inside the column. */
@@ -364,12 +296,9 @@ export function createRail(handlers: RailHandlers) {
     draftTextarea: () => scroller.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
     destroy() {
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(syncFrame);
-      clearTimeout(settleTimer);
+      ro.disconnect();
       removeEventListener('resize', schedule);
-      removeEventListener('scroll', onWindowScroll);
-      removeEventListener('wheel', onUserInput);
-      removeEventListener('touchstart', onUserInput);
+      removeEventListener('wheel', onWheel);
       el.remove();
     },
   };

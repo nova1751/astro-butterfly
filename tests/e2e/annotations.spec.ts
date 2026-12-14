@@ -446,7 +446,7 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
 });
 
-test('wide: rail shows all replies expanded, scrolls with hidden scrollbar, chains overscroll, and follows article scroll', async ({ page, isMobile }) => {
+test('wide: rail aligns with the first annotation, expands all replies, scrolls article first then rail at bottom', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
@@ -459,7 +459,7 @@ test('wide: rail shows all replies expanded, scrolls with hidden scrollbar, chai
       avatar: '',
       url: `${POST}#annotations`,
       created: 100 + i,
-      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证右侧批注列默认展开、隐藏滚动条、滚到底联动全局与跟随正文滚动。</p>`,
+      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证右侧批注列默认对齐第一条、全展开、优先滚文章到底再滚批注列。</p>`,
       pid: i === 1 ? 'multi' : `mr${i - 1}`,
       rid: 'multi',
       ruser: i === 1 ? '读者' : `读者${i - 1}`,
@@ -476,24 +476,29 @@ test('wide: rail shows all replies expanded, scrolls with hidden scrollbar, chai
   await expect(card.locator('[data-comment-id="mr8"]')).toBeVisible();
   const scrollable = await sticky.evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrollable).toBe(true);
-  await expect(sticky).toHaveCSS('overscroll-behavior-y', 'auto');
-  await sticky.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
-  const sBox = (await sticky.boundingBox())!;
-  const winBefore = await page.evaluate(() => scrollY);
-  await page.mouse.move(sBox.x + sBox.width / 2, sBox.y + sBox.height / 2);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(winBefore);
 
-  await page.mouse.move(10, 200);
-  await page.evaluate(() => {
-    document.querySelector('.anno-rail-sticky')!.scrollTop = 0;
-    scrollTo({ top: 0, behavior: 'instant' });
+  const { textY, quoteY } = await page.evaluate(() => {
+    const r = ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0];
+    const q = document.querySelector('.anno-rail-sticky .anno-thread .anno-quote')!.getBoundingClientRect();
+    return { textY: r.top, quoteY: q.top };
   });
+  expect(Math.abs(textY - quoteY)).toBeLessThanOrEqual(4);
+
+  const sBox = (await sticky.boundingBox())!;
+  const win0 = await page.evaluate(() => scrollY);
+  await page.mouse.move(sBox.x + sBox.width / 2, Math.min(sBox.y + 80, page.viewportSize()!.height - 40));
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(win0);
+  expect(await sticky.evaluate((el) => el.scrollTop)).toBe(0);
+
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await page.waitForTimeout(100);
-  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight * 0.6, behavior: 'instant' }));
+  await page.mouse.move(10, 200);
+  await page.mouse.wheel(0, 300);
   await expect.poll(() => sticky.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+  await page.mouse.wheel(0, -600);
+  await expect.poll(() => sticky.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
 test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {
