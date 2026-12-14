@@ -122,48 +122,39 @@
     width: var(--anno-rail-w, 280px);
     font-size: 0.88rem;
   }
-  .anno-rail-sticky {
-    position: sticky;
-    top: calc(var(--nav-offset, 60px) + 20px);
-    max-height: calc(100vh - var(--nav-offset, 60px) - 36px);
-    padding: 4px 4px 12px;
-    margin: 0 -4px;
-    overflow-y: auto;
-    overflow-anchor: none;
-    scrollbar-width: none;
-    transition: top 0.25s var(--ease, ease-out), max-height 0.25s var(--ease, ease-out);
+  .anno-rail > * {
+    position: absolute;
+    left: 0;
+    width: var(--anno-rail-w, 280px);
+    margin: 0;
+    transition: top 0.22s var(--ease, ease);
   }
-  .anno-rail-sticky::-webkit-scrollbar {
-    display: none;
-  }
-  .anno-rail-sticky > .anno-thread,
-  .anno-rail-sticky > .anno-draft {
-    margin: 0 0 10px;
+  .anno-rail > .anno-thread,
+  .anno-rail > .anno-draft {
     padding: 9px 11px;
     background: var(--card-solid-bg);
     border-color: var(--card-border);
     box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.26);
     cursor: pointer;
   }
-  .anno-rail-sticky > :last-child {
-    margin-bottom: 0;
-  }
-  .anno-rail-sticky > .anno-thread[data-related] {
+  .anno-rail > .anno-thread[data-related] {
+    z-index: 1;
     border-color: color-mix(in srgb, var(--anno-mark-line) 75%, var(--card-border));
     box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--anno-mark);
   }
-  .anno-rail-sticky > .anno-thread[data-active],
-  .anno-rail-sticky > .anno-draft {
+  .anno-rail > .anno-thread[data-active],
+  .anno-rail > .anno-draft {
+    z-index: 2;
     border-color: var(--anno-mark-line);
     box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.34), 0 0 0 3px var(--anno-mark);
     cursor: auto;
   }
-  .anno-rail-sticky > .anno-draft {
+  .anno-rail > .anno-draft {
     border-color: var(--theme-color);
     box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.34), 0 0 0 3px var(--theme-soft);
   }
-  .anno-rail-sticky > .anno-orphans-title {
-    margin: 14px 0 8px;
+  .anno-rail > .anno-orphans-title {
+    margin: 0;
   }
 
   .anno-sheet-handle {

@@ -297,7 +297,7 @@ export function initAnnotations() {
           }
           syncViews(true, ranges.get(ids[0]));
         }
-        select(ids[0], { related: ids.slice(1), fromText: true });
+        select(ids[0], { related: ids.slice(1) });
       } else {
         openFocus(ids);
       }
@@ -347,14 +347,11 @@ export function initAnnotations() {
 
   const panelCard = (id: string) => panel.el.querySelector<HTMLElement>(`.anno-thread[data-thread-id="${CSS.escape(id)}"]`);
 
-  function select(id: string, opts: { scroll?: boolean; related?: readonly string[]; fromText?: boolean } = {}) {
+  function select(id: string, opts: { scroll?: boolean; related?: readonly string[] } = {}) {
     activate(id, opts.related);
     if (wide.matches) {
       if (!rail.visible) syncViews(true);
-      if (opts.scroll !== false) {
-        if (opts.fromText) rail.alignCardToText(id);
-        else rail.bringTextToCard(id);
-      }
+      if (opts.scroll !== false) rail.bringTextToCard(id);
       return;
     }
     const card = panelCard(id);
@@ -534,7 +531,7 @@ export function initAnnotations() {
           railHidden = false;
           syncViews(true, ranges.get(nextId));
         }
-        select(nextId, { related: ids.filter((id) => id !== nextId), fromText: true });
+        select(nextId, { related: ids.filter((id) => id !== nextId) });
       } else {
         openFocus(ids);
       }

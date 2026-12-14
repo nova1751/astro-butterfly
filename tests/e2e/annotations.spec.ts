@@ -258,7 +258,7 @@ test('wide: clicking a card quote lines its text up with the card, and a later h
   await expect(page.locator('.anno-rail [data-thread-id="early"]')).toHaveAttribute('data-active', '');
 });
 
-test('wide: clicking a card aligns text in one click across navbar flips and repeated clicks never creep', async ({ page, isMobile }) => {
+test('wide: margin cards scroll naturally with the page, stay steady when on-screen, and never creep on repeat clicks', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
@@ -289,24 +289,25 @@ test('wide: clicking a card aligns text in one click across navbar flips and rep
       return r.getClientRects()[0].top;
     }, mid);
 
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  const vh = page.viewportSize()!.height;
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 260));
+  await settled();
+  const y0 = await page.evaluate(() => scrollY);
   await quote.click();
   await expect(card).toHaveAttribute('data-active', '');
   await settled();
-  await expect.poll(async () => Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(6);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
+  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 
-  const yAfterDown = await page.evaluate(() => scrollY);
   for (let k = 0; k < 3; k++) {
     await quote.click();
     await settled();
   }
-  expect(Math.abs((await page.evaluate(() => scrollY)) - yAfterDown)).toBeLessThanOrEqual(2);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
 
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await settled();
-  await card.locator('.anno-content').first().click();
-  await settled();
-  await expect.poll(async () => Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(6);
+  expect((await card.boundingBox())!.y).toBeLessThan(0);
 });
 
 test('medium: docked right-edge drawer opens from a highlight and keeps overlapping annotations independent', async ({ page, isMobile }) => {
@@ -446,59 +447,65 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
 });
 
-test('wide: rail aligns with the first annotation, expands all replies, scrolls article first then rail at bottom', async ({ page, isMobile }) => {
+test('wide: all replies render expanded in document coordinates and cards never overlap or enter the hero', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
-  const quote = await firstPhrase(page);
-  seed(backend, 'multi', quote, '主批注：这段很有意思');
-  for (let i = 1; i <= 8; i++) {
+  const [p1, p2] = await page.evaluate(() => {
+    const found: string[] = [];
+    for (const p of document.querySelectorAll('#article-container > p'))
+      for (const n of p.childNodes)
+        if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 20) found.push(n.textContent!.trim().slice(2, 12));
+    return [found[0], found[1]];
+  });
+  seed(backend, 'multi', p1, '主批注：这段很有意思');
+  for (let i = 1; i <= 6; i++) {
     backend.comments.push({
       id: `mr${i}`,
       nick: `读者${i}`,
       avatar: '',
       url: `${POST}#annotations`,
       created: 100 + i,
-      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证右侧批注列默认对齐第一条、全展开、优先滚文章到底再滚批注列。</p>`,
+      comment: `<p>第 ${i} 条回复：验证所有回复默认展开、不折叠，且不会遮挡下一张卡片。</p>`,
       pid: i === 1 ? 'multi' : `mr${i - 1}`,
       rid: 'multi',
       ruser: i === 1 ? '读者' : `读者${i - 1}`,
     });
   }
+  seed(backend, 'next', p2, '紧随其后的第二条批注');
   await page.reload();
 
-  const sticky = page.locator('.anno-rail-sticky');
-  const card = sticky.locator('[data-thread-id="multi"]');
-  await expect(card).toBeVisible();
-  await expect(sticky).toHaveCSS('scrollbar-width', 'none');
-  await expect(card.locator('.anno-replies .anno-comment')).toHaveCount(8);
-  await expect(card.locator('[data-comment-id="mr1"]')).toBeVisible();
-  await expect(card.locator('[data-comment-id="mr8"]')).toBeVisible();
-  const scrollable = await sticky.evaluate((el) => el.scrollHeight > el.clientHeight);
-  expect(scrollable).toBe(true);
+  const c1 = page.locator('.anno-rail [data-thread-id="multi"]');
+  const c2 = page.locator('.anno-rail [data-thread-id="next"]');
+  await expect(c1).toBeVisible();
+  await expect(c2).toBeVisible();
+  await expect(c1.locator('.anno-replies .anno-comment')).toHaveCount(6);
+  await expect(c1.locator('[data-comment-id="mr1"]')).toBeVisible();
+  await expect(c1.locator('[data-comment-id="mr6"]')).toBeVisible();
 
-  const { textY, quoteY } = await page.evaluate(() => {
-    const r = ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0];
-    const q = document.querySelector('.anno-rail-sticky .anno-thread .anno-quote')!.getBoundingClientRect();
-    return { textY: r.top, quoteY: q.top };
-  });
+  const { textY, quoteY, b1, b2, postTop } = await page.evaluate((phrase) => {
+    const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
+    const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!;
+    const e2 = document.querySelector('.anno-rail [data-thread-id="next"]')!;
+    return {
+      textY: r.top,
+      quoteY: e1.querySelector('.anno-quote')!.getBoundingClientRect().top,
+      b1: e1.getBoundingClientRect(),
+      b2: e2.getBoundingClientRect(),
+      postTop: (document.getElementById('post') ?? document.getElementById('article-container'))!.getBoundingClientRect().top,
+    };
+  }, p1);
   expect(Math.abs(textY - quoteY)).toBeLessThanOrEqual(4);
+  expect(b2.top).toBeGreaterThanOrEqual(b1.bottom + 8);
+  expect(b1.top).toBeGreaterThanOrEqual(postTop - 1);
 
-  const sBox = (await sticky.boundingBox())!;
-  const win0 = await page.evaluate(() => scrollY);
-  await page.mouse.move(sBox.x + sBox.width / 2, Math.min(sBox.y + 80, page.viewportSize()!.height - 40));
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(win0);
-  expect(await sticky.evaluate((el) => el.scrollTop)).toBe(0);
-
-  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-  await page.waitForTimeout(100);
-  await page.mouse.move(10, 200);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => sticky.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-
-  await page.mouse.wheel(0, -600);
-  await expect.poll(() => sticky.evaluate((el) => el.scrollTop)).toBe(0);
+  await c2.locator('.anno-quote').click();
+  await page.waitForTimeout(300);
+  const { c1Top, curPostTop } = await page.evaluate(() => ({
+    c1Top: document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect().top,
+    curPostTop: (document.getElementById('post') ?? document.getElementById('article-container'))!.getBoundingClientRect().top,
+  }));
+  expect(c1Top).toBeGreaterThanOrEqual(curPostTop - 1);
 });
 
 test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {
