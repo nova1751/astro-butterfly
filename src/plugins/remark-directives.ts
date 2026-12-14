@@ -199,7 +199,11 @@ export default function remarkDirectives() {
                 type: 'emphasis',
                 data: {
                   hName: 'span',
-                  hProperties: { className: ['bubble-item'], role: 'tooltip', style: `background-color:${attrs.color || '#71a4e3'}` },
+                  hProperties: {
+                    className: ['bubble-item'],
+                    role: 'tooltip',
+                    ...(attrs.color ? { style: `background-color:${attrs.color}` } : {}),
+                  },
                 },
                 children: [{ type: 'text', value: attrs.tip ?? '' }],
               },

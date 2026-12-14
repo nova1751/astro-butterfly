@@ -20,7 +20,7 @@ const scale = (n: number) => (max === min ? 0.5 : (n - min) / (max - min));
         tags.map((t) => (
           <a
             href={t.url}
-            style={`font-size:${(1.2 + scale(t.posts.length) * 0.9).toFixed(2)}em;color:color-mix(in oklch, var(--theme-pink) ${Math.round(scale(t.posts.length) * 100)}%, var(--theme-color))`}
+            style={`font-size:${(1.2 + scale(t.posts.length) * 0.9).toFixed(2)}em;color:color-mix(in oklch, var(--theme-pink-text) ${Math.round(scale(t.posts.length) * 100)}%, var(--link-color))`}
             title={`${t.name}（${t.posts.length} 篇）`}
           >
             {t.name}

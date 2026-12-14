@@ -86,8 +86,8 @@ const { path } = Astro.props;
     color: var(--font-color);
   }
   #twikoo :global(:is(.tk-button--primary, .el-button--primary)) {
-    border-color: var(--theme-color);
-    background: var(--theme-color);
+    border-color: var(--btn-bg);
+    background: var(--btn-bg);
     color: #fff;
   }
   #twikoo :global(:is(.tk-button--primary, .el-button--primary):hover:not(.is-disabled)),
@@ -99,7 +99,7 @@ const { path } = Astro.props;
   #twikoo :global(.tk-button--primary.is-disabled),
   #twikoo :global(.tk-button--primary.is-disabled:hover) {
     border-color: transparent;
-    background: color-mix(in srgb, var(--theme-color) 55%, transparent);
+    background: color-mix(in srgb, var(--btn-bg) 55%, transparent);
     color: rgba(255, 255, 255, 0.72);
     opacity: 1;
   }
@@ -151,12 +151,12 @@ const { path } = Astro.props;
     color: var(--link-color);
   }
   #twikoo :global(.tk-icon.__comments.__active) {
-    background: var(--theme-color);
-    box-shadow: 0 0 0 0.2rem var(--theme-color);
+    background: var(--btn-bg);
+    box-shadow: 0 0 0 0.2rem var(--btn-bg);
     color: #fff;
   }
   #twikoo :global(.tk-pagination-pager.__current) {
-    background: var(--theme-color);
+    background: var(--btn-bg);
     border-radius: var(--radius-sm);
     color: #fff;
   }

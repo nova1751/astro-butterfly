@@ -52,7 +52,7 @@
     gap: 5px;
     padding: 5px 13px;
     border-radius: var(--radius-pill);
-    background: var(--theme-color);
+    background: var(--btn-bg);
     color: #fff;
     font-size: 0.85rem;
     font-weight: 500;
@@ -61,7 +61,7 @@
     animation: anno-pop 0.14s ease-out;
   }
   .anno-trigger:hover {
-    background: var(--theme-hover);
+    background: var(--btn-hover-color);
   }
   @keyframes anno-pop {
     from {
@@ -426,7 +426,7 @@
   .anno-master {
     padding: 0 5px;
     border-radius: var(--radius-xs);
-    background: var(--theme-color);
+    background: var(--btn-bg);
     color: #fff;
     font-size: 0.72rem;
   }
@@ -576,7 +576,7 @@
     font-size: 0.78rem;
   }
   .anno-emoji-tab[aria-selected='true'] {
-    background: var(--theme-color);
+    background: var(--btn-bg);
     color: #fff;
   }
 
@@ -633,8 +633,8 @@
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
   .anno-edit-btn:hover {
-    border-color: var(--theme-color);
-    background: var(--theme-color);
+    border-color: var(--btn-bg);
+    background: var(--btn-bg);
     color: #fff;
   }
   .anno-identity-hint {
@@ -645,7 +645,7 @@
   }
   .anno-form-error {
     margin: 0;
-    color: var(--c-red);
+    color: var(--c-red-text);
     font-size: 0.82rem;
   }
   :root[data-theme='dark'] .anno-form-error {
@@ -692,8 +692,8 @@
     font-weight: 600;
   }
   .anno-btn-primary {
-    border-color: var(--theme-color);
-    background: var(--theme-color);
+    border-color: var(--btn-bg);
+    background: var(--btn-bg);
     color: #fff;
   }
   .anno-btn-primary:hover:not(:disabled) {
@@ -703,7 +703,7 @@
   }
   .anno-btn-primary:disabled {
     border-color: transparent;
-    background: color-mix(in srgb, var(--theme-color) 55%, transparent);
+    background: color-mix(in srgb, var(--btn-bg) 55%, transparent);
     color: rgba(255, 255, 255, 0.72);
     opacity: 1;
   }

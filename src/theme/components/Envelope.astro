@@ -118,8 +118,8 @@ const [beforeImg, afterImg, coverImg, lineImg] = await Promise.all([
     overflow: hidden;
     border: 1px solid var(--light-grey);
     border-radius: var(--radius-sm);
-    background: #fff;
-    color: #555;
+    background: var(--card-solid-bg);
+    color: var(--font-color);
     text-align: center;
   }
   .letter-cover {
@@ -135,8 +135,8 @@ const [beforeImg, afterImg, coverImg, lineImg] = await Promise.all([
   .letter-message {
     margin: 15px 0;
     padding: 20px;
-    border-block: 1px solid #ddd;
-    background: #eee;
+    border-block: 1px solid var(--light-grey);
+    background: color-mix(in srgb, var(--theme-color) 6%, var(--card-solid-bg));
     line-height: 2;
   }
   .letter-message p {
@@ -149,16 +149,16 @@ const [beforeImg, afterImg, coverImg, lineImg] = await Promise.all([
   }
   .letter-bottom {
     margin: 0 0 12px;
-    color: #999;
+    color: var(--muted);
     font-size: 12px;
   }
   :global(:root[data-theme='dark']) .letter {
-    background: #323232;
-    color: rgba(255, 255, 255, 0.78);
+    background: color-mix(in srgb, var(--card-solid-bg) 86%, white);
+    color: var(--font-color);
   }
   :global(:root[data-theme='dark']) .letter-message {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: #5a5a5a;
+    border-color: var(--light-grey);
+    background: color-mix(in srgb, var(--theme-color) 10%, var(--card-solid-bg));
   }
 
   .envelope .envelope-back,

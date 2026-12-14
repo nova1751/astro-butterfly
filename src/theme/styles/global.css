@@ -33,6 +33,7 @@
     --theme-hover: #ff7242;
     --theme-soft: rgba(73, 177, 245, 0.12);
     --theme-pink: #ff7eb3;
+    --theme-pink-text: #be2c6c; /* 5.1:1 on frosted cards, pairs with --link-color in tag clouds */
 
     /* Unified semantic palette shared across callouts, toasts, badges, and alerts */
     --c-gray: #64748b;
@@ -45,6 +46,18 @@
     --c-red: #ef4444;
     --c-purple: #7c3aed;
     --c-pink: #ec4899;
+
+    /* Calibrated readable text shades for every semantic hue (≥ 4.6:1 on light cards & callouts) */
+    --c-gray-text: color-mix(in srgb, var(--c-gray) 78%, #0f172a);
+    --c-blue-text: color-mix(in srgb, var(--c-blue) 56%, #0f172a);
+    --c-cyan-text: color-mix(in srgb, var(--c-cyan) 54%, #0f172a);
+    --c-green-text: color-mix(in srgb, var(--c-green) 68%, #0f172a);
+    --c-yellow-text: color-mix(in srgb, var(--c-yellow) 52%, #0f172a);
+    --c-amber-text: color-mix(in srgb, var(--c-amber) 58%, #0f172a);
+    --c-orange-text: color-mix(in srgb, var(--c-orange) 62%, #0f172a);
+    --c-red-text: color-mix(in srgb, var(--c-red) 74%, #0f172a);
+    --c-purple-text: color-mix(in srgb, var(--c-purple) 80%, #0f172a);
+    --c-pink-text: color-mix(in srgb, var(--c-pink) 72%, #0f172a);
 
     --font-color: #4c4948;
     --text-highlight-color: #1f2d3d;
@@ -64,7 +77,7 @@
     --toast-bg: rgba(255, 255, 255, 0.88);
     --toast-border: rgba(15, 23, 42, 0.08);
     --toast-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.3);
-    --link-color: #1479bf; /* theme blue darkened to 4.6:1 on white for interactive text & links */
+    --link-color: #116eb0; /* theme blue darkened to ≥ 4.8:1 on frosted cards & callouts */
     --dropdown-bg: rgba(255, 255, 255, 0.92);
     /* Unified 4-step radius scale + pill */
     --radius-xs: 4px;
@@ -82,13 +95,14 @@
     --light-grey: rgba(0, 0, 0, 0.08);
     --dark-grey: #cacaca;
     --white: #fff;
-    --blockquote-color: #6a737d;
+    --blockquote-color: #57606a;
     --blockquote-bg: color-mix(in srgb, var(--theme-color) 10%, var(--surface-tint-base));
     --toc-link-color: #666261;
-    --btn-bg: var(--theme-color);
+    --btn-bg: #248cd6; /* vivid Butterfly blue darkened half a step so white text is crisp */
+    --btn-pink-bg: #d64180;
     --btn-color: #fff;
-    --btn-hover-color: var(--theme-hover);
-    --text-bg-hover: var(--theme-color);
+    --btn-hover-color: #ea5d2c;
+    --text-bg-hover: var(--btn-bg);
     --tab-border-color: var(--light-grey);
     --tab-button-bg: rgba(255, 255, 255, 0.42);
     --tab-button-color: var(--font-color);
@@ -135,6 +149,18 @@
     --theme-hover: #cf805d;
     --theme-soft: rgba(53, 134, 184, 0.16);
     --theme-pink: #c95d8a;
+    --theme-pink-text: #eb8cb4;
+
+    --c-gray-text: color-mix(in srgb, var(--c-gray) 74%, white);
+    --c-blue-text: color-mix(in srgb, var(--c-blue) 74%, white);
+    --c-cyan-text: color-mix(in srgb, var(--c-cyan) 74%, white);
+    --c-green-text: color-mix(in srgb, var(--c-green) 74%, white);
+    --c-yellow-text: color-mix(in srgb, var(--c-yellow) 74%, white);
+    --c-amber-text: color-mix(in srgb, var(--c-amber) 74%, white);
+    --c-orange-text: color-mix(in srgb, var(--c-orange) 74%, white);
+    --c-red-text: color-mix(in srgb, var(--c-red) 74%, white);
+    --c-purple-text: color-mix(in srgb, var(--c-purple) 60%, white);
+    --c-pink-text: color-mix(in srgb, var(--c-pink) 74%, white);
 
     --font-color: rgba(255, 255, 255, 0.7);
     --text-highlight-color: rgba(255, 255, 255, 0.9);
@@ -166,6 +192,9 @@
     --white: rgba(255, 255, 255, 0.9);
     --blockquote-color: rgba(255, 255, 255, 0.7);
     --toc-link-color: rgba(255, 255, 255, 0.6);
+    --btn-bg: var(--theme-color);
+    --btn-pink-bg: var(--theme-pink);
+    --btn-hover-color: var(--theme-hover);
     /* Buttons, progress bars and scrollbars follow the darker accent;
        text links use a lighter blue for readability on dark surfaces. */
     --tab-border-color: var(--light-grey);
@@ -320,9 +349,9 @@
 @layer utilities {
   .hl-label {
     display: inline-block; padding: 0 6px; margin: 0 2px; line-height: 1.6;
-    border-radius: var(--radius-sm); background: var(--theme-color); color: #fff;
+    border-radius: var(--radius-sm); background: var(--btn-bg); color: #fff;
   }
-  .hl-label.pink { background: var(--theme-pink); }
+  .hl-label.pink { background: var(--btn-pink-bg); }
   a.hl-label:hover { color: #fff; opacity: 0.85; }
   .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

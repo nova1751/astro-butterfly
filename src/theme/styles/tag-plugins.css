@@ -11,9 +11,10 @@
   /* ------------------------------------------------------------- note -- */
   .note {
     --note-c: var(--c-gray);
+    --note-t: var(--c-gray-text);
     --note-accent: var(--note-icon-color, var(--note-c));
     --note-fg: var(--font-color);
-    --note-text: color-mix(in srgb, var(--note-accent) 78%, #0f172a);
+    --note-text: var(--note-icon-text, var(--note-t));
     position: relative;
     margin: 0 0 20px;
     padding: 14px 16px;
@@ -87,24 +88,24 @@
   .note.icon-padding::before { content: none; }
 
   /* Semantic types — later rules win, matching Butterfly ({% note info success %} is green) */
-  .note.default { --note-glyph: var(--icon-note-default); --note-c: var(--c-gray); }
-  .note.primary { --note-glyph: var(--icon-note-primary); --note-c: var(--c-purple); }
-  .note.info { --note-glyph: var(--icon-note-info); --note-c: var(--c-blue); }
-  .note.success { --note-glyph: var(--icon-note-success); --note-c: var(--c-green); }
-  .note.warning { --note-glyph: var(--icon-note-warning); --note-c: var(--c-amber); }
-  .note.danger { --note-glyph: var(--icon-note-danger); --note-c: var(--c-red); }
+  .note.default { --note-glyph: var(--icon-note-default); --note-c: var(--c-gray); --note-t: var(--c-gray-text); }
+  .note.primary { --note-glyph: var(--icon-note-primary); --note-c: var(--c-purple); --note-t: var(--c-purple-text); }
+  .note.info { --note-glyph: var(--icon-note-info); --note-c: var(--c-blue); --note-t: var(--c-blue-text); }
+  .note.success { --note-glyph: var(--icon-note-success); --note-c: var(--c-green); --note-t: var(--c-green-text); }
+  .note.warning { --note-glyph: var(--icon-note-warning); --note-c: var(--c-amber); --note-t: var(--c-amber-text); }
+  .note.danger { --note-glyph: var(--icon-note-danger); --note-c: var(--c-red); --note-t: var(--c-red-text); }
   .note:not(.modern) :is(h2, h3, h4, h5, h6) { color: var(--note-text); }
   .article-container :is(.note, .tip) strong { color: inherit; }
   .article-container .note.modern a:not(.btn) { color: inherit; }
   .article-container .note.modern a:not(.btn):hover { opacity: 0.8; }
 
   /* Colour variants (tag-plugins-plus): unified with global semantic palette */
-  .note.blue { --note-icon-color: var(--c-blue); }
-  .note.pink { --note-icon-color: var(--c-pink); }
-  .note.red { --note-icon-color: var(--c-red); }
-  .note.purple { --note-icon-color: var(--c-purple); }
-  .note.orange { --note-icon-color: var(--c-orange); }
-  .note.green { --note-icon-color: var(--c-green); }
+  .note.blue { --note-icon-color: var(--c-blue); --note-icon-text: var(--c-blue-text); }
+  .note.pink { --note-icon-color: var(--c-pink); --note-icon-text: var(--c-pink-text); }
+  .note.red { --note-icon-color: var(--c-red); --note-icon-text: var(--c-red-text); }
+  .note.purple { --note-icon-color: var(--c-purple); --note-icon-text: var(--c-purple-text); }
+  .note.orange { --note-icon-color: var(--c-orange); --note-icon-text: var(--c-orange-text); }
+  .note.green { --note-icon-color: var(--c-green); --note-icon-text: var(--c-green-text); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) {
     border-color: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
     border-left-color: var(--note-icon-color);
@@ -113,9 +114,8 @@
     border-left-width: 1px;
   }
 
-  /* Dark mode: same translucent tint formula, lifted accent text for contrast */
+  /* Dark mode: same translucent tint formula, calibrated --c-*-text lifts accent automatically */
   :root[data-theme='dark'] .note {
-    --note-text: color-mix(in srgb, var(--note-accent) 74%, white);
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
@@ -167,7 +167,7 @@
   }
   .tip::before {
     border-radius: 50%;
-    background: var(--tip-accent);
+    background: var(--tip-badge, var(--tip-accent));
     box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--tip-accent) 60%, transparent), 0 0 0 2px rgba(255, 255, 255, 0.85);
   }
   .tip::after {
@@ -183,11 +183,11 @@
   .tip.error { --tip-accent: var(--c-red); --tip-glyph: var(--icon-xmark); }
   .tip.bolt { --tip-accent: var(--c-green); --tip-glyph: var(--icon-bolt); }
   .tip.ban { --tip-accent: var(--c-red); --tip-glyph: var(--icon-ban); }
-  .tip.home { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-home); }
-  .tip.sync { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-sync); }
+  .tip.home { --tip-accent: var(--c-cyan); --tip-badge: color-mix(in srgb, var(--c-cyan) 82%, #075985); --tip-glyph: var(--icon-home); }
+  .tip.sync { --tip-accent: var(--c-cyan); --tip-badge: color-mix(in srgb, var(--c-cyan) 82%, #075985); --tip-glyph: var(--icon-sync); }
   .tip.cogs { --tip-accent: var(--c-purple); --tip-glyph: var(--icon-cogs); }
   .tip.key { --tip-accent: var(--c-gray); --tip-glyph: var(--icon-key); }
-  .tip.bell { --tip-accent: var(--c-yellow); --tip-glyph: var(--icon-bell); }
+  .tip.bell { --tip-accent: var(--c-yellow); --tip-badge: color-mix(in srgb, var(--c-yellow) 76%, #713f12); --tip-glyph: var(--icon-bell); }
   :root[data-theme='dark'] .tip {
     border-color: color-mix(in srgb, var(--tip-accent) 30%, rgba(255, 255, 255, 0.08));
     background: linear-gradient(
@@ -407,19 +407,13 @@
   span.p.h3 { padding-top: 2em; font-size: 1.375rem; }
   span.p.h4 { padding-top: 2em; font-size: 1.125rem; }
   span.p.h5 { padding-top: 1.5em; font-size: 1rem; }
-  span.p:is(.red, .yellow, .green, .cyan, .blue, .purple, .gray) {
-    color: color-mix(in srgb, var(--p-c) 78%, #0f172a);
-  }
-  :root[data-theme='dark'] span.p:is(.red, .yellow, .green, .cyan, .blue, .purple, .gray) {
-    color: color-mix(in srgb, var(--p-c) 72%, white);
-  }
-  span.p.red { --p-c: var(--c-red); }
-  span.p.yellow { --p-c: var(--c-amber); }
-  span.p.green { --p-c: var(--c-green); }
-  span.p.cyan { --p-c: var(--c-cyan); }
-  span.p.blue { --p-c: var(--c-blue); }
-  span.p.purple { --p-c: var(--c-purple); }
-  span.p.gray { --p-c: var(--c-gray); }
+  span.p.red { color: var(--c-red-text); }
+  span.p.yellow { color: var(--c-amber-text); }
+  span.p.green { color: var(--c-green-text); }
+  span.p.cyan { color: var(--c-cyan-text); }
+  span.p.blue { color: var(--c-blue-text); }
+  span.p.purple { color: var(--c-purple-text); }
+  span.p.gray { color: var(--c-gray-text); }
 
   /* -------------------------------------------------- checkbox / radio -- */
   .checkbox {
@@ -505,16 +499,13 @@
 
   /* ----------------------------------------------------------- bubble -- */
   .bubble-content {
-    --bubble-text-color: color-mix(in srgb, var(--c-amber) 82%, #0f172a);
+    --bubble-text-color: var(--c-amber-text);
     --bubble-text-hover-color: var(--link-color);
     display: inline-block;
     border-bottom: 1.5px dashed currentColor;
     color: var(--bubble-text-color);
     font-weight: 600;
     transition: color 0.2s ease-in-out;
-  }
-  :root[data-theme='dark'] .bubble-content {
-    --bubble-text-color: color-mix(in srgb, var(--c-yellow) 76%, white);
   }
   .bubble-content:is(:hover, :focus) { color: var(--bubble-text-hover-color); }
   .bubble-notation { display: inline-block; }
@@ -527,6 +518,7 @@
     max-width: 400px;
     overflow: hidden;
     padding: 20px 10px 10px;
+    background: var(--btn-bg);
     color: #fff;
     opacity: 0;
     transform: translate(-40px, 10px) rotateX(90deg);
