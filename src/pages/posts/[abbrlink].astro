@@ -88,10 +88,11 @@ const annotations = comments.annotations && !!comments.twikoo.envId && post.data
   #post-outdate-notice::before {
     content: '';
     position: absolute;
-    top: calc(50% - 0.5em);
+    top: 50%;
     left: 0.9em;
     width: 1em;
     height: 1em;
+    transform: translateY(-50%);
     background: currentColor;
     -webkit-mask: var(--icon-warning) no-repeat center;
     -webkit-mask-size: contain;

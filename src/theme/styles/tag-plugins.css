@@ -233,8 +233,10 @@
   }
   details.folding-tag > summary {
     position: relative;
+    display: block;
+    list-style: none;
     margin: -16px;
-    padding: 12px 36px 12px 16px;
+    padding: 12px 38px 12px 34px;
     border-radius: calc(var(--radius-md) - 1px);
     background: var(--fold-tint);
     color: var(--fold-text);
@@ -244,19 +246,40 @@
     cursor: pointer;
     transition: color 0.2s ease, background-color 0.2s ease;
   }
+  details.folding-tag > summary::-webkit-details-marker { display: none; }
   details.folding-tag > summary :is(p, h1, h2, h3, h4, h5, h6) { display: inline; border-bottom: none; }
   details.folding-tag > summary:hover { color: var(--fold-text-strong); }
+  details.folding-tag > summary::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 11px;
+    height: 11px;
+    transform: translateY(-50%) rotate(-90deg);
+    background: currentColor;
+    -webkit-mask: var(--icon-chevron-down) no-repeat center;
+    -webkit-mask-size: contain;
+    mask: var(--icon-chevron-down) no-repeat center;
+    mask-size: contain;
+    opacity: 0.65;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
   details.folding-tag > summary::after {
-    content: '+';
+    content: '';
     position: absolute;
     top: 50%;
     right: 14px;
+    width: 12px;
+    height: 12px;
     transform: translateY(-50%);
-    font-size: 1rem;
-    font-weight: 500;
+    background:
+      linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 1.5px 10px no-repeat;
     opacity: 0.45;
     transition: opacity 0.2s ease;
   }
+  details.folding-tag > summary:hover::before,
   details.folding-tag > summary:hover::after { opacity: 1; }
   details.folding-tag[data-color='purple'] { --fold-accent: var(--c-purple); }
   details.folding-tag[data-color='blue'] { --fold-accent: var(--c-blue); }
@@ -273,7 +296,13 @@
     border-bottom-right-radius: 0;
     color: var(--fold-text-strong);
   }
-  details.folding-tag[open] > summary::after { content: '−'; }
+  details.folding-tag[open] > summary::before {
+    transform: translateY(-50%) rotate(0deg);
+    opacity: 0.85;
+  }
+  details.folding-tag[open] > summary::after {
+    background: linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat;
+  }
   :root[data-theme='dark'] details.folding-tag {
     --fold-tint: color-mix(in srgb, var(--fold-accent) 13%, var(--surface-tint-base));
     --fold-line: color-mix(in srgb, var(--fold-accent) 30%, rgba(255, 255, 255, 0.08));
@@ -460,7 +489,7 @@
   .checkbox.yellow { --cb-c: var(--c-yellow); }
   .checkbox.cyan { --cb-c: var(--c-cyan); }
   .checkbox.blue { --cb-c: var(--c-blue); }
-  .checkbox .checkbox-label { display: inline-block; margin-top: 2px; }
+  .checkbox .checkbox-label { display: inline-block; line-height: 1.5; }
 
   /* -------------------------------------------------------------- psw -- */
   .psw {
