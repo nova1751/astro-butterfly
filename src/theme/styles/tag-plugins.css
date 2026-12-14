@@ -14,27 +14,32 @@
     --note-t: var(--c-gray-text);
     --note-accent: var(--note-icon-color, var(--note-c));
     --note-bar: var(--note-accent);
+    --note-line: color-mix(in srgb, var(--note-accent) 24%, transparent);
     --note-fg: var(--font-color);
     --note-text: var(--note-icon-text, var(--note-t));
     position: relative;
     margin: 0 0 20px;
-    padding: 14px 16px 14px 20px;
+    padding: 15px 17px 15px 21px;
     border-radius: var(--radius-md);
   }
   .note.flat {
     --note-bg: color-mix(in srgb, var(--note-accent) 10%, var(--surface-tint-base));
-    border: 1px solid color-mix(in srgb, var(--note-accent) 24%, transparent);
-    box-shadow: inset 4px 0 0 0 var(--note-bar);
+    box-shadow:
+      inset 4px 0 0 0 var(--note-bar),
+      inset 0 0 0 1px var(--note-line);
   }
   .note.simple {
-    border: 1px solid color-mix(in srgb, var(--note-accent) 34%, transparent);
-    box-shadow: inset 4px 0 0 0 var(--note-bar);
+    --note-line: color-mix(in srgb, var(--note-accent) 34%, transparent);
+    box-shadow:
+      inset 4px 0 0 0 var(--note-bar),
+      inset 0 0 0 1px var(--note-line);
   }
   .note.modern {
     --note-bg: color-mix(in srgb, var(--note-accent) 15%, var(--surface-tint-base));
+    --note-line: color-mix(in srgb, var(--note-accent) 28%, transparent);
     --note-fg: var(--note-text);
-    padding-left: 16px;
-    border: 1px solid color-mix(in srgb, var(--note-accent) 28%, transparent);
+    padding: 14px 16px;
+    border: 1px solid var(--note-line);
   }
   .note:is(.flat, .modern) {
     background-color: var(--note-bg);
@@ -109,7 +114,7 @@
   .note.orange { --note-icon-color: var(--c-orange); --note-icon-text: var(--c-orange-text); }
   .note.green { --note-icon-color: var(--c-green); --note-icon-text: var(--c-green-text); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) {
-    border-color: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
+    --note-line: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
   }
 
   /* Dark mode: same translucent tint formula, calibrated --c-*-text lifts accent automatically */
@@ -118,12 +123,12 @@
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
+    --note-line: color-mix(in srgb, var(--note-accent) 28%, rgba(255, 255, 255, 0.08));
     background-color: color-mix(in srgb, var(--note-accent) 12%, var(--surface-tint-base));
-    border-color: color-mix(in srgb, var(--note-accent) 28%, rgba(255, 255, 255, 0.08));
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note.simple {
-    border-color: color-mix(in srgb, var(--note-accent) 38%, rgba(255, 255, 255, 0.08));
+    --note-line: color-mix(in srgb, var(--note-accent) 38%, rgba(255, 255, 255, 0.08));
   }
   html.read-mode .note > .note-icon,
   html.read-mode .note::before { background: var(--font-color); }
