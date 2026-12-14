@@ -19,26 +19,23 @@
     --note-fg: var(--font-color);
     position: relative;
     margin: 0 0 20px;
-    padding: 15px 17px 15px 21px;
+    padding: 14px 16px;
     border-radius: var(--radius-md);
   }
   .note.flat {
     --note-bg: color-mix(in srgb, var(--note-accent) 10%, var(--surface-tint-base));
-    box-shadow:
-      inset 4px 0 0 0 var(--note-bar),
-      inset 0 0 0 1px var(--note-line);
+    border: 1px solid var(--note-line);
+    border-left: 4px solid var(--note-bar);
   }
   .note.simple {
     --note-line: color-mix(in srgb, var(--note-accent) 34%, transparent);
-    box-shadow:
-      inset 4px 0 0 0 var(--note-bar),
-      inset 0 0 0 1px var(--note-line);
+    border: 1px solid var(--note-line);
+    border-left: 4px solid var(--note-bar);
   }
   .note.modern {
     --note-bg: color-mix(in srgb, var(--note-accent) 15%, var(--surface-tint-base));
     --note-line: color-mix(in srgb, var(--note-accent) 28%, transparent);
     --note-fg: var(--note-text);
-    padding: 14px 16px;
     border: 1px solid var(--note-line);
   }
   .note:is(.flat, .modern) {

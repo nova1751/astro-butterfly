@@ -77,12 +77,11 @@ const annotations = comments.annotations && !!comments.twikoo.envId && post.data
   #post-outdate-notice {
     position: relative;
     margin: 0 0 20px;
-    padding: 0.7em 1.25em 0.7em 2.65em;
+    padding: 0.65em 1.2em 0.65em 2.6em;
+    border: 1px solid color-mix(in srgb, var(--c-red) 24%, transparent);
+    border-left: 4px solid var(--c-red-text);
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--c-red) 10%, var(--surface-tint-base));
-    box-shadow:
-      inset 4px 0 0 0 var(--c-red-text),
-      inset 0 0 0 1px color-mix(in srgb, var(--c-red) 24%, transparent);
     color: var(--c-red-text);
     font-size: 0.92em;
   }
@@ -110,9 +109,8 @@ const annotations = comments.annotations && !!comments.twikoo.envId && post.data
     }
   }
   :global(:root[data-theme='dark']) #post-outdate-notice {
+    border-color: color-mix(in srgb, var(--c-red) 28%, rgba(255, 255, 255, 0.08));
+    border-left-color: var(--c-red-text);
     background: color-mix(in srgb, var(--c-red) 12%, var(--surface-tint-base));
-    box-shadow:
-      inset 4px 0 0 0 var(--c-red-text),
-      inset 0 0 0 1px color-mix(in srgb, var(--c-red) 28%, rgba(255, 255, 255, 0.08));
   }
 </style>
