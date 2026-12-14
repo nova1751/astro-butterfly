@@ -648,9 +648,6 @@
     color: var(--c-red-text);
     font-size: 0.82rem;
   }
-  :root[data-theme='dark'] .anno-form-error {
-    color: color-mix(in srgb, var(--c-red) 74%, white);
-  }
   .anno-preview {
     min-height: 44px;
     padding: 6px 12px;
