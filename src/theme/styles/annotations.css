@@ -654,7 +654,7 @@
   .anno-preview {
     min-height: 44px;
     padding: 6px 12px;
-    border: 1px dashed var(--light-grey);
+    border: 1px dashed rgba(144, 147, 153, 0.35);
     border-radius: var(--radius-sm);
     background: var(--surface-subtle);
     font-size: 0.88rem;
@@ -671,9 +671,10 @@
     justify-content: center;
     height: 32px;
     padding: 0 14px;
-    border: 1px solid var(--light-grey);
+    /* Match Twikoo's native neutral-gray secondary button (#90939910 / #9093994f) so 预览 clearly contrasts with the card and solid primary 发送 */
+    border: 1px solid #9093994f;
     border-radius: var(--radius-sm);
-    background: var(--surface-subtle);
+    background: #90939910;
     color: var(--font-color);
     font-size: 0.82rem;
     font-weight: 500;
