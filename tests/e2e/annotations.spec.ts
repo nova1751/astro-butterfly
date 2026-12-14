@@ -487,3 +487,36 @@ test('the bottom sheet stays above the on-screen keyboard @mobile', async ({ pag
   const vp = page.viewportSize()!;
   await expect.poll(async () => Math.round((await panel.boundingBox())!.y + (await panel.boundingBox())!.height)).toBeLessThanOrEqual(vp.height - 300);
 });
+
+test('toast and annotation drawer drop their top offset when the navbar hides on scroll down', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop layout');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  seed(backend, 't1', await firstPhrase(page), '测试批注');
+  await page.reload();
+
+  // At page top (navbar visible), open the drawer via the rightside button and trigger a toast
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('[data-anno-btn]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-darkmode]')!.click();
+  });
+  const panel = page.locator('#anno-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#toast')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.getElementById('anno-panel')!).top)))).toBe(60);
+  await expect.poll(() => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.getElementById('toast')!).top)))).toBe(76);
+
+  // Scroll down so the navbar hides (html.nav-fixed:not(.nav-visible))
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveClass(/nav-fixed/);
+  await expect(page.locator('html')).not.toHaveClass(/nav-visible/);
+  await expect.poll(() => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.getElementById('anno-panel')!).top)))).toBe(0);
+  await expect.poll(() => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.getElementById('toast')!).top)))).toBe(16);
+
+  // Scroll up so the navbar returns (html.nav-fixed.nav-visible)
+  await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveClass(/nav-visible/);
+  await expect.poll(() => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.getElementById('anno-panel')!).top)))).toBe(60);
+  await expect.poll(() => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.getElementById('toast')!).top)))).toBe(76);
+});

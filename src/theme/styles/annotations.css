@@ -67,7 +67,7 @@
   /* docked right-edge drawer on medium screens (769–1359px), swipeable bottom sheet on phones */
   .anno-panel {
     position: fixed;
-    top: var(--nav-height, 60px);
+    top: var(--nav-offset, 60px);
     right: 0;
     bottom: 0;
     z-index: 160;
@@ -84,7 +84,15 @@
     color: var(--font-color);
     box-shadow: -10px 0 36px -14px rgba(0, 0, 0, 0.28);
     font-size: 0.9rem;
+    transition: top 0.25s var(--ease, ease-out), border-radius 0.25s var(--ease, ease-out);
     animation: anno-slide 0.2s var(--ease, ease-out);
+  }
+  @media (min-width: 769px) {
+    html.nav-fixed:not(.nav-visible) .anno-panel,
+    html.read-mode .anno-panel {
+      border-top-width: 0;
+      border-top-left-radius: 0;
+    }
   }
   @keyframes anno-slide {
     from {

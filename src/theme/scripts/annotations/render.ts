@@ -84,3 +84,18 @@ export function commentEl(c: TkComment, body: string, onReply: () => void) {
     ),
   );
 }
+
+/** Full navbar height from CSS tokens (document-top ceiling or clearance when scrolling up reveals the bar). */
+export function fullNavHeight(): number {
+  const n = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height'));
+  return Number.isFinite(n) ? n : 60;
+}
+
+/** Navbar height currently occupying the top of the viewport (0 when slid away or in read mode). */
+export function visibleNavHeight(): number {
+  const root = document.documentElement;
+  if (root.classList.contains('read-mode')) return 0;
+  if (root.classList.contains('nav-fixed') && !root.classList.contains('nav-visible')) return 0;
+  const n = parseFloat(getComputedStyle(root).getPropertyValue('--nav-offset'));
+  return Number.isFinite(n) ? n : fullNavHeight();
+}

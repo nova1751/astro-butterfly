@@ -8,7 +8,7 @@
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
-import { h } from './render';
+import { fullNavHeight, h, visibleNavHeight } from './render';
 
 export interface RailDraft {
   anchor: TextAnchor;
@@ -37,7 +37,6 @@ interface Item {
 
 const lineRect = (r: Range) => r.getClientRects()[0] ?? r.getBoundingClientRect();
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-const navHeight = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 60;
 
 export function createRail(handlers: RailHandlers) {
   const el = h('div', { class: 'anno-rail', role: 'complementary', 'aria-label': '划词批注', hidden: true });
@@ -144,7 +143,7 @@ export function createRail(handlers: RailHandlers) {
 
     el.style.left = `${Math.round(layoutBox.right + scrollX + 12)}px`;
     const min = article.top + scrollY;
-    const ceiling = navHeight() + GAP;
+    const ceiling = fullNavHeight() + GAP;
 
     const placed = items
       .map((i) => ({
@@ -194,20 +193,20 @@ export function createRail(handlers: RailHandlers) {
     if (el.hidden || !item) return;
     const cardRect = item.el.getBoundingClientRect();
     const cardH = cardRect.height;
-    const navBottom = navHeight() + 16;
-    const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-
-    if (item.range) {
-      const textTop = lineRect(item.range).top;
-      const desired = clamp(preferredTop ?? textTop, navBottom, maxTop);
-      const next = clamp(scrollY + textTop - desired, 0, maxScroll);
-      if (Math.abs(next - scrollY) > 1) scrollTo({ top: next, behavior: 'smooth' });
-      return;
+    const computeNext = (navH: number) => {
+      const navBottom = navH + 16;
+      const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
+      const top = item.range ? lineRect(item.range).top : cardRect.top;
+      const desired = clamp((item.range ? preferredTop : undefined) ?? top, navBottom, maxTop);
+      return clamp(scrollY + top - desired, 0, maxScroll);
+    };
+    const currentNav = visibleNavHeight();
+    let next = computeNext(currentNav);
+    // Scrolling up reveals the navbar (unless in read mode), so reserve its full height.
+    if (next < scrollY - 4 && currentNav === 0 && !document.documentElement.classList.contains('read-mode')) {
+      next = computeNext(fullNavHeight());
     }
-    // Orphan card (no text range): bring the card itself into view
-    const desired = clamp(cardRect.top, navBottom, maxTop);
-    const next = clamp(scrollY + cardRect.top - desired, 0, maxScroll);
     if (Math.abs(next - scrollY) > 1) scrollTo({ top: next, behavior: 'smooth' });
   }
 

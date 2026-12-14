@@ -4,7 +4,7 @@
  * below it on touch, where the system copy/paste callout already sits above.
  */
 import { icon } from './icons';
-import { h } from './render';
+import { h, visibleNavHeight } from './render';
 
 export function createSelectionTrigger(article: Element, onPick: (range: Range) => void, signal: AbortSignal) {
   const btn = h('button', { type: 'button', class: 'anno-trigger', title: '批注选中的文字', hidden: true }, icon('annotate'), '批注');
@@ -30,7 +30,7 @@ export function createSelectionTrigger(article: Element, onPick: (range: Range) 
     btn.hidden = false;
     const w = btn.offsetWidth;
     const hgt = btn.offsetHeight;
-    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 60;
+    const navH = visibleNavHeight();
     const below = touch || first.top - hgt - 10 < navH + 6;
     const anchorRect = below ? last : first;
     const centerX = anchorRect.left + anchorRect.width / 2;

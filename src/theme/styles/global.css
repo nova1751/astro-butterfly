@@ -84,6 +84,7 @@
 
     --layout-max: 1200px;
     --nav-height: 60px;
+    --nav-offset: var(--nav-height);
     --header-height: 400px;
     --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
   }
@@ -96,6 +97,12 @@
       --code-padding-block: 10px;
       --code-padding-inline: 12px;
     }
+  }
+
+  /* When the top navbar is hidden (scrolled down or read mode), floating UI clears 0px instead of --nav-height. */
+  html.nav-fixed:not(.nav-visible),
+  html.read-mode {
+    --nav-offset: 0px;
   }
 
   /*
@@ -307,7 +314,7 @@
     --toast-icon: var(--icon-checkmark);
     position: fixed;
     left: 50%;
-    top: calc(var(--nav-height, 60px) + 16px + env(safe-area-inset-top));
+    top: calc(var(--nav-offset, 60px) + 16px + env(safe-area-inset-top));
     bottom: auto;
     z-index: 200;
     display: flex;
@@ -327,7 +334,7 @@
     pointer-events: none;
     opacity: 0;
     transform: translate(-50%, -12px) scale(0.96);
-    transition: opacity 0.25s, transform 0.3s var(--ease);
+    transition: opacity 0.25s, transform 0.3s var(--ease), top 0.25s var(--ease);
   }
   #toast.is-visible {
     opacity: 1;
@@ -359,7 +366,7 @@
   #toast[data-type='dark'] { --toast-accent: #6366f1; --toast-icon: var(--icon-moon); }
   @media (max-width: 768px) {
     #toast {
-      top: calc(var(--nav-height, 50px) + 12px + env(safe-area-inset-top));
+      top: calc(var(--nav-offset, 50px) + 12px + env(safe-area-inset-top));
       bottom: auto;
     }
   }

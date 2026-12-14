@@ -25,6 +25,7 @@ import { clearAll, paint, rangeHit } from './highlight';
 import { createMarkers } from './markers';
 import { createPanel, flash } from './panel';
 import { createRail, type RailDraft } from './rail';
+import { fullNavHeight, visibleNavHeight } from './render';
 import { createSelectionTrigger } from './selection';
 import { buildIndex, offsetOf, spanToRange, type TextIndex } from './text-index';
 
@@ -70,21 +71,31 @@ function keepReadingPosition(article: HTMLElement, change: () => void) {
  */
 function alignRangeToCard(range: Range, card: HTMLElement | null, isPhone: boolean, sheetBottom: number, behavior: ScrollBehavior = 'smooth') {
   const r = range.getClientRects()[0] ?? range.getBoundingClientRect();
-  const navBottom = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 60) + 12;
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-  let targetY: number;
-  if (isPhone) {
-    const room = Math.max(80, sheetBottom - navBottom);
-    if (r.top >= navBottom + 8 && r.bottom <= sheetBottom - 8 && behavior !== 'instant') return;
-    targetY = navBottom + Math.max(8, (room - r.height) / 2);
-  } else if (card) {
-    const anchor = card.querySelector<HTMLElement>('.anno-quote') ?? card;
-    const cardY = anchor.getBoundingClientRect().top;
-    targetY = Math.min(Math.max(cardY, navBottom), innerHeight - Math.max(r.height, 40) - 16);
-  } else {
-    targetY = navBottom + Math.max(8, (innerHeight - navBottom - r.height) / 2);
+  const computeDesired = (navH: number) => {
+    const navBottom = navH + 12;
+    let targetY: number;
+    if (isPhone) {
+      const room = Math.max(80, sheetBottom - navBottom);
+      if (r.top >= navBottom + 8 && r.bottom <= sheetBottom - 8 && behavior !== 'instant') return null;
+      targetY = navBottom + Math.max(8, (room - r.height) / 2);
+    } else if (card) {
+      const anchor = card.querySelector<HTMLElement>('.anno-quote') ?? card;
+      const cardY = anchor.getBoundingClientRect().top;
+      targetY = Math.min(Math.max(cardY, navBottom), innerHeight - Math.max(r.height, 40) - 16);
+    } else {
+      targetY = navBottom + Math.max(8, (innerHeight - navBottom - r.height) / 2);
+    }
+    return Math.min(Math.max(scrollY + r.top - targetY, 0), maxScroll);
+  };
+  const currentNav = visibleNavHeight();
+  let desired = computeDesired(currentNav);
+  if (desired === null) return;
+  // Scrolling up reveals the navbar (unless in read mode), so reserve its full height.
+  if (desired < scrollY - 4 && currentNav === 0 && !document.documentElement.classList.contains('read-mode')) {
+    desired = computeDesired(fullNavHeight());
+    if (desired === null) return;
   }
-  const desired = Math.min(Math.max(scrollY + r.top - targetY, 0), maxScroll);
   if (Math.abs(desired - scrollY) > 1) scrollTo({ top: desired, behavior });
 }
 
