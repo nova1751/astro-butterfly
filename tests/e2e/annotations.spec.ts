@@ -467,6 +467,64 @@ test('annotating works as a bottom sheet on phones @mobile', async ({ page, isMo
   expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(40);
 });
 
+test('with a mouse the button waits for the release and sits next to where the drag ended', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse only');
+  await fakeTwikoo(page);
+  await page.goto(POST);
+  // two points of one long text node, a few lines apart
+  const pts = await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.querySelector('#article-container')!, NodeFilter.SHOW_TEXT);
+    let t: Text | undefined;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.parentElement!.closest('pre, code, h1, h2, h3, h4, a')) continue;
+      if (!t || (n as Text).data.length > t.data.length) t = n as Text;
+    }
+    t!.parentElement!.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const at = (i: number) => {
+      const r = document.createRange();
+      r.setStart(t!, i);
+      r.setEnd(t!, i + 1);
+      const b = r.getBoundingClientRect();
+      return { x: b.left + 2, y: b.top + b.height / 2 };
+    };
+    return { start: at(3), end: at(Math.min(110, t!.data.length - 3)) };
+  });
+  expect(pts.end.y).toBeGreaterThan(pts.start.y);
+  const trigger = page.locator('.anno-trigger');
+  // button and selection measured in the same frame
+  const measure = () =>
+    page.evaluate(() => {
+      const rects = getSelection()!.getRangeAt(0).getClientRects();
+      const b = document.querySelector('.anno-trigger')!.getBoundingClientRect();
+      return { btn: { x: b.x, y: b.y, width: b.width, height: b.height }, sel: { top: rects[0].top, bottom: rects[rects.length - 1].bottom } };
+    });
+  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 });
+    await page.waitForTimeout(400);
+    // nothing chases the pointer mid-drag
+    await expect(trigger).toBeHidden();
+    await page.mouse.up();
+    await expect(trigger).toBeVisible();
+    await trigger.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    return measure();
+  };
+
+  // forward: below the last line, centred on the release point
+  const fwd = await test.step('forward drag', () => drag(pts.start, pts.end));
+  expect(fwd.btn.y).toBeGreaterThanOrEqual(fwd.sel.bottom);
+  expect(Math.abs(fwd.btn.x + fwd.btn.width / 2 - pts.end.x)).toBeLessThan(12);
+
+  await page.mouse.click(5, 300);
+  await expect(trigger).toBeHidden();
+
+  // backward: above the first line, centred on the release point
+  const back = await test.step('backward drag', () => drag(pts.end, pts.start));
+  expect(back.btn.y + back.btn.height).toBeLessThanOrEqual(back.sel.top);
+  expect(Math.abs(back.btn.x + back.btn.width / 2 - pts.start.x)).toBeLessThan(12);
+});
+
 test('on touch the button sits below the selection, clear of the system menu @mobile', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'mobile only');
   await fakeTwikoo(page);
