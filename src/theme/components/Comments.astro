@@ -64,18 +64,130 @@ const { path } = Astro.props;
       display: none;
     }
   }
-  #twikoo :global(.el-button--primary) {
-    border-color: var(--theme-color);
+  /* Theme Twikoo 2.x controls onto the site's global tokens (colours, radii, surfaces) */
+  #twikoo :global(:is(.tk-button, .tk-button--small, .tk-button--mini)) {
     border-radius: var(--radius-sm);
-    background-color: var(--theme-color);
-    transition: background-color 0.2s, border-color 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
-  #twikoo :global(.el-button--primary:hover:not(.is-disabled)) {
+  #twikoo :global(:is(.tk-button--primary, .el-button--primary)) {
+    border-color: var(--theme-color);
+    background: var(--theme-color);
+    color: #fff;
+  }
+  #twikoo :global(:is(.tk-button--primary, .el-button--primary):hover:not(.is-disabled)),
+  #twikoo :global(:is(.tk-button--primary, .el-button--primary):focus-visible:not(.is-disabled)) {
     border-color: var(--btn-hover-color);
-    background-color: var(--btn-hover-color);
+    background: var(--btn-hover-color);
+    color: #fff;
+  }
+  #twikoo :global(.tk-button--primary.is-disabled),
+  #twikoo :global(.tk-button--primary.is-disabled:hover) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--theme-color) 55%, transparent);
+    color: rgba(255, 255, 255, 0.72);
+  }
+  #twikoo :global(.tk-button:not(.tk-button--primary):not(.tk-button--text):not(.is-disabled):is(:hover, :focus, :active)) {
+    border-color: color-mix(in srgb, var(--link-color) 55%, transparent);
+    background-color: var(--theme-soft);
+    color: var(--link-color);
+  }
+  #twikoo :global(.tk-input__inner) {
+    border-color: var(--light-grey);
+    border-radius: var(--radius-sm);
+  }
+  #twikoo :global(.tk-input--group .tk-input-group__prepend) {
+    border-color: var(--light-grey);
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  }
+  #twikoo :global(.tk-input--group .tk-input__inner) {
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  #twikoo :global(.tk-input--group:has(.tk-input-group__append) .tk-input__inner) {
+    border-radius: 0;
+  }
+  #twikoo :global(.tk-input--group .tk-input-group__append) {
+    border-color: var(--light-grey);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  #twikoo :global(.tk-input__inner:focus),
+  #twikoo :global(.tk-admin-comment-filter-type:focus) {
+    border-color: var(--theme-color);
+  }
+  #twikoo :global(.tk-input input:invalid) {
+    border-color: var(--c-red);
+  }
+  #twikoo :global(.tk-avatar) {
+    border-radius: var(--radius-sm);
   }
   #twikoo :global(.tk-comments-title) {
     color: var(--font-color);
+  }
+  #twikoo :global(:is(.tk-action-link, .tk-action-icon, .tk-button--text, .tk-actions button, .tk-icon.__comments, .tk-sort-item.__active, .tk-sort-item:focus)) {
+    color: var(--link-color);
+  }
+  #twikoo :global(.tk-sort-item) {
+    color: color-mix(in srgb, var(--link-color) 62%, transparent);
+  }
+  #twikoo :global(.tk-sort-item:hover),
+  #twikoo :global(.tk-nick-link:hover),
+  #twikoo :global(.tk-button--text:not(.is-disabled):hover) {
+    color: var(--link-color);
+  }
+  #twikoo :global(.tk-icon.__comments.__active) {
+    background: var(--theme-color);
+    box-shadow: 0 0 0 0.2rem var(--theme-color);
+    color: #fff;
+  }
+  #twikoo :global(.tk-pagination-pager.__current) {
+    background: var(--theme-color);
+    border-radius: var(--radius-sm);
+    color: #fff;
+  }
+  #twikoo :global(.tk-loading-spinner .path) {
+    stroke: var(--theme-color);
+  }
+  #twikoo :global(.tk-tag) {
+    border-radius: var(--radius-xs);
+  }
+  #twikoo :global(.tk-tag-green) {
+    color: var(--c-green);
+    background-color: color-mix(in srgb, var(--c-green) 14%, transparent);
+    border-color: color-mix(in srgb, var(--c-green) 45%, transparent);
+  }
+  #twikoo :global(.tk-tag-yellow) {
+    color: var(--c-amber);
+    background-color: color-mix(in srgb, var(--c-amber) 14%, transparent);
+    border-color: color-mix(in srgb, var(--c-amber) 45%, transparent);
+  }
+  #twikoo :global(.tk-tag-blue) {
+    color: var(--link-color);
+    background-color: var(--theme-soft);
+    border-color: color-mix(in srgb, var(--link-color) 45%, transparent);
+  }
+  #twikoo :global(.tk-tag-red) {
+    color: var(--c-red);
+    background-color: color-mix(in srgb, var(--c-red) 14%, transparent);
+    border-color: color-mix(in srgb, var(--c-red) 45%, transparent);
+  }
+  #twikoo :global(.tk-error) {
+    border-color: color-mix(in srgb, var(--c-red) 40%, transparent);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--c-red) 12%, var(--surface-tint-base));
+    color: var(--c-red);
+  }
+  #twikoo :global(.OwO .OwO-body) {
+    border-color: var(--light-grey);
+    border-radius: var(--radius-md);
+    background-color: var(--card-solid-bg);
+    color: var(--font-color);
+    box-shadow: var(--toast-shadow);
+  }
+  #twikoo :global(.OwO .OwO-body .OwO-items .OwO-item) {
+    border-radius: var(--radius-sm);
+  }
+  #twikoo :global(.OwO .OwO-body .OwO-bar) {
+    border-top-color: var(--light-grey);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
   /* 预览 works like the annotation composer's: a dashed box right under the
      textarea and lined up with it (Twikoo puts it below the buttons, off by

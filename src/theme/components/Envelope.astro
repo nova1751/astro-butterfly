@@ -117,7 +117,7 @@ const [beforeImg, afterImg, coverImg, lineImg] = await Promise.all([
   .letter {
     overflow: hidden;
     border: 1px solid var(--light-grey);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: #fff;
     color: #555;
     text-align: center;
@@ -128,7 +128,7 @@ const [beforeImg, afterImg, coverImg, lineImg] = await Promise.all([
   }
   .letter-title {
     margin: 14px 0 0;
-    color: var(--theme-color);
+    color: var(--link-color);
     font-size: 1.15em;
     font-weight: 700;
   }

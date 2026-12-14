@@ -171,7 +171,7 @@ const [posts, tags, cats, top, logo, avatar] = await Promise.all([
     box-shadow: var(--nav-shadow);
   }
   /* Text fades along with the bar's background when it settles at the top. */
-  #nav :is(#blog-info, .menu-link, .menu-item) {
+  #nav :is(#blog-info, .menu-item) {
     transition: color 0.3s, text-shadow 0.3s;
   }
   :global(html:not(.nav-fixed)) .has-top-img #nav :is(#blog-info, .menu-link, .menu-item) {
@@ -285,6 +285,7 @@ const [posts, tags, cats, top, logo, avatar] = await Promise.all([
     margin: 0;
     padding: 6px 0;
     list-style: none;
+    border: 1px solid var(--toast-border);
     border-radius: var(--radius-sm);
     background: var(--dropdown-bg);
     box-shadow: 0 5px 20px -4px rgba(0, 0, 0, 0.5);

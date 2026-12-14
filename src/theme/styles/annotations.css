@@ -5,7 +5,7 @@
     --anno-mark: rgba(255, 212, 59, 0.22);
     --anno-mark-line: rgba(245, 184, 46, 0.72);
     --anno-mark-active: rgba(255, 204, 38, 0.36);
-    --anno-mark-active-line: #eab308;
+    --anno-mark-active-line: var(--c-yellow);
     --anno-marker-fg: #9a6700;
     --anno-marker-hover-bg: #f5c23b;
     --anno-marker-hover-fg: #2b2100;
