@@ -126,6 +126,7 @@
     overflow-y: auto;
     overflow-anchor: none;
     overscroll-behavior: auto;
+    contain: layout style;
     scrollbar-width: none;
     font-size: 0.88rem;
   }

@@ -391,10 +391,15 @@ test('medium: opening the drawer from a marker aligns text beside the card in on
     const m = document.querySelector('.anno-marker')!;
     scrollBy({ top: m.getBoundingClientRect().top - 360, behavior: 'instant' });
   });
+  const yBeforeOpen = await page.evaluate(() => scrollY);
   await marker.click();
   const panel = page.locator('#anno-panel');
   await expect(panel).toBeVisible();
   const quote = panel.locator('[data-thread-id="mid"] .anno-quote');
+  await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - yBeforeOpen)).toBeLessThanOrEqual(2);
+
+  await quote.click();
   await settled();
   await expect.poll(async () => Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 
@@ -416,7 +421,7 @@ test('medium: opening the drawer from a marker aligns text beside the card in on
   expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 });
 
-test('wide: clicking a collapsed right-edge marker keeps its annotated line steady on screen', async ({ page, isMobile }) => {
+test('wide: clicking a collapsed right-edge marker keeps its annotated line steady on screen even for a tall card', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   await page.setViewportSize({ width: 1440, height: 900 });
   const backend = await fakeTwikoo(page);
@@ -429,14 +434,27 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
         if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 20) found.push(n.textContent!.trim().slice(2, 12));
     return found[Math.floor(found.length / 2)];
   });
-  seed(backend, 'mid', mid, '短批注');
+  seed(backend, 'mid', mid, '主批注：长卡片测试');
+  for (let i = 1; i <= 5; i++) {
+    backend.comments.push({
+      id: `mr${i}`,
+      nick: `读者${i}`,
+      avatar: '',
+      url: `${POST}#annotations`,
+      created: 100 + i,
+      comment: `<p>第 ${i} 条回复：把卡片撑高，验证点收起的右侧标签绝不会拽动页面。</p>`,
+      pid: i === 1 ? 'mid' : `mr${i - 1}`,
+      rid: 'mid',
+      ruser: i === 1 ? '读者' : `读者${i - 1}`,
+    });
+  }
   await page.reload();
 
   const marker = page.locator('.anno-marker');
   await expect(marker).toHaveCount(1);
   await page.evaluate(() => {
     const m = document.querySelector('.anno-marker')!;
-    scrollBy({ top: m.getBoundingClientRect().top - 140, behavior: 'instant' });
+    scrollBy({ top: m.getBoundingClientRect().top - 520, behavior: 'instant' });
   });
   const textTop = () =>
     page.evaluate(() => ([...(CSS.highlights.get('anno') as Highlight)][0] as Range).getClientRects()[0].top);
@@ -445,6 +463,10 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   await expect(page.locator('.anno-rail')).toHaveJSProperty('hidden', false);
   await page.waitForTimeout(350);
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
+  const yAfterOpen = await page.evaluate(() => scrollY);
+  await page.locator('.anno-rail [data-thread-id="mid"] .anno-content').first().click();
+  await page.waitForTimeout(250);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - yAfterOpen)).toBeLessThanOrEqual(2);
 });
 
 test('wide: clicking a later card natively scrolls the rail to align without changing card gaps, and scrolling over the rail chains inner then outer', async ({ page, isMobile }) => {

@@ -4,9 +4,11 @@
  * - Cards are placed once in reading/creation order from top to bottom: each aligns
  *   with its annotated line when room permits; overlapping/same-line threads align only
  *   the first card and stack the rest below it with fixed spacing.
- * - Clicking a later card never rearranges cards or alters vertical gaps — `.anno-rail`
- *   simply scrolls natively to align that card with its text (cleanly clipping earlier
- *   cards above `#post`).
+ * - Clicking a highlight, collapsed marker, or card body never rearranges cards or
+ *   scrolls the outer page — `.anno-rail` simply scrolls natively to align that card
+ *   with its text (cleanly clipping earlier cards above `#post`).
+ * - Clicking a card's quote ("定位到原文") aligns the inner rail and only scrolls the
+ *   outer page when the annotated text is currently outside the viewport.
  * - Scrolling uses 100% browser-native `overflow-y: auto` + `overscroll-behavior: auto`
  *   (no `wheel` listener): pointer over the rail scrolls inner first and chains to the
  *   outer page at the boundary; pointer over the article scrolls the page directly.
@@ -30,6 +32,8 @@ export interface RailView {
 }
 
 export interface RailHandlers extends CardHandlers {
+  /** Card body clicked: activate & align inside the rail without scrolling the outer page. */
+  onFocusThread: (id: string) => void;
   onHover: (id: string | undefined) => void;
 }
 
@@ -50,6 +54,10 @@ const quoteInset = (card: HTMLElement) => {
   return quote ? quote.getBoundingClientRect().top - card.getBoundingClientRect().top : 10;
 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+const setPx = (node: HTMLElement, prop: 'left' | 'top' | 'height', value: number) => {
+  const next = `${value}px`;
+  if (node.style[prop] !== next) node.style[prop] = next;
+};
 
 export function createRail(handlers: RailHandlers) {
   const track = h('div', { class: 'anno-rail-track' });
@@ -80,7 +88,7 @@ export function createRail(handlers: RailHandlers) {
   const syncTrackHeight = () => {
     const target = activeId ? (alignScroll.get(activeId) ?? 0) : 0;
     const needed = Math.max(target, Math.ceil(el.scrollTop));
-    track.style.height = `${Math.max(naturalBottom, railHeight + needed)}px`;
+    setPx(track, 'height', Math.max(naturalBottom, railHeight + needed));
   };
 
   const scrollToActive = (behavior: ScrollBehavior) => {
@@ -104,10 +112,10 @@ export function createRail(handlers: RailHandlers) {
 
   track.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
-    if (!card || card.hasAttribute('data-orphan')) return;
+    if (!card || card.hasAttribute('data-orphan') || !getSelection()?.isCollapsed) return;
     const target = e.target as Element;
-    if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form')) return;
-    handlers.onSelectThread(card.dataset.threadId!);
+    if (target.closest('a, button, input, textarea, form')) return;
+    handlers.onFocusThread(card.dataset.threadId!);
   });
   track.addEventListener('pointerover', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
@@ -176,20 +184,17 @@ export function createRail(handlers: RailHandlers) {
 
   function layout() {
     if (el.hidden) return;
+    // Read phase: batch every DOM measurement before mutating any style to avoid forced reflows.
     const layoutBox = document.querySelector('.layout')?.getBoundingClientRect();
     const article = document.getElementById('article-container')?.getBoundingClientRect();
     const post = (document.getElementById('post') ?? document.getElementById('article-container'))?.getBoundingClientRect();
     if (!layoutBox || !article || !post) return;
 
-    // .layout already carries 15px right padding, matching the 15px gap between aside and article.
+    const railLeft = Math.round(layoutBox.right + scrollX);
     const railTop = Math.round(post.top + scrollY);
-    railHeight = Math.max(Math.round(post.height), 200);
-    el.style.left = `${Math.round(layoutBox.right + scrollX)}px`;
-    el.style.top = `${railTop}px`;
-    el.style.height = `${railHeight}px`;
+    const nextRailHeight = Math.max(Math.round(post.height), 200);
+    const articleBottom = article.bottom + scrollY - railTop;
 
-    // Pure top-to-bottom layout in local `.anno-rail` coordinates (y = 0 is `post.top`).
-    // Card positions stay rigid across focus changes so vertical gaps never shift.
     const placed = items
       .map((i) => ({
         i,
@@ -197,46 +202,53 @@ export function createRail(handlers: RailHandlers) {
         h: i.el.offsetHeight,
       }))
       .sort((a, b) => a.want - b.want || a.i.order - b.i.order);
+    const tailHeights = tail.map((t) => t.offsetHeight);
 
+    // Pure top-to-bottom coordinates in local `.anno-rail` space (y = 0 is `post.top`).
+    // Card positions stay rigid across focus changes so vertical gaps never shift.
     alignScroll.clear();
-    const pos: number[] = [];
+    const itemTops: number[] = [];
     let bottom = 0;
     for (let k = 0; k < placed.length; k++) {
-      pos[k] = Math.max(placed[k].want, k ? pos[k - 1] + placed[k - 1].h + GAP : 0);
-      placed[k].i.el.style.top = `${Math.round(pos[k])}px`;
-      alignScroll.set(placed[k].i.id, Math.max(0, Math.round(pos[k] - Math.max(placed[k].want, 0))));
-      bottom = Math.max(bottom, pos[k] + placed[k].h + GAP);
+      const top = Math.max(placed[k].want, k ? itemTops[k - 1] + placed[k - 1].h + GAP : 0);
+      itemTops.push(top);
+      alignScroll.set(placed[k].i.id, Math.max(0, Math.round(top - Math.max(placed[k].want, 0))));
+      bottom = Math.max(bottom, top + placed[k].h + GAP);
     }
 
-    const tailHeight = tail.reduce((sum, t) => sum + t.offsetHeight + GAP, 0);
-    let y = Math.max(bottom + GAP, 0, article.bottom + scrollY - railTop - tailHeight);
-    for (const t of tail) {
-      t.style.top = `${Math.round(y)}px`;
-      y += t.offsetHeight + GAP;
+    const tailTotal = tailHeights.reduce((sum, h) => sum + h + GAP, 0);
+    let y = Math.max(bottom + GAP, 0, articleBottom - tailTotal);
+    const tailTops: number[] = [];
+    for (const h of tailHeights) {
+      tailTops.push(y);
+      y += h + GAP;
     }
+
+    // Write phase: apply computed geometry in one pass.
+    railHeight = nextRailHeight;
     naturalBottom = Math.max(bottom, y, 200) + 40;
+    setPx(el, 'left', railLeft);
+    setPx(el, 'top', railTop);
+    setPx(el, 'height', railHeight);
+    for (let k = 0; k < placed.length; k++) setPx(placed[k].i.el, 'top', Math.round(itemTops[k]));
+    for (let k = 0; k < tail.length; k++) setPx(tail[k], 'top', Math.round(tailTops[k]));
     syncTrackHeight();
   }
 
   /**
-   * Keep the annotated text and its margin card in view:
-   * - If the text is already on screen, leave the page steady (nudging minimally only if
-   *   the card would clip off the top or bottom of the viewport).
-   * - If the text is off-screen, glide both text and card smoothly into a comfortable upper spot.
+   * Quote clicked ("定位到原文"): only scroll the outer page when the annotated text is
+   * outside the viewport; when it is already on screen, leave the page completely steady.
    */
-  function ensureVisible(id: string) {
+  function bringTextToCard(id: string) {
     const item = items.find((i) => i.id === id);
-    if (el.hidden || !item) return;
-    const cardH = item.el.offsetHeight;
+    if (el.hidden || !item || !item.range) return;
+    const rect = lineRect(item.range);
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const computeNext = (navH: number) => {
       const navBottom = navH + 16;
-      const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
-      const top = item.range ? lineRect(item.range).top : item.el.getBoundingClientRect().top;
-      const inView = top >= navBottom && top <= innerHeight - 24;
-      const target = inView ? top : navBottom + Math.max(0, innerHeight - navBottom) / 4;
-      const desired = clamp(target, navBottom, maxTop);
-      return clamp(scrollY + top - desired, 0, maxScroll);
+      if (rect.top >= navBottom && rect.bottom <= innerHeight - 24) return scrollY;
+      const desired = navBottom + Math.max(0, innerHeight - navBottom) / 4;
+      return clamp(scrollY + rect.top - desired, 0, maxScroll);
     };
     const currentNav = visibleNavHeight();
     let next = computeNext(currentNav);
@@ -245,8 +257,11 @@ export function createRail(handlers: RailHandlers) {
     if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
   }
 
-  function bringTextToCard(id: string) {
-    ensureVisible(id);
+  /** Keep a newly opened draft card in view without jumping if it already fits on screen. */
+  function ensureVisible(id: string) {
+    const item = items.find((i) => i.id === id);
+    if (el.hidden || !item) return;
+    item.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   return {

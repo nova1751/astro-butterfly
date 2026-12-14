@@ -275,13 +275,13 @@ export function initAnnotations() {
     onOpenReply: (id) => {
       if (!wide.matches || !rail.visible) return false;
       activate(id);
-      requestAnimationFrame(() => rail.ensureVisible(id));
-      return true;
+      return false;
     },
   };
 
   const rail = createRail({
     ...cardHandlers,
+    onFocusThread: (id) => select(id, { scroll: false }),
     onHover: (id) => paintActive(id ? [id] : undefined),
   });
 
@@ -297,7 +297,7 @@ export function initAnnotations() {
           }
           syncViews(true, ranges.get(ids[0]));
         }
-        select(ids[0], { related: ids.slice(1) });
+        select(ids[0], { scroll: false, related: ids.slice(1) });
       } else {
         openFocus(ids);
       }
@@ -377,10 +377,10 @@ export function initAnnotations() {
     panel.open();
     const card = panelCard(ids[0]);
     card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // Keep the article steady when opening the drawer from a marker or highlight;
+    // on phones, still lift the text if the bottom sheet would cover it.
     const r = ranges.get(ids[0]);
-    // Docked drawer sits at the top of the panel: smoothly align the article beside it
-    // (on phones, alignRangeToCard only scrolls if the bottom sheet covers the text).
-    if (r) requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
+    if (r && phone.matches) requestAnimationFrame(() => alignRangeToCard(r, card, true, sheetTop()));
   }
 
   function relocate(forceRebuild = false) {
@@ -531,7 +531,7 @@ export function initAnnotations() {
           railHidden = false;
           syncViews(true, ranges.get(nextId));
         }
-        select(nextId, { related: ids.filter((id) => id !== nextId) });
+        select(nextId, { scroll: false, related: ids.filter((id) => id !== nextId) });
       } else {
         openFocus(ids);
       }
