@@ -5,6 +5,7 @@
  */
 import { icon } from './icons';
 import { h } from './render';
+import { visibleRect } from './text-index';
 
 export interface MarkerThread {
   id: string;
@@ -47,7 +48,7 @@ export function createMarkers(handlers: MarkerHandlers) {
     }
     const lines: { top: number; height: number; ids: string[]; count: number }[] = [];
     const sorted = threads
-      .map((t) => ({ t, r: t.range.getClientRects()[0] ?? t.range.getBoundingClientRect() }))
+      .map((t) => ({ t, r: visibleRect(t.range) }))
       .filter(({ r }) => r.width > 0 || r.height > 0)
       .sort((a, b) => a.r.top - b.r.top);
     for (const { t, r } of sorted) {

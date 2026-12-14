@@ -5,8 +5,8 @@
  */
 import type { TextSpan } from './anchor';
 
-/** Not part of the prose: line numbers, MathML twins of KaTeX, buttons, code titles. */
-const SKIP = 'script, style, template, noscript, button, .gutter, .katex-mathml, .expressive-code figcaption, .headerlink';
+/** Not part of the prose: line numbers, MathML twins of KaTeX, buttons, code titles, hover tooltips. */
+const SKIP = 'script, style, template, noscript, button, .gutter, .katex-mathml, .expressive-code figcaption, .headerlink, .bubble-item';
 
 export interface TextIndex {
   text: string;
@@ -70,4 +70,95 @@ export function spanToRange(index: TextIndex, span: TextSpan): Range | null {
   range.setStart(index.nodes[a], span.start - index.starts[a]);
   range.setEnd(index.nodes[b], span.end - index.starts[b]);
   return range;
+}
+
+const startElement = (range: Range): Element | null =>
+  range.startContainer.nodeType === Node.ELEMENT_NODE
+    ? (range.startContainer as Element)
+    : range.startContainer.parentElement;
+
+/**
+ * First visible line rect of `range`. When `range` sits inside a collapsed
+ * `<details>`, inactive `.tab-panel`, or folded `.expressive-code`, falls back
+ * to the outermost hidden container's visible header so cards and markers stay
+ * anchored beside it instead of jumping to y = 0. For height-limited code blocks
+ * (`.is-limited`), clamps below-the-fold lines to the visible bottom of `<pre>`.
+ */
+export function visibleRect(range: Range): DOMRect {
+  const el = startElement(range);
+  let fallback: Element | null = null;
+  for (let cur = el; cur; cur = cur.parentElement) {
+    if (cur.tagName === 'DETAILS' && !(cur as HTMLDetailsElement).open) {
+      const summary = cur.querySelector(':scope > summary');
+      if (!summary || !summary.contains(el)) fallback = summary ?? cur;
+    } else if (cur.classList.contains('tab-panel') && (cur as HTMLElement).hidden) {
+      const tabs = cur.closest('[data-tabs], .tabs');
+      fallback = tabs?.querySelector(':scope > .tab-list') ?? tabs ?? cur;
+    } else if (cur.classList.contains('expressive-code') && cur.classList.contains('is-folded')) {
+      fallback = cur.querySelector('.frame .header') ?? cur;
+    }
+  }
+  if (fallback) return fallback.getBoundingClientRect();
+
+  const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
+  const limitedPre = el?.closest('.expressive-code.is-limited')?.querySelector('pre');
+  if (limitedPre && rect.height > 0) {
+    const preBox = limitedPre.getBoundingClientRect();
+    if (rect.top > preBox.bottom - 20) {
+      return new DOMRect(preBox.left, Math.max(preBox.top, preBox.bottom - 24), preBox.width, 20);
+    }
+  }
+  return rect;
+}
+
+/**
+ * Expand any collapsed ancestors hiding `range` (nested `<details>`, inactive
+ * `.tab-panel`, folded or height-limited `.expressive-code`). Returns true if
+ * any container changed state so callers can re-measure before scrolling.
+ */
+export function revealRange(range: Range): boolean {
+  const el = startElement(range);
+  if (!el) return false;
+  let changed = false;
+
+  const chain: Element[] = [];
+  for (let cur: Element | null = el; cur; cur = cur.parentElement) chain.push(cur);
+  chain.reverse();
+
+  for (const cur of chain) {
+    if (cur.tagName === 'DETAILS' && !(cur as HTMLDetailsElement).open) {
+      const summary = cur.querySelector(':scope > summary');
+      if (!summary || !summary.contains(el)) {
+        (cur as HTMLDetailsElement).open = true;
+        changed = true;
+      }
+    } else if (cur.classList.contains('tab-panel') && (cur as HTMLElement).hidden) {
+      const tabs = cur.closest('[data-tabs], .tabs');
+      const btn = cur.id
+        ? tabs?.querySelector<HTMLButtonElement>(`:scope > .tab-list > [role="tab"][aria-controls="${CSS.escape(cur.id)}"]`)
+        : null;
+      if (btn) btn.click();
+      else (cur as HTMLElement).hidden = false;
+      changed = true;
+    } else if (cur.classList.contains('expressive-code')) {
+      if (cur.classList.contains('is-folded')) {
+        const foldBtn = cur.querySelector<HTMLButtonElement>('.code-actions .code-fold');
+        if (foldBtn) foldBtn.click();
+        else cur.classList.remove('is-folded');
+        changed = true;
+      }
+      if (cur.classList.contains('is-limited')) {
+        const expandBtn = cur.querySelector<HTMLButtonElement>('.code-expand');
+        const pre = cur.querySelector('pre');
+        const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
+        const clipped = pre ? rect.top > pre.getBoundingClientRect().bottom - 8 || rect.bottom > pre.getBoundingClientRect().bottom : true;
+        if (clipped) {
+          if (expandBtn) expandBtn.click();
+          else cur.classList.remove('is-limited');
+          changed = true;
+        }
+      }
+    }
+  }
+  return changed;
 }

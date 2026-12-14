@@ -27,7 +27,7 @@ import { createPanel, flash } from './panel';
 import { createRail, type RailDraft } from './rail';
 import { navHeightAfterScroll, readingTop, visibleNavHeight } from './render';
 import { createSelectionTrigger } from './selection';
-import { buildIndex, offsetOf, spanToRange, type TextIndex } from './text-index';
+import { buildIndex, offsetOf, revealRange, spanToRange, visibleRect, type TextIndex } from './text-index';
 
 const CJK = /[㐀-鿿]/;
 /** Wide enough for left aside + readable article + compact 300px floating cards */
@@ -58,7 +58,7 @@ function keepReadingPosition(article: HTMLElement, change: () => void, anchorRan
     const caret = document.caretRangeFromPoint?.(x, y);
     probe = caret && article.contains(caret.startContainer) ? caret : document.elementFromPoint(x, y);
   }
-  const top = () => (probe instanceof Range ? (probe.getClientRects()[0] ?? probe.getBoundingClientRect()).top : probe?.getBoundingClientRect().top);
+  const top = () => (probe instanceof Range ? visibleRect(probe).top : probe?.getBoundingClientRect().top);
   const before = top();
   change();
   const after = top();
@@ -73,7 +73,7 @@ function keepReadingPosition(article: HTMLElement, change: () => void, anchorRan
  * so it only gives up when the page physically cannot scroll any further.
  */
 function alignRangeToCard(range: Range, card: HTMLElement | null, isPhone: boolean, sheetBottom: number, behavior: ScrollBehavior = 'smooth') {
-  const r = range.getClientRects()[0] ?? range.getBoundingClientRect();
+  const r = visibleRect(range);
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
   const currentNav = visibleNavHeight();
   const computeDesired = (navH: number) => {
@@ -284,6 +284,10 @@ export function initAnnotations() {
     onSelectThread: (id) => select(id),
     onOpenReply: (id) => {
       if (!wide.matches || !rail.visible) return false;
+      if (reveal(ranges.get(id))) {
+        rail.layout(true);
+        markers.layout();
+      }
       activate(id);
       return rail.bringTextToCard(id);
     },
@@ -355,7 +359,23 @@ export function initAnnotations() {
 
   const panelCard = (id: string) => panel.el.querySelector<HTMLElement>(`.anno-thread[data-thread-id="${CSS.escape(id)}"]`);
 
+  let revealing = false;
+  const reveal = (r: Range | undefined) => {
+    if (!r) return false;
+    revealing = true;
+    try {
+      return revealRange(r);
+    } finally {
+      revealing = false;
+    }
+  };
+
   function select(id: string, opts: { scroll?: boolean; related?: readonly string[] } = {}) {
+    const r = ranges.get(id);
+    if (r && opts.scroll !== false && reveal(r)) {
+      rail.layout(true);
+      markers.layout();
+    }
     activate(id, opts.related);
     if (wide.matches) {
       if (!rail.visible) syncViews(true);
@@ -372,23 +392,24 @@ export function initAnnotations() {
       const at = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
       list.scrollBy({ top: at - readingTop(at, box.top + 8, box.bottom), behavior: 'instant' });
     }
-    const r = ranges.get(id);
     if (r && opts.scroll !== false) requestAnimationFrame(() => alignRangeToCard(r, panelCard(id), phone.matches, sheetTop()));
   }
 
   function openFocus(ids: string[]) {
     trigger.hide();
     if (draft) clearDraft();
+    const r = ranges.get(ids[0]);
+    const revealed = reveal(r);
+    if (revealed) markers.layout();
     focusIds = ids;
     activate(ids[0]);
     renderPanel();
     panel.open();
     const card = panelCard(ids[0]);
     card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    // Keep the article steady when opening the drawer from a marker or highlight;
-    // on phones, still lift the text if the bottom sheet would cover it.
-    const r = ranges.get(ids[0]);
-    if (r && phone.matches) requestAnimationFrame(() => alignRangeToCard(r, card, true, sheetTop()));
+    // Keep the article steady when opening the drawer from a visible highlight;
+    // on phones or when a collapsed block was just expanded, align the text in view.
+    if (r && (phone.matches || revealed)) requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
   }
 
   function relocate(forceRebuild = false) {
@@ -468,10 +489,14 @@ export function initAnnotations() {
       }
       if (!thread) return syncViews(true);
       const r = ranges.get(thread.root.id);
+      const revealed = reveal(r);
       if (draft && !rail.hasUnsavedInput()) clearDraft();
       activeId = thread.root.id;
       if (!rail.visible || !rail.el.querySelector(`.anno-thread[data-thread-id="${CSS.escape(thread.root.id)}"]`)) {
         syncViews(true, r);
+      } else if (revealed) {
+        rail.layout(true);
+        markers.layout();
       }
       if (r) alignRangeToCard(r, null, false, innerHeight, 'instant');
       activate(thread.root.id, [], 'instant');
@@ -584,7 +609,7 @@ export function initAnnotations() {
   document.addEventListener(
     'click',
     (e) => {
-      if (e.timeStamp === pickedAt) return;
+      if (revealing || e.timeStamp === pickedAt) return;
       const inside = e.composedPath().some((n) => n instanceof Element && n.matches('.anno-rail, #anno-panel, .anno-trigger, .anno-markers, #rightside'));
       if (inside) return;
       if (wide.matches) {
@@ -680,6 +705,29 @@ export function initAnnotations() {
     markers.layout();
   });
   resize.observe(article);
+
+  // Reflow rail & markers when visitors manually toggle <details> or switch .tabs
+  // (two tab panels with equal height won't trigger ResizeObserver on `article`).
+  article.addEventListener(
+    'toggle',
+    () => {
+      rail.layout();
+      markers.layout();
+    },
+    { capture: true, signal },
+  );
+  article.addEventListener(
+    'click',
+    (e) => {
+      if ((e.target as Element).closest('[data-tabs] > .tab-list > [role="tab"], .expressive-code .code-fold, .expressive-code .code-expand')) {
+        requestAnimationFrame(() => {
+          rail.layout();
+          markers.layout();
+        });
+      }
+    },
+    { signal },
+  );
 
   document.addEventListener(
     'astro:before-swap',

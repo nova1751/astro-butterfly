@@ -23,9 +23,10 @@ async function fakeTwikoo(page: Page) {
   const comments: Stored[] = [];
   const submits: Record<string, unknown>[] = [];
   // The theme ships without a Twikoo envId, so the build has annotations off: switch them on in the served page.
-  await page.route(/\/posts\/1a2b3c4d\/$/, async (route) => {
+  await page.route(/\/posts\/[\w-]+\/$/, async (route) => {
     const response = await route.fetch();
-    const html = (await response.text()).replace('id="article-container"', `id="article-container" data-anno-env="${ENV}" data-anno-path="${POST}"`);
+    const pathname = new URL(route.request().url()).pathname;
+    const html = (await response.text()).replace('id="article-container"', `id="article-container" data-anno-env="${ENV}" data-anno-path="${pathname}"`);
     await route.fulfill({ response, body: html });
   });
   await page.route(/twikoo\.test/, async (route) => {
@@ -789,6 +790,65 @@ test('narrow: clicking a same-page annotation link opens the focused panel', asy
   await page.locator('#lnk-narrow').click();
   await expect(page.locator('#anno-panel')).toBeVisible();
   await expect(page.locator('#anno-panel [data-thread-id="narrow1"]')).toHaveAttribute('data-active', '');
+});
+
+test('annotations inside collapsed <details> and inactive .tab-panel anchor beside headers and auto-expand on focus', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop layout');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const TAG_POST = '/posts/4d5e6f70/';
+  const backend = await fakeTwikoo(page);
+  await page.goto(TAG_POST);
+  const { detailsQuote, tabQuote } = await page.evaluate(() => {
+    const pick = (root: Element | null, allowCode = false) => {
+      if (!root) return '';
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const s = (n.textContent ?? '').trim();
+        if (s.length >= 6 && (allowCode || !n.parentElement?.closest('pre, code')) && !n.parentElement?.closest('.gutter, button, figcaption')) return s.slice(0, 12);
+      }
+      return '';
+    };
+    const closedDetails = document.querySelector('#article-container details.folding-tag:not([open]) .content');
+    return { detailsQuote: pick(closedDetails), tabQuote: 'pnpm install' };
+  });
+  expect(detailsQuote.length).toBeGreaterThanOrEqual(4);
+  expect(tabQuote.length).toBeGreaterThanOrEqual(4);
+  const enc = (exact: string) => `<blockquote data-anno="${encodeURIComponent(JSON.stringify({ exact, prefix: '', suffix: '', start: 0 }))}"><p>${exact}</p></blockquote><p>批注</p>`;
+  backend.comments.push(
+    { id: 'hid-det', nick: '读者', avatar: '', url: `${TAG_POST}#annotations`, created: 10, comment: enc(detailsQuote) },
+    { id: 'hid-tab', nick: '读者', avatar: '', url: `${TAG_POST}#annotations`, created: 20, comment: enc(tabQuote) },
+  );
+
+  await page.goto(TAG_POST);
+  const details = page.locator('#article-container details.folding-tag:not([open])').first();
+  const hiddenPanel = page.locator('#article-container .tabs > .tab-panel[hidden]').first();
+  const detCard = page.locator('.anno-rail [data-thread-id="hid-det"]');
+  const tabCard = page.locator('.anno-rail [data-thread-id="hid-tab"]');
+  await expect(detCard).toBeVisible();
+  await expect(tabCard).toBeVisible();
+
+  // Both hidden annotations anchor beside their collapsed headers (second stacks cleanly below the first)
+  const gaps = await page.evaluate(() => {
+    const s = document.querySelector('#article-container details.folding-tag:not([open]) > summary')!.getBoundingClientRect();
+    const dQ = document.querySelector('.anno-rail [data-thread-id="hid-det"] .anno-quote')!.getBoundingClientRect();
+    const tl = document.querySelector('#article-container .tabs > .tab-list')!.getBoundingClientRect();
+    const tQ = document.querySelector('.anno-rail [data-thread-id="hid-tab"] .anno-quote')!.getBoundingClientRect();
+    return { detGap: Math.abs(dQ.top - s.top), tabBelowDet: tQ.top > dQ.top, tabNearTabs: Math.abs(tQ.top - tl.top) };
+  });
+  expect(gaps.detGap).toBeLessThan(35);
+  expect(gaps.tabBelowDet).toBe(true);
+  expect(gaps.tabNearTabs).toBeLessThan(200);
+
+  // Clicking the hidden-details card auto-expands <details>
+  await detCard.click();
+  await expect(page.locator('#article-container details.folding-tag').first()).toHaveAttribute('open', '');
+  await expect(detCard).toHaveAttribute('data-active', '');
+
+  // Clicking the hidden-tab card switches the active tab so the panel is visible (and stays active!)
+  const panelId = await hiddenPanel.getAttribute('id');
+  await tabCard.click();
+  await expect(page.locator(`#${panelId}`)).toBeVisible();
+  await expect(tabCard).toHaveAttribute('data-active', '');
 });
 
 test('Twikoo mail links (#<comment id>) focus the annotation thread', async ({ page, isMobile }) => {

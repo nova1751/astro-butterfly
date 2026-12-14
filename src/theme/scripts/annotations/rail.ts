@@ -17,6 +17,7 @@ import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
 import { h, navHeightAfterScroll, visibleNavHeight } from './render';
+import { visibleRect } from './text-index';
 
 export interface RailDraft {
   anchor: TextAnchor;
@@ -46,7 +47,7 @@ interface Item {
   order: number;
 }
 
-const lineRect = (r: Range) => r.getClientRects()[0] ?? r.getBoundingClientRect();
+const lineRect = (r: Range) => visibleRect(r);
 /** Distance from a card's top edge to its quote's top edge. */
 const quoteInset = (card: HTMLElement) => {
   const quote = card.querySelector<HTMLElement>('.anno-quote');
@@ -311,7 +312,10 @@ export function createRail(handlers: RailHandlers) {
     ensureVisible,
     hasOpenForm,
     hasUnsavedInput,
-    layout: schedule,
+    layout(immediate = false) {
+      if (immediate) layout();
+      else schedule();
+    },
     get visible() {
       return !el.hidden;
     },
