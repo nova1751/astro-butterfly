@@ -279,7 +279,8 @@
     margin-top: 20px;
     padding: 20px 24px;
   }
-  #aside-content > .card-widget:first-child { margin-top: 0; }
+  #aside-content > .card-widget:first-child,
+  #aside-content > .sticky_layout:first-child > .card-widget:first-child { margin-top: 0; }
   .item-headline {
     display: flex;
     align-items: center;

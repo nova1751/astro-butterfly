@@ -22,6 +22,8 @@ export interface Props {
   header?: 'home' | 'page' | 'post';
   topImg?: ImageSource;
   aside?: boolean;
+  /** 'home' = full discovery sidebar; 'post' = author/clock + sticky TOC only; 'compact' = sticky 3-card profile/clock */
+  asideMode?: 'home' | 'post' | 'compact';
   ogType?: 'website' | 'article';
   noindex?: boolean;
   published?: Date;
@@ -35,6 +37,7 @@ const {
   header = 'page',
   topImg = site.topImg,
   aside = true,
+  asideMode = header === 'home' ? 'home' : header === 'post' ? 'post' : 'compact',
   ogType = 'website',
   noindex = false,
   published,
@@ -138,7 +141,7 @@ const ogImage = new URL((await optimize(image, imagePresets.social)).src, Astro.
       </main>
       {
         aside && (
-          <Aside>
+          <Aside mode={asideMode}>
             <slot name="aside-top" slot="top" />
             <slot name="aside-sticky" slot="sticky" />
           </Aside>
