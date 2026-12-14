@@ -76,15 +76,23 @@
   .article-container li > p { margin: 0 0 8px; }
   .article-container strong { color: var(--text-highlight-color); }
   .article-container del { opacity: 0.7; }
-  .article-container mark { background: rgba(255, 220, 0, 0.35); color: inherit; padding: 0 2px; }
+  .article-container mark {
+    padding: 0.05em 0.28em;
+    border-radius: 3px;
+    background: rgba(255, 212, 59, 0.32);
+    color: inherit;
+  }
+  :root[data-theme='dark'] .article-container mark {
+    background: rgba(245, 184, 65, 0.22);
+  }
 
   .article-container :not(pre) > code {
-    padding: 1px 5px;
-    margin: 0 2px;
+    padding: 0.12em 0.42em;
+    margin: 0 0.15em;
     border: 1px solid var(--code-inline-border);
-    border-radius: 4px;
+    border-radius: 5px;
     font-family: var(--code-font-family);
-    font-size: 0.88em;
+    font-size: 0.87em;
     color: var(--code-inline-color);
     background: var(--code-inline-bg);
     text-shadow: none;
@@ -92,9 +100,10 @@
   }
 
   .article-container blockquote {
-    padding: 8px 14px;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 18%, transparent);
     border-left: 4px solid var(--theme-color);
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--blockquote-bg);
     color: var(--blockquote-color);
   }
