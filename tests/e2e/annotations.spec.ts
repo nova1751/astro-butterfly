@@ -258,6 +258,53 @@ test('wide: clicking a card quote lines its text up with the card, and a later h
   expect(Math.abs((await textTop(early)) - (await quoteTop('early')))).toBeLessThanOrEqual(6);
 });
 
+test('wide: clicking a quote low on screen lifts the pair to a reading position; one already high stays put', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'wide layout');
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  const mid = await page.evaluate(() => {
+    const found: string[] = [];
+    for (const p of document.querySelectorAll('#article-container > p'))
+      for (const n of p.childNodes)
+        if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 20) found.push(n.textContent!.trim().slice(2, 12));
+    return found[Math.floor(found.length / 2)];
+  });
+  seed(backend, 'mid', mid, '中间的批注');
+  await page.reload();
+  const card = page.locator('.anno-rail [data-thread-id="mid"]');
+  await expect(card).toBeVisible();
+  const quote = card.locator('.anno-quote');
+  const settled = async () => {
+    let last = -1;
+    await expect.poll(async () => {
+      const y = await page.evaluate(() => scrollY);
+      const still = y === last;
+      last = y;
+      return still;
+    }, { intervals: [150] }).toBe(true);
+  };
+
+  // park the card near the bottom edge, then click its quote
+  const y0 = (await quote.boundingBox())!.y;
+  const vh = page.viewportSize()!.height;
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), y0 - (vh - 120));
+  await quote.click();
+  await settled();
+  const lifted = (await quote.boundingBox())!.y;
+  expect(lifted).toBeLessThan(vh / 2);
+  const text = await page.evaluate((p) => {
+    const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(p))!;
+    return r.getClientRects()[0].top;
+  }, mid);
+  expect(Math.abs(text - lifted)).toBeLessThanOrEqual(6);
+
+  // already comfortably placed: a second click leaves the page alone
+  const y1 = await page.evaluate(() => scrollY);
+  await quote.click();
+  await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y1)).toBeLessThanOrEqual(2);
+});
+
 test('medium: docked right-edge drawer opens from a highlight and keeps overlapping annotations independent', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop medium layout');
   await page.setViewportSize({ width: 1200, height: 900 });

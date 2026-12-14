@@ -8,7 +8,7 @@
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
-import { fullNavHeight, h, visibleNavHeight } from './render';
+import { fullNavHeight, h, readingTop, visibleNavHeight } from './render';
 
 export interface RailDraft {
   anchor: TextAnchor;
@@ -47,6 +47,8 @@ export function createRail(handlers: RailHandlers) {
   let activeId: string | undefined;
   let frame = 0;
   let clickedTop: number | undefined;
+  /** The quote itself was clicked: bring text + card to a comfortable reading spot, not just level. */
+  let clickedQuote = false;
 
   const ro = new ResizeObserver(() => schedule());
   const schedule = () => {
@@ -62,6 +64,7 @@ export function createRail(handlers: RailHandlers) {
       const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
       if (card && (e.target as Element).closest('.anno-quote')) {
         clickedTop = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
+        clickedQuote = true;
       }
     },
     true,
@@ -188,7 +191,7 @@ export function createRail(handlers: RailHandlers) {
    * inside the viewport (keeping them horizontally aligned). Only stops short when
    * the page physically hits top=0 or maxScroll.
    */
-  function ensureVisible(id: string, preferredTop?: number) {
+  function ensureVisible(id: string, preferredTop?: number, reading = false) {
     const item = items.find((i) => i.id === id);
     if (el.hidden || !item) return;
     const cardRect = item.el.getBoundingClientRect();
@@ -198,7 +201,8 @@ export function createRail(handlers: RailHandlers) {
       const navBottom = navH + 16;
       const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
       const top = item.range ? lineRect(item.range).top : cardRect.top;
-      const desired = clamp((item.range ? preferredTop : undefined) ?? top, navBottom, maxTop);
+      const at = (item.range ? preferredTop : undefined) ?? top;
+      const desired = clamp(reading ? readingTop(at, navBottom, innerHeight) : at, navBottom, maxTop);
       return clamp(scrollY + top - desired, 0, maxScroll);
     };
     const currentNav = visibleNavHeight();
@@ -210,11 +214,16 @@ export function createRail(handlers: RailHandlers) {
     if (Math.abs(next - scrollY) > 1) scrollTo({ top: next, behavior: 'smooth' });
   }
 
-  /** Scroll the page smoothly so the clicked card and its text stay level and fully in view. */
+  /**
+   * Scroll the page smoothly so the clicked card and its text stay level and fully in view;
+   * a click on the quote additionally moves the pair up to a comfortable reading position.
+   */
   function bringTextToCard(id: string) {
     const at = clickedTop;
+    const reading = clickedQuote;
     clickedTop = undefined;
-    ensureVisible(id, at);
+    clickedQuote = false;
+    ensureVisible(id, at, reading);
   }
 
   return {

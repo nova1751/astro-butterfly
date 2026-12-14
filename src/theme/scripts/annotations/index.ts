@@ -25,7 +25,7 @@ import { clearAll, paint, rangeHit } from './highlight';
 import { createMarkers } from './markers';
 import { createPanel, flash } from './panel';
 import { createRail, type RailDraft } from './rail';
-import { fullNavHeight, visibleNavHeight } from './render';
+import { fullNavHeight, readingTop, visibleNavHeight } from './render';
 import { createSelectionTrigger } from './selection';
 import { buildIndex, offsetOf, spanToRange, type TextIndex } from './text-index';
 
@@ -339,6 +339,14 @@ export function initAnnotations() {
     }
     const card = panelCard(id);
     card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // Docked drawer: lift the card to a comfortable spot in the list first, so the text
+    // aligned beside it below lands there too instead of at the bottom of the screen.
+    const list = card?.closest<HTMLElement>('.anno-body');
+    if (card && list && !phone.matches && opts.scroll !== false) {
+      const box = list.getBoundingClientRect();
+      const at = (card.querySelector<HTMLElement>('.anno-quote') ?? card).getBoundingClientRect().top;
+      list.scrollBy({ top: at - readingTop(at, box.top + 8, box.bottom), behavior: 'instant' });
+    }
     const r = ranges.get(id);
     if (r && opts.scroll !== false) requestAnimationFrame(() => alignRangeToCard(r, panelCard(id), phone.matches, sheetTop()));
   }

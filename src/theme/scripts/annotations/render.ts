@@ -99,3 +99,13 @@ export function visibleNavHeight(): number {
   const n = parseFloat(getComputedStyle(root).getPropertyValue('--nav-offset'));
   return Number.isFinite(n) ? n : fullNavHeight();
 }
+
+/**
+ * Where a clicked annotation should rest inside a viewport band [top, bottom]: left where it
+ * is if it already sits in the upper half (no needless jumps), otherwise a quarter of the way
+ * down, the spot the eye returns to when reading on.
+ */
+export function readingTop(at: number, top: number, bottom: number): number {
+  const room = Math.max(0, bottom - top);
+  return at >= top && at <= top + room / 2 ? at : top + room / 4;
+}
