@@ -120,17 +120,17 @@
     --note-fg: var(--note-icon-color);
   }
 
-  /* Dark mode: low-glare tinted surfaces with crisp hairline borders and bright accents
-     so nested opaque inline code and Expressive Code blocks harmonize seamlessly. */
+  /* Dark mode: translucent tinted glass surfaces that blend organically into the dark
+     glass `#post` card, with crisp hairline borders and bright accents. */
   :root[data-theme='dark'] .note {
     --note-accent: var(--note-icon-color, var(--note-c, #94a3b8));
     --note-text: color-mix(in srgb, var(--note-accent) 78%, white);
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
-    background-color: color-mix(in srgb, var(--note-accent) 11%, #16181c);
-    border-color: color-mix(in srgb, var(--note-accent) 26%, rgba(255, 255, 255, 0.06));
-    color: rgba(255, 255, 255, 0.85);
+    background-color: color-mix(in srgb, var(--note-accent) 12%, rgba(255, 255, 255, 0.03));
+    border-color: color-mix(in srgb, var(--note-accent) 28%, rgba(255, 255, 255, 0.08));
+    color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note.simple {
     border-color: color-mix(in srgb, var(--note-accent) 38%, rgba(255, 255, 255, 0.08));
@@ -146,35 +146,41 @@
   html.read-mode .note::before { background: var(--font-color); }
 
   /* -------------------------------------------------------------- tip -- */
+  /* Soft tinted callout banners with the signature top-left floating round badge:
+     airy and harmonious on light cards, low-glare translucent tint on dark glass cards. */
   .tip {
     --tip-glyph: var(--icon-info-i);
-    --tip-shadow: #334155;
+    --tip-accent: #64748b;
     position: relative;
-    margin-bottom: 20px;
-    padding: 8px 20px;
+    margin: 24px 0 20px;
+    padding: 10px 18px 10px 22px;
+    border: 1px solid color-mix(in srgb, var(--tip-accent) 26%, transparent);
     border-radius: 10px;
-    background: linear-gradient(90deg, #334155, #475569);
-    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--tip-shadow) 55%, transparent);
-    color: #fff;
+    background: linear-gradient(
+      95deg,
+      color-mix(in srgb, var(--tip-accent) 11%, #fff),
+      color-mix(in srgb, var(--tip-accent) 4%, #fff)
+    );
+    box-shadow: 0 4px 14px -10px color-mix(in srgb, var(--tip-accent) 40%, transparent);
+    color: var(--font-color);
   }
-  .tip p { margin: 0; padding: 0.45rem 0; }
+  .tip p { margin: 0; padding: 0.35rem 0; }
   .tip ol { margin: 0; }
-  .article-container .tip a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-  .article-container .tip a:hover { opacity: 0.88; }
+  .article-container .tip a { color: var(--link-color); }
   /* round badge + glyph */
   .tip::before,
   .tip::after {
     content: '';
     position: absolute;
-    left: -12px;
-    top: -12px;
+    left: -11px;
+    top: -11px;
     width: 24px;
     height: 24px;
   }
   .tip::before {
     border-radius: 50%;
-    background: linear-gradient(135deg, #334155, #475569);
-    box-shadow: 0 0 0 2.5px var(--card-solid-bg);
+    background: var(--tip-accent);
+    box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--tip-accent) 65%, transparent), 0 0 0 2px #fff;
   }
   .tip::after {
     background: #fff;
@@ -183,40 +189,31 @@
     mask: var(--tip-glyph) no-repeat center;
     mask-size: 12px 12px;
   }
-  .tip.info { --tip-shadow: #0284c7; background: linear-gradient(90deg, #0284c7, #0ea5e9); }
-  .tip.info::before { background: linear-gradient(135deg, #0369a1, #0ea5e9); }
-  .tip.success { --tip-shadow: #15803d; background: linear-gradient(90deg, #15803d, #16a34a); --tip-glyph: var(--icon-checkmark); }
-  .tip.success::before { background: linear-gradient(135deg, #166534, #22c55e); }
-  .tip.warning { --tip-shadow: #b45309; background: linear-gradient(90deg, #b45309, #d97706); --tip-glyph: var(--icon-exclamation); }
-  .tip.warning::before { background: linear-gradient(135deg, #92400e, #d97706); }
-  .tip.error { --tip-shadow: #dc2626; background: linear-gradient(90deg, #dc2626, #e11d48); --tip-glyph: var(--icon-xmark); }
-  .tip.error::before { background: linear-gradient(135deg, #b91c1c, #f43f5e); }
-  .tip.bolt { --tip-shadow: #15803d; background: linear-gradient(135deg, #15803d, #059669); --tip-glyph: var(--icon-bolt); }
-  .tip.bolt::before { background: linear-gradient(135deg, #166534, #10b981); }
-  .tip.ban { --tip-shadow: #dc2626; background: linear-gradient(90deg, #dc2626, #be123c); --tip-glyph: var(--icon-ban); }
-  .tip.ban::before { background: linear-gradient(135deg, #b91c1c, #e11d48); }
-  .tip.home { --tip-shadow: #0369a1; background: linear-gradient(90deg, #0369a1, #0ea5e9); --tip-glyph: var(--icon-home); }
-  .tip.home::before { background: linear-gradient(135deg, #075985, #0ea5e9); }
-  .tip.sync { --tip-shadow: #0f766e; background: linear-gradient(135deg, #0f766e, #0d9488); --tip-glyph: var(--icon-sync); }
-  .tip.sync::before { background: linear-gradient(135deg, #115e59, #14b8a6); }
-  .tip.cogs { --tip-shadow: #4338ca; background: linear-gradient(135deg, #0284c7, #4f46e5); --tip-glyph: var(--icon-cogs); }
-  .tip.cogs::before { background: linear-gradient(135deg, #0369a1, #4f46e5); }
-  .tip.key { --tip-shadow: #475569; background: linear-gradient(135deg, #475569, #64748b); --tip-glyph: var(--icon-key); }
-  .tip.key::before { background: linear-gradient(135deg, #334155, #64748b); }
-  .tip.bell { --tip-shadow: #b45309; background: linear-gradient(135deg, #b45309, #d97706); --tip-glyph: var(--icon-bell); }
-  .tip.bell::before { background: linear-gradient(135deg, #92400e, #d97706); }
+  .tip.info { --tip-accent: #38a8f5; }
+  .tip.success { --tip-accent: #10b981; --tip-glyph: var(--icon-checkmark); }
+  .tip.warning { --tip-accent: #e59400; --tip-glyph: var(--icon-exclamation); }
+  .tip.error { --tip-accent: #ef4444; --tip-glyph: var(--icon-xmark); }
+  .tip.bolt { --tip-accent: #10b981; --tip-glyph: var(--icon-bolt); }
+  .tip.ban { --tip-accent: #ef4444; --tip-glyph: var(--icon-ban); }
+  .tip.home { --tip-accent: #14b8a6; --tip-glyph: var(--icon-home); }
+  .tip.sync { --tip-accent: #06b6d4; --tip-glyph: var(--icon-sync); }
+  .tip.cogs { --tip-accent: #6366f1; --tip-glyph: var(--icon-cogs); }
+  .tip.key { --tip-accent: #64748b; --tip-glyph: var(--icon-key); }
+  .tip.bell { --tip-accent: #f59e0b; --tip-glyph: var(--icon-bell); }
   :root[data-theme='dark'] .tip {
-    background-color: rgb(72% 72% 72%);
-    background-blend-mode: multiply;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
-    color: rgba(255, 255, 255, 0.94);
+    border-color: color-mix(in srgb, var(--tip-accent) 30%, rgba(255, 255, 255, 0.08));
+    background: linear-gradient(
+      95deg,
+      color-mix(in srgb, var(--tip-accent) 14%, rgba(255, 255, 255, 0.03)),
+      color-mix(in srgb, var(--tip-accent) 6%, rgba(255, 255, 255, 0.02))
+    );
+    box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.45);
+    color: rgba(255, 255, 255, 0.88);
   }
   :root[data-theme='dark'] .tip::before {
-    box-shadow: 0 0 0 2.5px var(--card-solid-bg);
-    filter: brightness(0.85);
+    background: color-mix(in srgb, var(--tip-accent) 82%, #111);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 1.5px color-mix(in srgb, var(--tip-accent) 45%, #111);
   }
-  :root[data-theme='dark'] .tip::after { filter: brightness(0.95); }
 
   /* font-awesome-animation: faa-horizontal (always / on hover) */
   @keyframes faa-horizontal {
@@ -290,11 +287,11 @@
   }
   details.folding-tag[open] > summary::after { content: '−'; }
   :root[data-theme='dark'] details.folding-tag {
-    --fold-bg: #16181c;
-    --fold-tint: color-mix(in srgb, var(--fold-accent) 13%, #1d2026);
+    --fold-bg: rgba(255, 255, 255, 0.025);
+    --fold-tint: color-mix(in srgb, var(--fold-accent) 13%, rgba(255, 255, 255, 0.04));
     --fold-line: color-mix(in srgb, var(--fold-accent) 30%, rgba(255, 255, 255, 0.08));
-    --fold-text: rgba(255, 255, 255, 0.78);
-    --fold-text-strong: rgba(255, 255, 255, 0.92);
+    --fold-text: rgba(255, 255, 255, 0.8);
+    --fold-text-strong: rgba(255, 255, 255, 0.94);
   }
   details.folding-tag[open] > div.content { margin: -16px; margin-top: 0; padding: 16px; }
   details.folding-tag[open] > div.content p > a:hover { text-decoration: underline; }
