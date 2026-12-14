@@ -66,6 +66,13 @@ export function createPanel(handlers: PanelHandlers) {
     handlers.onHover(card && !card.hasAttribute('data-orphan') ? card.dataset.threadId : undefined);
   });
   body.addEventListener('pointerleave', () => handlers.onHover(undefined));
+  body.addEventListener('click', (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
+    if (!card || card.hasAttribute('data-orphan')) return;
+    const target = e.target as Element;
+    if (target.closest('a, button, input, textarea, form')) return;
+    handlers.onSelectThread(card.dataset.threadId!);
+  });
 
   /**
    * Phones: keep the bottom sheet above the on-screen keyboard. Neither iOS
@@ -219,6 +226,11 @@ export function createPanel(handlers: PanelHandlers) {
         s.toggleAttribute('data-active', s.dataset.threadId === threadId);
       }
       const c = body.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(commentId)}"]`);
+      const older = c?.closest<HTMLElement>('.anno-replies-older[hidden]');
+      if (older) {
+        older.hidden = false;
+        if (older.previousElementSibling?.matches('.anno-more-replies')) older.previousElementSibling.remove();
+      }
       const target = c ?? body.querySelector<HTMLElement>(`[data-thread-id="${CSS.escape(threadId)}"]`);
       target?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       if (c) flash(c);

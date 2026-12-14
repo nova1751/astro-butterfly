@@ -35,6 +35,9 @@ export interface CardHandlers {
 }
 
 const MAX_NOTE = 500;
+/** Show all replies inline up to this count; longer threads fold older replies behind a toggle. */
+const FOLD_REPLIES_OVER = 3;
+const KEEP_RECENT_REPLIES = 2;
 
 /** "评论身份" line for a visitor whose nick and mail are saved in this browser. */
 function identitySummary(saved: Identity, profile: CardHandlers['profile'], onEdit: () => void) {
@@ -199,7 +202,13 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
     });
     slot.replaceChildren(form);
     textarea.focus({ preventScroll: true });
-    if (!handlers.onOpenReply?.(t.root.id)) slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const handled = handlers.onOpenReply?.(t.root.id);
+    const body = slot.closest<HTMLElement>('.anno-thread-body');
+    if (body && body.scrollHeight > body.clientHeight) {
+      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
+    } else if (!handled) {
+      slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   };
 
   const quote = h(
@@ -212,13 +221,40 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
   const root = commentEl(t.root, t.note, () => openReply(t.root));
   const replies = t.replies.map((r) => commentEl(r, r.comment, () => openReply(r)));
 
+  let repliesEl: HTMLElement | null = null;
+  if (replies.length > FOLD_REPLIES_OVER) {
+    const hiddenCount = replies.length - KEEP_RECENT_REPLIES;
+    const older = h('div', { class: 'anno-replies-older', hidden: true }, ...replies.slice(0, hiddenCount));
+    const more = h('button', { type: 'button', class: 'anno-more-replies' }, `展开其余 ${hiddenCount} 条回复`);
+    more.addEventListener('click', () => {
+      older.hidden = false;
+      more.remove();
+    });
+    repliesEl = h('div', { class: 'anno-replies' }, more, older, ...replies.slice(hiddenCount));
+  } else if (replies.length) {
+    repliesEl = h('div', { class: 'anno-replies' }, ...replies);
+  }
+
+  let summary: HTMLElement | null = null;
+  if (t.replies.length) {
+    const latest = t.replies[t.replies.length - 1];
+    const snippet = (sanitize(latest.comment).textContent ?? '').replace(/\s+/g, ' ').trim();
+    summary = h(
+      'div',
+      { class: 'anno-thread-summary' },
+      h('span', { class: 'anno-reply-count' }, `${t.replies.length} 条回复`),
+      h('span', { class: 'anno-reply-preview' }, snippet ? `${latest.nick}：${snippet}` : '点击展开查看'),
+    );
+  }
+
+  const body = h('div', { class: 'anno-thread-body' }, root, repliesEl, slot);
+
   return h(
     'section',
     { class: 'anno-thread', 'data-thread-id': t.root.id, 'data-active': o.active, 'data-orphan': o.orphan },
     quote,
-    root,
-    replies.length ? h('div', { class: 'anno-replies' }, ...replies) : null,
-    slot,
+    body,
+    summary,
   );
 }
 

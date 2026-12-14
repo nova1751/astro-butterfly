@@ -253,7 +253,11 @@ export function initAnnotations() {
       await refresh(true);
       const scope = wide.matches ? rail.el : panel.el;
       const c = scope.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
-      if (c) flash(c);
+      if (c) {
+        const body = c.closest<HTMLElement>('.anno-thread-body');
+        if (body && body.scrollHeight > body.clientHeight) body.scrollTop = body.scrollHeight;
+        flash(c);
+      }
       toast('回复已发布');
     },
     onCancelDraft: () => {
@@ -363,7 +367,7 @@ export function initAnnotations() {
     if (r && opts.scroll !== false) requestAnimationFrame(() => alignRangeToCard(r, panelCard(id), phone.matches, sheetTop()));
   }
 
-  function openFocus(ids: string[], align = false) {
+  function openFocus(ids: string[]) {
     trigger.hide();
     if (draft) clearDraft();
     focusIds = ids;
@@ -373,12 +377,9 @@ export function initAnnotations() {
     const card = panelCard(ids[0]);
     card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const r = ranges.get(ids[0]);
-    if (!r) return;
-    // Clicking a marker or highlight means the line is already on screen: only scroll if the
-    // phone bottom sheet would cover it, or when arriving from a deep link (`align = true`).
-    if (align || phone.matches) {
-      requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
-    }
+    // Docked drawer sits at the top of the panel: smoothly align the article beside it
+    // (on phones, alignRangeToCard only scrolls if the bottom sheet covers the text).
+    if (r) requestAnimationFrame(() => alignRangeToCard(r, card, phone.matches, sheetTop()));
   }
 
   function relocate(forceRebuild = false) {
@@ -455,7 +456,15 @@ export function initAnnotations() {
       syncViews(true);
       activate(thread.root.id);
       const c = rail.el.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id!)}"]`);
-      if (c) flash(c);
+      const older = c?.closest<HTMLElement>('.anno-replies-older[hidden]');
+      if (older) {
+        older.hidden = false;
+        if (older.previousElementSibling?.matches('.anno-more-replies')) older.previousElementSibling.remove();
+      }
+      if (c) {
+        c.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        flash(c);
+      }
       return;
     }
 
@@ -465,7 +474,7 @@ export function initAnnotations() {
       panel.open();
       return;
     }
-    openFocus([thread.root.id], true);
+    openFocus([thread.root.id]);
     panel.reveal(thread.root.id, id);
   }
 

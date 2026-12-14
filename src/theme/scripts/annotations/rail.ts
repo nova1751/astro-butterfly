@@ -8,7 +8,7 @@
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
-import { fullNavHeight, h, navHeightAfterScroll, readingTop, visibleNavHeight } from './render';
+import { fullNavHeight, h, navHeightAfterScroll, visibleNavHeight } from './render';
 
 export interface RailDraft {
   anchor: TextAnchor;
@@ -53,8 +53,6 @@ export function createRail(handlers: RailHandlers) {
   /** Downward push applied to the active card when earlier cards hit the navbar ceiling. */
   let activeShift = 0;
   let frame = 0;
-  /** Where the clicked quote sat; only a click on the quote moves the page to a reading spot. */
-  let quoteTop: number | undefined;
 
   const ro = new ResizeObserver(() => schedule());
   const schedule = () => {
@@ -62,24 +60,11 @@ export function createRail(handlers: RailHandlers) {
   };
   addEventListener('resize', schedule);
 
-  // Capture phase: the quote button's own click handler selects the thread before the
-  // event bubbles here, and bringTextToCard() must already see where the card sits.
-  el.addEventListener(
-    'click',
-    (e) => {
-      const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
-      const quote = card && (e.target as Element).closest<HTMLElement>('.anno-quote');
-      if (quote) quoteTop = quote.getBoundingClientRect().top;
-    },
-    true,
-  );
   el.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
     if (!card) return;
     const target = e.target as Element;
     if (card.hasAttribute('data-active') || target.closest('a, button, input, textarea, form')) return;
-    // Expanding a folded card is not a request to move the page: it only scrolls if the
-    // card (now level with its text) would otherwise end up out of view.
     handlers.onSelectThread(card.dataset.threadId!);
   });
   el.addEventListener('pointerover', (e) => {
@@ -195,11 +180,13 @@ export function createRail(handlers: RailHandlers) {
   }
 
   /**
-   * Scroll the page smoothly so both the annotated text AND its card fit comfortably
-   * inside the viewport (keeping them horizontally aligned). Only stops short when
-   * the page physically hits top=0 or maxScroll.
+   * Keep the annotated text and its floating card in view:
+   * - If the text is already on screen, leave the page where it is (only nudging minimally
+   *   when the expanded card would otherwise clip past the top or bottom edge).
+   * - If the text is off-screen (e.g. behind the navbar or scrolled past), glide both text
+   *   and card smoothly into a comfortable upper reading spot.
    */
-  function ensureVisible(id: string, preferredTop?: number, reading = false) {
+  function ensureVisible(id: string) {
     const item = items.find((i) => i.id === id);
     if (el.hidden || !item) return;
     const cardRect = item.el.getBoundingClientRect();
@@ -208,10 +195,11 @@ export function createRail(handlers: RailHandlers) {
     const shift = id === activeId ? activeShift : 0;
     const computeNext = (navH: number) => {
       const navBottom = navH + 16;
-      const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
+      const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH + shift, innerHeight - navBottom - 16) - 16);
       const top = item.range ? lineRect(item.range).top : cardRect.top;
-      const at = (item.range && preferredTop !== undefined ? preferredTop - shift : undefined) ?? top;
-      const desired = clamp(reading ? readingTop(at, navBottom, innerHeight) : at, navBottom, maxTop);
+      const inView = top >= navBottom && top <= innerHeight - 24;
+      const target = inView ? top : navBottom + Math.max(0, innerHeight - navBottom) / 4;
+      const desired = clamp(target, navBottom, maxTop);
       return clamp(scrollY + top - desired, 0, maxScroll);
     };
     const currentNav = visibleNavHeight();
@@ -223,14 +211,9 @@ export function createRail(handlers: RailHandlers) {
     if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
   }
 
-  /**
-   * Scroll the page smoothly so the selected card and its text stay level and in view;
-   * after a click on the quote, the pair also moves up to a comfortable reading position.
-   */
+  /** Ensure the selected card and its annotated text sit level and comfortably in view. */
   function bringTextToCard(id: string) {
-    const at = quoteTop;
-    quoteTop = undefined;
-    ensureVisible(id, at, at !== undefined);
+    ensureVisible(id);
   }
 
   return {

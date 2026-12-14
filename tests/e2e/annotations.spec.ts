@@ -258,7 +258,7 @@ test('wide: clicking a card quote lines its text up with the card, and a later h
   expect(Math.abs((await textTop(early)) - (await quoteTop('early')))).toBeLessThanOrEqual(6);
 });
 
-test('wide: clicking a quote low on screen lifts the pair to a reading position; one already high stays put', async ({ page, isMobile }) => {
+test('wide: on-screen annotations stay steady on click, off-screen text glides into view, and repeated clicks never creep', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
@@ -283,39 +283,47 @@ test('wide: clicking a quote low on screen lifts the pair to a reading position;
       return still;
     }, { intervals: [150] }).toBe(true);
   };
+  const textTop = () =>
+    page.evaluate((p) => {
+      const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(p))!;
+      return r.getClientRects()[0].top;
+    }, mid);
 
-  // park the card near the bottom edge, then click its quote
-  const y0 = (await quote.boundingBox())!.y;
   const vh = page.viewportSize()!.height;
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), y0 - (vh - 120));
-  await quote.click();
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 260));
   await settled();
-  const lifted = (await quote.boundingBox())!.y;
-  expect(lifted).toBeLessThan(vh / 2);
-  const text = await page.evaluate((p) => {
-    const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(p))!;
-    return r.getClientRects()[0].top;
-  }, mid);
-  expect(Math.abs(text - lifted)).toBeLessThanOrEqual(6);
+  const y0 = await page.evaluate(() => scrollY);
+  await quote.click();
+  await expect(card).toHaveAttribute('data-active');
+  await settled();
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
+  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 
-  // already comfortably placed: further clicks leave the page alone (no creeping)
-  const y1 = await page.evaluate(() => scrollY);
   for (let k = 0; k < 3; k++) {
     await quote.click();
     await settled();
   }
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y1)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y0)).toBeLessThanOrEqual(2);
 
-  // expanding a folded card from its body (not the quote) never moves the page to a reading spot
   await page.mouse.click(5, vh / 2);
   await expect(card).not.toHaveAttribute('data-active');
-  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 260));
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - (vh - 50));
   await settled();
-  const y2 = await page.evaluate(() => scrollY);
-  await card.locator('.anno-content').first().click();
-  await expect(card).toHaveAttribute('data-active');
+  await quote.click();
   await settled();
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y2)).toBeLessThanOrEqual(2);
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(vh - 10);
+  expect(Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
+
+  await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), (await quote.boundingBox())!.y - 4);
+  await settled();
+  const topBox = (await quote.boundingBox())!;
+  await page.mouse.click(topBox.x + 20, topBox.y + 6);
+  await settled();
+  const lifted = (await quote.boundingBox())!.y;
+  expect(lifted).toBeGreaterThanOrEqual(70);
+  expect(lifted).toBeLessThan(vh / 2);
+  expect(Math.abs((await textTop()) - lifted)).toBeLessThanOrEqual(4);
 });
 
 test('medium: docked right-edge drawer opens from a highlight and keeps overlapping annotations independent', async ({ page, isMobile }) => {
@@ -359,7 +367,7 @@ test('medium: docked right-edge drawer opens from a highlight and keeps overlapp
   await expect(panel.locator('[data-thread-id="orphan"]')).toHaveAttribute('data-orphan', '');
 });
 
-test('medium: clicking a marker stays put, and clicking a quote aligns in one click even when the navbar hides or returns', async ({ page, isMobile }) => {
+test('medium: opening the drawer from a marker aligns text beside the card in one click across navbar flips', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop medium layout');
   await page.setViewportSize({ width: 1200, height: 800 });
   const backend = await fakeTwikoo(page);
@@ -397,15 +405,14 @@ test('medium: clicking a marker stays put, and clicking a quote aligns in one cl
     const m = document.querySelector('.anno-marker')!;
     scrollBy({ top: m.getBoundingClientRect().top - 360, behavior: 'instant' });
   });
-  const yBefore = await page.evaluate(() => scrollY);
   await marker.click();
   const panel = page.locator('#anno-panel');
   await expect(panel).toBeVisible();
+  const quote = panel.locator('[data-thread-id="mid"] .anno-quote');
   await settled();
-  expect(Math.abs((await page.evaluate(() => scrollY)) - yBefore)).toBeLessThanOrEqual(2);
+  await expect.poll(async () => Math.abs((await textTop()) - (await quote.boundingBox())!.y)).toBeLessThanOrEqual(4);
 
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  const quote = panel.locator('[data-thread-id="mid"] .anno-quote');
   await quote.click();
   await settled();
   await expect.poll(() => page.evaluate(() => Math.round(document.getElementById('anno-panel')!.getBoundingClientRect().top))).toBe(0);
@@ -452,6 +459,50 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   await expect(page.locator('.anno-rail')).toHaveJSProperty('hidden', false);
   await page.waitForTimeout(350);
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
+});
+
+test('wide: multi-reply card collapses when inactive, folds older replies, and caps expanded height with internal scroll', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'wide layout');
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  const quote = await firstPhrase(page);
+  seed(backend, 'multi', quote, '主批注：这段很有意思');
+  for (let i = 1; i <= 6; i++) {
+    backend.comments.push({
+      id: `mr${i}`,
+      nick: `读者${i}`,
+      avatar: '',
+      url: `${POST}#annotations`,
+      created: 100 + i,
+      comment: `<p>第 ${i} 条回复：这是一段较长的讨论内容，用来验证多条回复时卡片展开后的高度上限和内部滚动表现。</p>`,
+      pid: i === 1 ? 'multi' : `mr${i - 1}`,
+      rid: 'multi',
+      ruser: i === 1 ? '读者' : `读者${i - 1}`,
+    });
+  }
+  await page.reload();
+
+  const card = page.locator('.anno-rail [data-thread-id="multi"]');
+  await expect(card).toBeVisible();
+  await expect(card.locator('.anno-replies')).toBeHidden();
+  await expect(card.locator('.anno-thread-summary')).toContainText('6 条回复');
+  await expect(card.locator('.anno-thread-summary')).toContainText('读者6');
+  expect((await card.boundingBox())!.height).toBeLessThan(220);
+
+  await card.locator('.anno-thread-summary').click();
+  await expect(card).toHaveAttribute('data-active', '');
+  await expect(card.locator('.anno-thread-summary')).toBeHidden();
+  const more = card.locator('.anno-more-replies');
+  await expect(more).toHaveText('展开其余 4 条回复');
+  await expect(card.locator('[data-comment-id="mr1"]')).toBeHidden();
+  await expect(card.locator('[data-comment-id="mr5"]')).toBeVisible();
+  await expect(card.locator('[data-comment-id="mr6"]')).toBeVisible();
+
+  await more.click();
+  await expect(card.locator('[data-comment-id="mr1"]')).toBeVisible();
+  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(524);
+  const scrollable = await card.locator('.anno-thread-body').evaluate((el) => el.scrollHeight > el.clientHeight);
+  expect(scrollable).toBe(true);
 });
 
 test('deep link from the newest-comments card focuses the thread', async ({ page, isMobile }) => {
