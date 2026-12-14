@@ -34,13 +34,14 @@
     left: 0;
     width: 0.9em;
     height: 1em;
-    background: var(--c-amber-text);
+    background: #f5b82e;
     -webkit-mask: var(--icon-bolt) no-repeat center;
     -webkit-mask-size: contain;
     mask: var(--icon-bolt) no-repeat center;
     mask-size: contain;
     transition: background 0.2s ease-out;
   }
+  :root[data-theme='dark'] .article-container :is(h1, h2, h3, h4, h5, h6)::before { background: #fbbf24; }
   .article-container :is(h1, h2, h3, h4, h5, h6):hover { padding-left: 34px; }
   .article-container :is(h1, h2, h3, h4, h5, h6):hover::before { background: var(--theme-color); }
   .article-container h1 { font-size: 1.7em; }

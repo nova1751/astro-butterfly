@@ -167,7 +167,7 @@
   }
   .tip::before {
     border-radius: 50%;
-    background: var(--tip-badge, var(--tip-accent));
+    background: var(--tip-accent);
     box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--tip-accent) 60%, transparent), 0 0 0 2px rgba(255, 255, 255, 0.85);
   }
   .tip::after {
@@ -183,11 +183,11 @@
   .tip.error { --tip-accent: var(--c-red); --tip-glyph: var(--icon-xmark); }
   .tip.bolt { --tip-accent: var(--c-green); --tip-glyph: var(--icon-bolt); }
   .tip.ban { --tip-accent: var(--c-red); --tip-glyph: var(--icon-ban); }
-  .tip.home { --tip-accent: var(--c-cyan); --tip-badge: color-mix(in srgb, var(--c-cyan) 82%, #075985); --tip-glyph: var(--icon-home); }
-  .tip.sync { --tip-accent: var(--c-cyan); --tip-badge: color-mix(in srgb, var(--c-cyan) 82%, #075985); --tip-glyph: var(--icon-sync); }
+  .tip.home { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-home); }
+  .tip.sync { --tip-accent: var(--c-cyan); --tip-glyph: var(--icon-sync); }
   .tip.cogs { --tip-accent: var(--c-purple); --tip-glyph: var(--icon-cogs); }
   .tip.key { --tip-accent: var(--c-gray); --tip-glyph: var(--icon-key); }
-  .tip.bell { --tip-accent: var(--c-yellow); --tip-badge: color-mix(in srgb, var(--c-yellow) 76%, #713f12); --tip-glyph: var(--icon-bell); }
+  .tip.bell { --tip-accent: var(--c-yellow); --tip-glyph: var(--icon-bell); }
   :root[data-theme='dark'] .tip {
     border-color: color-mix(in srgb, var(--tip-accent) 30%, rgba(255, 255, 255, 0.08));
     background: linear-gradient(
