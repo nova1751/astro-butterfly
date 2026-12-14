@@ -71,6 +71,8 @@ export function createRail(handlers: RailHandlers) {
   let naturalBottom = 200;
   let frame = 0;
   let settleTimer = 0;
+  /** Non-zero only while a programmatic `scrollToActive` animation is in flight. */
+  let pendingTarget = 0;
 
   const ro = new ResizeObserver(() => schedule());
   const postRo = new ResizeObserver(() => schedule());
@@ -82,31 +84,51 @@ export function createRail(handlers: RailHandlers) {
   };
   addEventListener('resize', schedule);
 
-  /** Keep `.anno-rail-track` tall enough for both natural overflow and active card alignment without dead scroll space at rest. */
+  /**
+   * Keep `.anno-rail-track` only as tall as currently scrolled (plus any in-flight
+   * programmatic alignment target). At rest (`scrollTop === 0`), normal posts have
+   * `scrollHeight === clientHeight` so the rail cannot be scrolled accidentally.
+   */
   const syncTrackHeight = () => {
-    const target = activeId ? (alignScroll.get(activeId) ?? 0) : 0;
-    const needed = Math.max(target, Math.ceil(el.scrollTop));
+    const needed = Math.max(pendingTarget, Math.ceil(el.scrollTop));
     setPx(track, 'height', Math.max(naturalBottom, railHeight + needed));
   };
 
+  const settleScroll = () => {
+    clearTimeout(settleTimer);
+    pendingTarget = 0;
+    syncTrackHeight();
+  };
+
+  const hasScrollEnd = 'onscrollend' in el;
   const scrollToActive = (behavior: ScrollBehavior) => {
     clearTimeout(settleTimer);
     const target = activeId ? (alignScroll.get(activeId) ?? 0) : 0;
+    pendingTarget = target;
     syncTrackHeight();
     if (Math.abs(el.scrollTop - target) > 1) {
       el.scrollTo({ top: target, behavior });
+      if (behavior === 'smooth') {
+        if (!hasScrollEnd) settleTimer = window.setTimeout(settleScroll, 700);
+        return;
+      }
     }
-    if (behavior === 'smooth') {
-      settleTimer = window.setTimeout(syncTrackHeight, 500);
-    } else {
-      syncTrackHeight();
-    }
+    settleScroll();
   };
 
-  el.addEventListener('scrollend', () => {
-    clearTimeout(settleTimer);
-    syncTrackHeight();
-  });
+  el.addEventListener('scrollend', settleScroll);
+  el.addEventListener(
+    'scroll',
+    () => {
+      if (!pendingTarget && el.scrollTop <= 1) {
+        syncTrackHeight();
+      } else if (!hasScrollEnd) {
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settleScroll, 150);
+      }
+    },
+    { passive: true },
+  );
 
   track.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');

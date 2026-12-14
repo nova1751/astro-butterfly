@@ -589,6 +589,19 @@ test('wide: clicking a later card natively scrolls the rail to align without cha
   await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('.anno-rail')!.scrollTop)).toBe(0);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(320);
 
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const r = document.querySelector<HTMLElement>('.anno-rail')!;
+        return r.scrollHeight <= r.clientHeight;
+      }),
+    )
+    .toBe(true);
+  const yBeforeDown = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(yBeforeDown);
+  expect(await page.evaluate(() => document.querySelector<HTMLElement>('.anno-rail')!.scrollTop)).toBe(0);
+
   await page.evaluate((phrase) => {
     const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
     scrollBy({ top: r.top + 120, behavior: 'instant' });
