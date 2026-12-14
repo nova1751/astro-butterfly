@@ -127,6 +127,7 @@ export function initAnnotations() {
   const ranges = new Map<string, Range>();
   const located = new Set<string>();
   let activeId: string | undefined;
+  let relatedIds: string[] = [];
   let focusIds: string[] | undefined;
   let draft: RailDraft | undefined;
   let loading = true;
@@ -149,11 +150,12 @@ export function initAnnotations() {
     paint('anno-active', list);
   };
 
-  function activate(id: string | undefined) {
+  function activate(id: string | undefined, related: readonly string[] = []) {
     activeId = id;
+    relatedIds = id ? related.filter((k) => k !== id) : [];
     paintActive(undefined);
-    markers.setActive(id ? [id] : undefined);
-    if (rail.visible) rail.setActive(id);
+    markers.setActive(id ? [id, ...relatedIds] : undefined);
+    if (rail.visible) rail.setActive(id, relatedIds);
     if (panel.isOpen) panel.setActive(id);
   }
 
@@ -195,7 +197,7 @@ export function initAnnotations() {
 
     if (railOn) {
       if (forceRebuild || !rail.hasOpenForm()) {
-        rail.render({ threads: ordered, ranges, activeId, draft });
+        rail.render({ threads: ordered, ranges, activeId, relatedIds, draft });
       } else {
         rail.syncRanges(ranges, draft?.range);
       }
@@ -296,7 +298,7 @@ export function initAnnotations() {
           }
           syncViews(true, ranges.get(ids[0]));
         }
-        select(ids[0]);
+        select(ids[0], { related: ids.slice(1) });
       } else {
         openFocus(ids);
       }
@@ -346,8 +348,8 @@ export function initAnnotations() {
 
   const panelCard = (id: string) => panel.el.querySelector<HTMLElement>(`.anno-thread[data-thread-id="${CSS.escape(id)}"]`);
 
-  function select(id: string, opts: { scroll?: boolean } = {}) {
-    activate(id);
+  function select(id: string, opts: { scroll?: boolean; related?: readonly string[] } = {}) {
+    activate(id, opts.related);
     if (wide.matches) {
       if (!rail.visible) syncViews(true);
       if (opts.scroll !== false) rail.bringTextToCard(id);
@@ -529,11 +531,13 @@ export function initAnnotations() {
       pickedAt = e.timeStamp;
       trigger.hide();
       if (wide.matches) {
+        const cur = activeId ? ids.indexOf(activeId) : -1;
+        const nextId = cur >= 0 && ids.length > 1 ? ids[(cur + 1) % ids.length] : ids[0];
         if (railHidden) {
           railHidden = false;
-          syncViews(true, ranges.get(ids[0]));
+          syncViews(true, ranges.get(nextId));
         }
-        select(ids[0]);
+        select(nextId, { related: ids.filter((id) => id !== nextId) });
       } else {
         openFocus(ids);
       }

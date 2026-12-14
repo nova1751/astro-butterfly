@@ -164,7 +164,8 @@ export function createPanel(handlers: PanelHandlers) {
   function render(view: PanelView) {
     const { threads, located, draft } = view;
     count.textContent = threads.length ? String(threads.length) : '';
-    const focus = view.focusIds?.length ? threads.filter((t) => view.focusIds!.includes(t.root.id)) : [];
+    const byId = new Map(threads.map((t) => [t.root.id, t]));
+    const focus = view.focusIds?.length ? view.focusIds.map((id) => byId.get(id)).filter((t): t is Thread => Boolean(t)) : [];
     const focused = focus.length > 0 && !draft;
     el.toggleAttribute('data-focus', focused);
     backdrop.toggleAttribute('data-focus', focused);

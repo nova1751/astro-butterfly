@@ -76,7 +76,7 @@ export function commentEl(c: TkComment, body: string, onReply: () => void) {
         { class: 'anno-meta' },
         h('span', { class: 'anno-nick' }, nick),
         c.master ? h('span', { class: 'anno-master' }, '站长') : null,
-        c.ruser ? h('span', { class: 'anno-ruser' }, `回复 @${c.ruser}`) : null,
+        c.ruser && (!c.rid || c.pid !== c.rid) ? h('span', { class: 'anno-ruser' }, `回复 @${c.ruser}`) : null,
         h('time', { datetime: new Date(c.created).toISOString() }, relTime(c.created)),
       ),
       content,

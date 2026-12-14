@@ -160,8 +160,9 @@ test('wide: floating rail beside article, edge tabs only when collapsed, full em
   // wide floating rail active: right-edge markers stay hidden so prose stays clean
   await expect(page.locator('.anno-markers')).toHaveJSProperty('hidden', true);
 
-  // reply shows full (unmasked) email and survives background DOM mutations
+  // reply shows persistent target banner, full (unmasked) email, and survives background DOM mutations
   await thread.locator('[data-comment-id="c1"] .anno-actions').getByRole('button', { name: '回复' }).click();
+  await expect(thread.locator('.anno-reply-to')).toHaveText('正在回复 @测试读者');
   const who = thread.locator('.anno-identity-summary');
   await expect(who).toContainText('测试读者');
   await expect(who).toContainText('reader@example.com');
@@ -350,6 +351,8 @@ test('medium: docked right-edge drawer opens from a highlight and keeps overlapp
   await expect(panel).toBeVisible();
   await expect(panel).toHaveAttribute('data-focus', '');
   await expect(panel.locator('.anno-thread')).toHaveCount(2);
+  await expect(panel.locator('.anno-thread').first()).toHaveAttribute('data-thread-id', 'm2');
+  await expect(panel.locator('.anno-thread').first()).toHaveAttribute('data-active', '');
 
   // docked flush to the right viewport edge, compact width, zero layout shift on article
   await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
@@ -503,6 +506,49 @@ test('wide: multi-reply card collapses when inactive, folds older replies, and c
   expect((await card.boundingBox())!.height).toBeLessThanOrEqual(524);
   const scrollable = await card.locator('.anno-thread-body').evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrollable).toBe(true);
+});
+
+test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'wide layout');
+  const backend = await fakeTwikoo(page);
+  await page.goto(POST);
+  const phrase = await firstPhrase(page);
+  seed(backend, 'outer', phrase, '整段批注');
+  seed(backend, 'inner', phrase.slice(2, 7), '局部词批注');
+  await page.reload();
+
+  const outer = page.locator('.anno-rail [data-thread-id="outer"]');
+  const inner = page.locator('.anno-rail [data-thread-id="inner"]');
+  await expect(outer).toBeVisible();
+  await expect(inner).toBeVisible();
+
+  const checkSymmetry = async () => {
+    const { leftEdge, rightEdge, vw } = await page.evaluate(() => {
+      const aside = document.getElementById('aside-content')!.getBoundingClientRect();
+      const post = document.getElementById('post')!.getBoundingClientRect();
+      const rail = document.querySelector('.anno-rail .anno-thread')!.getBoundingClientRect();
+      return {
+        leftEdge: Math.min(aside.left, post.left),
+        rightEdge: rail.right,
+        vw: document.documentElement.clientWidth,
+      };
+    });
+    expect(Math.abs(leftEdge - (vw - rightEdge))).toBeLessThanOrEqual(2);
+  };
+  await checkSymmetry();
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.waitForTimeout(200);
+  await checkSymmetry();
+
+  await clickHighlight(page, phrase.slice(2, 7));
+  await expect(inner).toHaveAttribute('data-active', '');
+  await expect(outer).toHaveAttribute('data-related', '');
+  await expect(outer).not.toHaveAttribute('data-active', '');
+
+  await clickHighlight(page, phrase.slice(2, 7));
+  await expect(outer).toHaveAttribute('data-active', '');
+  await expect(inner).toHaveAttribute('data-related', '');
+  await expect(inner).not.toHaveAttribute('data-active', '');
 });
 
 test('deep link from the newest-comments card focuses the thread', async ({ page, isMobile }) => {

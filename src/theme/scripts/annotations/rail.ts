@@ -19,6 +19,7 @@ export interface RailView {
   threads: Thread[];
   ranges: ReadonlyMap<string, Range>;
   activeId?: string;
+  relatedIds?: readonly string[];
   draft?: RailDraft;
 }
 
@@ -79,6 +80,7 @@ export function createRail(handlers: RailHandlers) {
 
   function render(view: RailView) {
     activeId = view.draft ? DRAFT_ID : view.activeId;
+    const related = new Set(view.relatedIds ?? []);
     ro.disconnect();
     items = [];
     const gone: Thread[] = [];
@@ -90,11 +92,9 @@ export function createRail(handlers: RailHandlers) {
       const range = view.ranges.get(t.root.id);
       if (!range) gone.push(t);
       else {
-        items.push({
-          id: t.root.id,
-          el: threadCard(t, { orphan: false, active: t.root.id === activeId }, handlers),
-          range,
-        });
+        const card = threadCard(t, { orphan: false, active: t.root.id === activeId }, handlers);
+        card.toggleAttribute('data-related', related.has(t.root.id));
+        items.push({ id: t.root.id, el: card, range });
       }
     }
     tail = gone.length
@@ -119,11 +119,14 @@ export function createRail(handlers: RailHandlers) {
     schedule();
   }
 
-  /** Toggle active card in-place and re-align cards smoothly without rebuilding DOM. */
-  function setActive(id: string | undefined) {
+  /** Toggle active/related cards in-place and re-align cards smoothly without rebuilding DOM. */
+  function setActive(id: string | undefined, relatedIds?: readonly string[]) {
     activeId = el.querySelector('.anno-draft') ? DRAFT_ID : id;
+    const related = new Set(relatedIds ?? []);
     for (const card of el.querySelectorAll<HTMLElement>('.anno-thread')) {
-      card.toggleAttribute('data-active', card.dataset.threadId === activeId);
+      const tid = card.dataset.threadId!;
+      card.toggleAttribute('data-active', tid === activeId);
+      card.toggleAttribute('data-related', tid !== activeId && related.has(tid));
     }
     layout();
   }
@@ -134,7 +137,8 @@ export function createRail(handlers: RailHandlers) {
     const article = document.getElementById('article-container')?.getBoundingClientRect();
     if (!layoutBox || !article) return;
 
-    el.style.left = `${Math.round(layoutBox.right + scrollX + 12)}px`;
+    // .layout already carries 15px right padding, matching the 15px gap between aside and article.
+    el.style.left = `${Math.round(layoutBox.right + scrollX)}px`;
     const min = article.top + scrollY;
     const ceiling = fullNavHeight() + GAP;
 

@@ -101,22 +101,16 @@
     }
   }
 
-  /* Wide screens (>= 1360px): compact floating cards beside the article (rail.ts),
-     leaving 60px on the right edge so #rightside buttons never cover a card.
-     At >= 1880px the centered layout already has room on the right (zero shift). */
+  /* Wide screens (>= 1360px): compact floating cards beside the article (rail.ts).
+     Centre the full (.layout + .anno-rail) group symmetrically without reserving
+     a gutter for the floating #rightside toolbar; both inner and outer gaps stay equal. */
   @media (min-width: 1360px) {
     :root {
       --anno-rail-w: 280px;
     }
     html.anno-rail-on .layout {
-      max-width: min(var(--layout-max), calc(100vw - var(--anno-rail-w) - 88px));
-      margin-left: max(
-        16px,
-        min(
-          calc((100vw - var(--layout-max)) / 2),
-          calc(100vw - min(var(--layout-max), 100vw - var(--anno-rail-w) - 88px) - var(--anno-rail-w) - 72px)
-        )
-      );
+      max-width: min(var(--layout-max), calc(100% - var(--anno-rail-w) - 15px));
+      margin-left: max(0px, calc((100% - min(var(--layout-max), 100% - var(--anno-rail-w) - 15px) - var(--anno-rail-w) - 15px) / 2));
       margin-right: auto;
     }
   }
@@ -142,6 +136,11 @@
     border-color: var(--card-border);
     box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.26);
     cursor: pointer;
+  }
+  .anno-rail > .anno-thread[data-related] {
+    z-index: 1;
+    border-color: color-mix(in srgb, var(--anno-mark-line) 75%, var(--card-border));
+    box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--anno-mark);
   }
   .anno-rail > .anno-thread[data-active],
   .anno-rail > .anno-draft {
@@ -515,6 +514,15 @@
     display: grid;
     gap: 8px;
     margin-top: 8px;
+  }
+  .anno-reply-to {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .anno-reply-to strong {
+    color: var(--font-color);
+    font-weight: 600;
   }
   .anno-form textarea,
   .anno-form input {

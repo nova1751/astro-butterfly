@@ -106,6 +106,8 @@ function identityFields(profile: CardHandlers['profile']) {
 interface NoteFormOptions {
   placeholder: string;
   submitLabel: string;
+  /** Persistent reply target shown above the editor so it stays visible while typing. */
+  replyTo?: string;
   onSubmit: (text: string, identity: Identity) => Promise<void>;
   onCancel: () => void;
   handlers: Pick<CardHandlers, 'loadEmoji' | 'profile'>;
@@ -138,6 +140,7 @@ export function noteForm(o: NoteFormOptions) {
   const form = h(
     'form',
     { class: 'anno-form' },
+    o.replyTo ? h('div', { class: 'anno-reply-to' }, '正在回复 ', h('strong', {}, `@${o.replyTo}`)) : null,
     h('div', { class: 'anno-editor' }, textarea, h('div', { class: 'anno-toolbar' }, emoji.btn), emoji.pop),
     preview,
     identity.el,
@@ -196,6 +199,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
     const { form, textarea } = noteForm({
       placeholder: `回复 @${target.nick}`,
       submitLabel: '回复',
+      replyTo: target.nick,
       onSubmit: (text, id) => handlers.onSubmitReply(t, target, text, id),
       onCancel: () => slot.replaceChildren(),
       handlers,
