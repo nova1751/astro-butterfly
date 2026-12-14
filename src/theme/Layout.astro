@@ -22,8 +22,8 @@ export interface Props {
   header?: 'home' | 'page' | 'post';
   topImg?: ImageSource;
   aside?: boolean;
-  /** 'home' = full discovery sidebar; 'post' = profile/clock + sticky TOC; 'page' = profile/clock + sticky recent posts */
-  asideMode?: 'home' | 'post' | 'page';
+  /** 'home' = all 9 cards; 'post' = TOC + full discovery cards; 'archives'|'categories'|'tags'|'page' = rich sidebar skipping only self-duplicate */
+  asideMode?: 'home' | 'post' | 'archives' | 'categories' | 'tags' | 'page';
   ogType?: 'website' | 'article';
   noindex?: boolean;
   published?: Date;

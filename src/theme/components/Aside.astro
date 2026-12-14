@@ -9,31 +9,31 @@ import { formatDate } from '@/lib/date';
 import { countWords, formatCount } from '@/lib/wordcount';
 
 interface Props {
-  /** 'home' = full discovery sidebar; 'post' = profile/clock + sticky TOC; 'page' = profile/clock + sticky recent posts */
-  mode?: 'home' | 'post' | 'page';
+  /** 'home' = all 9 cards; 'post' = TOC + full discovery cards; 'archives'|'categories'|'tags'|'page' = rich sidebar skipping only self-duplicate */
+  mode?: 'home' | 'post' | 'archives' | 'categories' | 'tags' | 'page';
 }
 const { mode = 'home' } = Astro.props;
 
 const posts = await getPosts();
 const [tags, cats] = await Promise.all([getTags(), getCategories()]);
-// Layout always forwards this slot, so `Astro.slots.has` is true on every page; only a
-// page that actually puts something in it (the post TOC) gets a dedicated sticky slot.
 const sticky = Astro.slots.has('sticky') ? (await Astro.slots.render('sticky')).trim() : '';
 const hasSticky = sticky !== '';
-const isHome = mode === 'home';
-const isBarePost = mode === 'post' && !hasSticky;
 
-const showRecent = isHome || mode === 'page';
+const showNewest = mode === 'home' || mode === 'post';
+const showCategories = mode !== 'categories';
+const showTags = mode !== 'tags';
+const showArchives = mode !== 'archives';
+const showWebinfo = mode === 'home';
 
-const recent = showRecent ? [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts) : [];
+const recent = [...posts].sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime()).slice(0, aside.recentPosts);
 
 const [avatar, ...thumbs] = await Promise.all([
   optimize(site.avatar, imagePresets.avatar),
   ...recent.map((p) => optimize(coverOf(p), imagePresets.thumb)),
 ]);
 
-// top-level categories, most posts first (home sidebar only)
-const topCats = isHome
+// top-level categories, most posts first
+const topCats = showCategories
   ? cats
       .filter((c) => c.path.length === 1)
       .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name))
@@ -43,7 +43,7 @@ const topCats = isHome
 // tag cloud: size & colour by frequency (deterministic, unlike Butterfly's random order)
 const maxCount = Math.max(...tags.map((t) => t.posts.length));
 const minCount = Math.min(...tags.map((t) => t.posts.length));
-const cloud = isHome
+const cloud = showTags
   ? [...tags]
       .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name))
       .slice(0, aside.tags)
@@ -54,203 +54,137 @@ const cloud = isHome
       })
   : [];
 
-const months = isHome ? groupByMonth(posts).slice(0, aside.archives) : [];
+const months = showArchives ? groupByMonth(posts).slice(0, aside.archives) : [];
 const MONTH_NAMES = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 
-const totalWords = isHome ? posts.reduce((n, p) => n + countWords(p.body ?? '').words, 0) : 0;
-const runDays = isHome ? Math.floor((Date.now() - new Date(`${site.publishDate}T00:00:00+08:00`).getTime()) / 86_400_000) : 0;
-const buildDate = isHome ? formatDate(new Date()) : '';
+const totalWords = showWebinfo ? posts.reduce((n, p) => n + countWords(p.body ?? '').words, 0) : 0;
+const runDays = showWebinfo ? Math.floor((Date.now() - new Date(`${site.publishDate}T00:00:00+08:00`).getTime()) / 86_400_000) : 0;
+const buildDate = showWebinfo ? formatDate(new Date()) : '';
 ---
 
 <aside id="aside-content" aria-label="侧栏">
-  {
-    isBarePost ? (
-      <div class="sticky_layout">
-        <section class="card card-widget card-info">
-          <div class="avatar-img">
-            <img src={avatar.src} srcset={avatar.srcset} alt={site.author} width="110" height="110" decoding="async" />
-          </div>
-          <div class="author-info__name">{site.author}</div>
-          <div class="author-info__description">{site.description}</div>
-          <div class="card-info-data">
-            <a href={url('/archives/')}><span class="headline">文章</span><span class="length-num">{posts.length}</span></a>
-            <a href={url('/tags/')}><span class="headline">标签</span><span class="length-num">{tags.length}</span></a>
-            <a href={url('/categories/')}><span class="headline">分类</span><span class="length-num">{cats.length}</span></a>
-          </div>
-          <a class="btn follow-btn" href={aside.followMe.href} target="_blank" rel="noopener">
-            <Icon name={aside.followMe.icon} />
-            <span>{aside.followMe.text}</span>
+  <section class="card card-widget card-info">
+    <div class="avatar-img">
+      <img src={avatar.src} srcset={avatar.srcset} alt={site.author} width="110" height="110" decoding="async" />
+    </div>
+    <div class="author-info__name">{site.author}</div>
+    <div class="author-info__description">{site.description}</div>
+    <div class="card-info-data">
+      <a href={url('/archives/')}><span class="headline">文章</span><span class="length-num">{posts.length}</span></a>
+      <a href={url('/tags/')}><span class="headline">标签</span><span class="length-num">{tags.length}</span></a>
+      <a href={url('/categories/')}><span class="headline">分类</span><span class="length-num">{cats.length}</span></a>
+    </div>
+    <a class="btn follow-btn" href={aside.followMe.href} target="_blank" rel="noopener">
+      <Icon name={aside.followMe.icon} />
+      <span>{aside.followMe.text}</span>
+    </a>
+    <div class="card-info-social-icons">
+      {
+        social.map((s) => (
+          <a class="social-icon" href={url(s.href)} title={s.label} aria-label={s.label} target={s.href.startsWith('http') ? '_blank' : undefined} rel="noopener" style={`--c:${s.color}`}>
+            <Icon name={s.icon} />
           </a>
-          <div class="card-info-social-icons">
-            {
-              social.map((s) => (
-                <a class="social-icon" href={url(s.href)} title={s.label} aria-label={s.label} target={s.href.startsWith('http') ? '_blank' : undefined} rel="noopener" style={`--c:${s.color}`}>
-                  <Icon name={s.icon} />
-                </a>
-              ))
-            }
-          </div>
-        </section>
+        ))
+      }
+    </div>
+  </section>
 
-        <section class="card card-widget card-announcement">
-          <h2 class="item-headline"><Icon name="fa6-solid:bullhorn" class="announce-icon" /><span>公告</span></h2>
-          <div class="announcement_content" set:html={aside.announcement} />
-        </section>
+  <section class="card card-widget card-announcement">
+    <h2 class="item-headline"><Icon name="fa6-solid:bullhorn" class="announce-icon" /><span>公告</span></h2>
+    <div class="announcement_content" set:html={aside.announcement} />
+  </section>
 
-        <slot name="top" />
+  <slot name="top" />
 
-        {clock.enable && <ClockWidget />}
-      </div>
-    ) : (
-      <>
-        <section class="card card-widget card-info">
-          <div class="avatar-img">
-            <img src={avatar.src} srcset={avatar.srcset} alt={site.author} width="110" height="110" decoding="async" />
-          </div>
-          <div class="author-info__name">{site.author}</div>
-          <div class="author-info__description">{site.description}</div>
-          <div class="card-info-data">
-            <a href={url('/archives/')}><span class="headline">文章</span><span class="length-num">{posts.length}</span></a>
-            <a href={url('/tags/')}><span class="headline">标签</span><span class="length-num">{tags.length}</span></a>
-            <a href={url('/categories/')}><span class="headline">分类</span><span class="length-num">{cats.length}</span></a>
-          </div>
-          <a class="btn follow-btn" href={aside.followMe.href} target="_blank" rel="noopener">
-            <Icon name={aside.followMe.icon} />
-            <span>{aside.followMe.text}</span>
-          </a>
-          <div class="card-info-social-icons">
-            {
-              social.map((s) => (
-                <a class="social-icon" href={url(s.href)} title={s.label} aria-label={s.label} target={s.href.startsWith('http') ? '_blank' : undefined} rel="noopener" style={`--c:${s.color}`}>
-                  <Icon name={s.icon} />
-                </a>
-              ))
-            }
-          </div>
-        </section>
+  <div class="sticky_layout">
+    {hasSticky && <Fragment set:html={sticky} />}
 
-        <section class="card card-widget card-announcement">
-          <h2 class="item-headline"><Icon name="fa6-solid:bullhorn" class="announce-icon" /><span>公告</span></h2>
-          <div class="announcement_content" set:html={aside.announcement} />
-        </section>
+    {clock.enable && <ClockWidget />}
 
-        <slot name="top" />
-
-        {!isHome && clock.enable && <ClockWidget />}
-
-        {mode === 'post' && hasSticky && (
-          <div class="sticky_layout">
-            <Fragment set:html={sticky} />
-          </div>
-        )}
-
-        {mode === 'page' && (
-          <div class="sticky_layout">
-            <section class="card card-widget card-recent-post">
-              <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
-              <ul class="aside-list">
-                {
-                  recent.map((p, i) => (
-                    <li class="aside-list-item">
-                      <a class="thumbnail" href={postUrl(p)} title={p.data.title} tabindex="-1" aria-hidden="true">
-                        <img src={thumbs[i].src} srcset={thumbs[i].srcset} alt="" loading="lazy" decoding="async" width="64" height="64" />
-                      </a>
-                      <div class="content">
-                        <a class="title line-clamp-2" href={postUrl(p)} title={p.data.title}>{p.data.title}</a>
-                        <time datetime={p.data.updated.toISOString()}>{formatDate(p.data.updated)}</time>
-                      </div>
-                    </li>
-                  ))
-                }
-              </ul>
-            </section>
-          </div>
-        )}
-
-        {isHome && (
-          <div class="sticky_layout">
-            {clock.enable && <ClockWidget />}
-
-            <section class="card card-widget card-recent-post">
-              <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
-              <ul class="aside-list">
-                {
-                  recent.map((p, i) => (
-                    <li class="aside-list-item">
-                      <a class="thumbnail" href={postUrl(p)} title={p.data.title} tabindex="-1" aria-hidden="true">
-                        <img src={thumbs[i].src} srcset={thumbs[i].srcset} alt="" loading="lazy" decoding="async" width="64" height="64" />
-                      </a>
-                      <div class="content">
-                        <a class="title line-clamp-2" href={postUrl(p)} title={p.data.title}>{p.data.title}</a>
-                        <time datetime={p.data.updated.toISOString()}>{formatDate(p.data.updated)}</time>
-                      </div>
-                    </li>
-                  ))
-                }
-              </ul>
-            </section>
-
-            {comments.twikoo.envId && (
-              <section class="card card-widget card-newest-comments" data-newest-comments data-twikoo-env={comments.twikoo.envId}>
-                <h2 class="item-headline"><Icon name="fa6-solid:comment-dots" /><span>最新评论</span></h2>
-                <ul class="aside-list" aria-live="polite"><li class="aside-list-empty">正在加载…</li></ul>
-              </section>
-            )}
-
-            <section class="card card-widget card-categories">
-              <h2 class="item-headline"><Icon name="fa6-solid:folder-open" /><span>分类</span></h2>
-              <ul class="card-list">
-                {topCats.map((c) => (
-                  <li>
-                    <a href={c.url}><span class="card-list-name">{c.name}</span><span class="card-list-count">{c.posts.length}</span></a>
-                  </li>
-                ))}
-              </ul>
-              {cats.length > aside.categories && <a class="card-more" href={url('/categories/')}>查看更多</a>}
-            </section>
-
-            <section class="card card-widget card-tags">
-              <h2 class="item-headline"><Icon name="fa6-solid:tags" /><span>标签</span></h2>
-              <div class="card-tag-cloud">
-                {cloud.map((t) => (
-                  <a href={t.url} style={`font-size:${t.size}em;color:color-mix(in oklch, var(--theme-pink) ${t.mix}%, var(--theme-color))`} title={`${t.name}（${t.posts.length}）`}>
-                    {t.name}
-                  </a>
-                ))}
+    <section class="card card-widget card-recent-post">
+      <h2 class="item-headline"><Icon name="fa6-solid:clock-rotate-left" /><span>最新文章</span></h2>
+      <ul class="aside-list">
+        {
+          recent.map((p, i) => (
+            <li class="aside-list-item">
+              <a class="thumbnail" href={postUrl(p)} title={p.data.title} tabindex="-1" aria-hidden="true">
+                <img src={thumbs[i].src} srcset={thumbs[i].srcset} alt="" loading="lazy" decoding="async" width="64" height="64" />
+              </a>
+              <div class="content">
+                <a class="title line-clamp-2" href={postUrl(p)} title={p.data.title}>{p.data.title}</a>
+                <time datetime={p.data.updated.toISOString()}>{formatDate(p.data.updated)}</time>
               </div>
-            </section>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
 
-            <section class="card card-widget card-archives">
-              <h2 class="item-headline"><Icon name="fa6-solid:box-archive" /><span>归档</span></h2>
-              <ul class="card-list">
-                {months.map((m) => (
-                  <li>
-                    <a href={url(`/archives/${m.year}/${m.month}/`)}>
-                      <span class="card-list-name">{`${MONTH_NAMES[Number(m.month) - 1]} ${m.year}`}</span>
-                      <span class="card-list-count">{m.posts.length}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <a class="card-more" href={url('/archives/')}>查看更多</a>
-            </section>
+    {showNewest && comments.twikoo.envId && (
+      <section class="card card-widget card-newest-comments" data-newest-comments data-twikoo-env={comments.twikoo.envId}>
+        <h2 class="item-headline"><Icon name="fa6-solid:comment-dots" /><span>最新评论</span></h2>
+        <ul class="aside-list" aria-live="polite"><li class="aside-list-empty">正在加载…</li></ul>
+      </section>
+    )}
 
-            <section class="card card-widget card-webinfo">
-              <h2 class="item-headline"><Icon name="fa6-solid:chart-line" /><span>网站资讯</span></h2>
-              <dl class="webinfo">
-                <div><dt>文章数目</dt><dd>{posts.length}</dd></div>
-                <div><dt>已运行时间</dt><dd>{runDays} 天</dd></div>
-                <div><dt>本站总字数</dt><dd>{formatCount(totalWords)}</dd></div>
-                {features.busuanzi && <div><dt>本站访客数</dt><dd><span data-bsz="site_uv" aria-busy="true">…</span></dd></div>}
-                {features.busuanzi && <div><dt>本站总访问量</dt><dd><span data-bsz="site_pv" aria-busy="true">…</span></dd></div>}
-                <div><dt>最后更新时间</dt><dd><time datetime={buildDate}>{buildDate}</time></dd></div>
-              </dl>
-            </section>
-          </div>
-        )}
-      </>
-    )
-  }
+    {showCategories && (
+      <section class="card card-widget card-categories">
+        <h2 class="item-headline"><Icon name="fa6-solid:folder-open" /><span>分类</span></h2>
+        <ul class="card-list">
+          {topCats.map((c) => (
+            <li>
+              <a href={c.url}><span class="card-list-name">{c.name}</span><span class="card-list-count">{c.posts.length}</span></a>
+            </li>
+          ))}
+        </ul>
+        {cats.length > aside.categories && <a class="card-more" href={url('/categories/')}>查看更多</a>}
+      </section>
+    )}
+
+    {showTags && (
+      <section class="card card-widget card-tags">
+        <h2 class="item-headline"><Icon name="fa6-solid:tags" /><span>标签</span></h2>
+        <div class="card-tag-cloud">
+          {cloud.map((t) => (
+            <a href={t.url} style={`font-size:${t.size}em;color:color-mix(in oklch, var(--theme-pink) ${t.mix}%, var(--theme-color))`} title={`${t.name}（${t.posts.length}）`}>
+              {t.name}
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {showArchives && (
+      <section class="card card-widget card-archives">
+        <h2 class="item-headline"><Icon name="fa6-solid:box-archive" /><span>归档</span></h2>
+        <ul class="card-list">
+          {months.map((m) => (
+            <li>
+              <a href={url(`/archives/${m.year}/${m.month}/`)}>
+                <span class="card-list-name">{`${MONTH_NAMES[Number(m.month) - 1]} ${m.year}`}</span>
+                <span class="card-list-count">{m.posts.length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a class="card-more" href={url('/archives/')}>查看更多</a>
+      </section>
+    )}
+
+    {showWebinfo && (
+      <section class="card card-widget card-webinfo">
+        <h2 class="item-headline"><Icon name="fa6-solid:chart-line" /><span>网站资讯</span></h2>
+        <dl class="webinfo">
+          <div><dt>文章数目</dt><dd>{posts.length}</dd></div>
+          <div><dt>已运行时间</dt><dd>{runDays} 天</dd></div>
+          <div><dt>本站总字数</dt><dd>{formatCount(totalWords)}</dd></div>
+          {features.busuanzi && <div><dt>本站访客数</dt><dd><span data-bsz="site_uv" aria-busy="true">…</span></dd></div>}
+          {features.busuanzi && <div><dt>本站总访问量</dt><dd><span data-bsz="site_pv" aria-busy="true">…</span></dd></div>}
+          <div><dt>最后更新时间</dt><dd><time datetime={buildDate}>{buildDate}</time></dd></div>
+        </dl>
+      </section>
+    )}
+  </div>
 </aside>
 
 <style>
