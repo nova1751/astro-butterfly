@@ -119,41 +119,49 @@
     position: absolute;
     top: 0;
     z-index: 20;
-    width: var(--anno-rail-w, 280px);
+    /* Horizontal slack preserves focus rings & shadows while clipping cards pushed above #post */
+    width: calc(var(--anno-rail-w, 280px) + 32px);
+    margin-left: -16px;
+    overflow: clip;
     font-size: 0.88rem;
   }
-  .anno-rail > * {
+  .anno-rail-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .anno-rail-track > * {
     position: absolute;
-    left: 0;
+    left: 16px;
     width: var(--anno-rail-w, 280px);
     margin: 0;
     transition: top 0.22s var(--ease, ease);
   }
-  .anno-rail > .anno-thread,
-  .anno-rail > .anno-draft {
+  .anno-rail-track > .anno-thread,
+  .anno-rail-track > .anno-draft {
     padding: 9px 11px;
     background: var(--card-solid-bg);
     border-color: var(--card-border);
     box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.26);
     cursor: pointer;
   }
-  .anno-rail > .anno-thread[data-related] {
+  .anno-rail-track > .anno-thread[data-related] {
     z-index: 1;
     border-color: color-mix(in srgb, var(--anno-mark-line) 75%, var(--card-border));
     box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--anno-mark);
   }
-  .anno-rail > .anno-thread[data-active],
-  .anno-rail > .anno-draft {
+  .anno-rail-track > .anno-thread[data-active],
+  .anno-rail-track > .anno-draft {
     z-index: 2;
     border-color: var(--anno-mark-line);
     box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.34), 0 0 0 3px var(--anno-mark);
     cursor: auto;
   }
-  .anno-rail > .anno-draft {
+  .anno-rail-track > .anno-draft {
     border-color: var(--theme-color);
     box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.34), 0 0 0 3px var(--theme-soft);
   }
-  .anno-rail > .anno-orphans-title {
+  .anno-rail-track > .anno-orphans-title {
     margin: 0;
   }
 

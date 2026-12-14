@@ -447,17 +447,11 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
 });
 
-test('wide: all replies render expanded in document coordinates and cards never overlap or enter the hero', async ({ page, isMobile }) => {
+test('wide: clicking a later card aligns it by pushing earlier cards up, and scrolling up at page top rolls clipped cards back', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
-  const [p1, p2] = await page.evaluate(() => {
-    const found: string[] = [];
-    for (const p of document.querySelectorAll('#article-container > p'))
-      for (const n of p.childNodes)
-        if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 20) found.push(n.textContent!.trim().slice(2, 12));
-    return [found[0], found[1]];
-  });
+  const p1 = await firstPhrase(page);
   seed(backend, 'multi', p1, '主批注：这段很有意思');
   for (let i = 1; i <= 6; i++) {
     backend.comments.push({
@@ -466,13 +460,13 @@ test('wide: all replies render expanded in document coordinates and cards never 
       avatar: '',
       url: `${POST}#annotations`,
       created: 100 + i,
-      comment: `<p>第 ${i} 条回复：验证所有回复默认展开、不折叠，且不会遮挡下一张卡片。</p>`,
+      comment: `<p>第 ${i} 条回复：验证所有回复默认展开、不折叠，点后面卡片时把前面顶上去并在页顶滚回。</p>`,
       pid: i === 1 ? 'multi' : `mr${i - 1}`,
       rid: 'multi',
       ruser: i === 1 ? '读者' : `读者${i - 1}`,
     });
   }
-  seed(backend, 'next', p2, '紧随其后的第二条批注');
+  seed(backend, 'next', p1.slice(1, 6), '同一处的第二条批注');
   await page.reload();
 
   const c1 = page.locator('.anno-rail [data-thread-id="multi"]');
@@ -480,32 +474,45 @@ test('wide: all replies render expanded in document coordinates and cards never 
   await expect(c1).toBeVisible();
   await expect(c2).toBeVisible();
   await expect(c1.locator('.anno-replies .anno-comment')).toHaveCount(6);
-  await expect(c1.locator('[data-comment-id="mr1"]')).toBeVisible();
-  await expect(c1.locator('[data-comment-id="mr6"]')).toBeVisible();
 
-  const { textY, quoteY, b1, b2, postTop } = await page.evaluate((phrase) => {
+  const { textY, q1Y, b1, b2 } = await page.evaluate((phrase) => {
     const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
     const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!;
     const e2 = document.querySelector('.anno-rail [data-thread-id="next"]')!;
     return {
       textY: r.top,
-      quoteY: e1.querySelector('.anno-quote')!.getBoundingClientRect().top,
+      q1Y: e1.querySelector('.anno-quote')!.getBoundingClientRect().top,
       b1: e1.getBoundingClientRect(),
       b2: e2.getBoundingClientRect(),
-      postTop: (document.getElementById('post') ?? document.getElementById('article-container'))!.getBoundingClientRect().top,
     };
   }, p1);
-  expect(Math.abs(textY - quoteY)).toBeLessThanOrEqual(4);
+  expect(Math.abs(textY - q1Y)).toBeLessThanOrEqual(4);
   expect(b2.top).toBeGreaterThanOrEqual(b1.bottom + 8);
-  expect(b1.top).toBeGreaterThanOrEqual(postTop - 1);
 
   await c2.locator('.anno-quote').click();
-  await page.waitForTimeout(300);
-  const { c1Top, curPostTop } = await page.evaluate(() => ({
-    c1Top: document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect().top,
-    curPostTop: (document.getElementById('post') ?? document.getElementById('article-container'))!.getBoundingClientRect().top,
-  }));
-  expect(c1Top).toBeGreaterThanOrEqual(curPostTop - 1);
+  await page.waitForTimeout(350);
+  const pushed = await page.evaluate((phrase) => {
+    const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
+    const rail = document.querySelector('.anno-rail')!.getBoundingClientRect();
+    const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect();
+    const q2 = document.querySelector('.anno-rail [data-thread-id="next"] .anno-quote')!.getBoundingClientRect();
+    return { textY: r.top, q2Y: q2.top, c1Top: e1.top, railTop: rail.top };
+  }, p1.slice(1, 6));
+  expect(Math.abs(pushed.textY - pushed.q2Y)).toBeLessThanOrEqual(4);
+  expect(pushed.c1Top).toBeLessThan(pushed.railTop);
+
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.mouse.move(400, 300);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -250);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const rail = document.querySelector('.anno-rail')!.getBoundingClientRect();
+        const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect();
+        return Math.round(e1.top - rail.top);
+      }),
+    )
+    .toBeGreaterThanOrEqual(-1);
 });
 
 test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {
