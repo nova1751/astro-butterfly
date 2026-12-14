@@ -472,7 +472,7 @@ export function initAnnotations() {
       if (wide.matches) {
         railHidden = false;
         syncViews(true);
-        rail.draftTextarea()?.focus({ preventScroll: true });
+        rail.draftInput()?.focus({ preventScroll: true });
         requestAnimationFrame(() => rail.ensureVisible('__draft'));
         return;
       }
@@ -489,7 +489,7 @@ export function initAnnotations() {
   article.addEventListener(
     'click',
     (e) => {
-      if (!getSelection()?.isCollapsed || (e.target as Element).closest('a, button, input, textarea, summary, label')) return;
+      if (!getSelection()?.isCollapsed || (e.target as Element).closest('a, button, input, textarea, summary, label, [contenteditable]')) return;
       const ids = hitAll(e.clientX, e.clientY);
       if (!ids.length) return;
       pickedAt = e.timeStamp;

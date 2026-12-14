@@ -7,6 +7,7 @@
  */
 import { MAX_QUOTE, type TextAnchor } from './anchor';
 import { loadIdentity, saveIdentity, type Identity, type Thread, type TkComment } from './api';
+import { noteEditor } from './editor';
 import { emojiButton, type Emoji } from './emoji';
 import { icon } from './icons';
 import { commentEl, h } from './render';
@@ -109,16 +110,17 @@ interface NoteFormOptions {
 }
 
 export function noteForm(o: NoteFormOptions) {
-  const textarea = h('textarea', { placeholder: o.placeholder, maxlength: String(MAX_NOTE), rows: '3', required: true, 'aria-label': o.placeholder });
+  const editor = noteEditor(o.placeholder, MAX_NOTE);
+  const input = editor.el;
   const identity = identityFields(o.handlers.profile);
-  const emoji = emojiButton(textarea, o.handlers.loadEmoji);
+  const emoji = emojiButton(editor.insertEmoji, o.handlers.loadEmoji);
   const error = h('p', { class: 'anno-form-error', role: 'alert', hidden: true });
   const submit = h('button', { type: 'submit', class: 'anno-btn anno-btn-primary' }, o.submitLabel);
   const cancel = h('button', { type: 'button', class: 'anno-btn' }, '取消');
   const form = h(
     'form',
     { class: 'anno-form' },
-    h('div', { class: 'anno-editor' }, textarea, h('div', { class: 'anno-toolbar' }, emoji.btn), emoji.pop),
+    h('div', { class: 'anno-editor' }, input, h('div', { class: 'anno-toolbar' }, emoji.btn), emoji.pop),
     identity.el,
     error,
     h('div', { class: 'anno-form-actions' }, cancel, submit),
@@ -128,8 +130,11 @@ export function noteForm(o: NoteFormOptions) {
     error.hidden = false;
   };
   cancel.addEventListener('click', o.onCancel);
-  textarea.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
     // first Escape closes the emoji picker, the next one the panel
     if (e.key === 'Escape' && !emoji.pop.hidden) {
       e.preventDefault();
@@ -140,7 +145,7 @@ export function noteForm(o: NoteFormOptions) {
     e.preventDefault();
     emoji.close();
     error.hidden = true;
-    const text = textarea.value.trim();
+    const text = editor.value().trim();
     if (!text) return fail('写点什么再发布吧');
     const id = identity.read();
     if (typeof id === 'string') return fail(id);
@@ -155,7 +160,7 @@ export function noteForm(o: NoteFormOptions) {
       form.removeAttribute('aria-busy');
     }
   });
-  return { form, textarea };
+  return { form, input };
 }
 
 /** Only one reply form open at a time inside the panel. */
@@ -172,7 +177,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
   const openReply = (target: TkComment) => {
     if (openSlot !== slot) openSlot?.replaceChildren();
     openSlot = slot;
-    const { form, textarea } = noteForm({
+    const { form, input } = noteForm({
       placeholder: `回复 @${target.nick}`,
       submitLabel: '回复',
       onSubmit: (text, id) => handlers.onSubmitReply(t, target, text, id),
@@ -180,7 +185,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
       handlers,
     });
     slot.replaceChildren(form);
-    textarea.focus({ preventScroll: true });
+    input.focus({ preventScroll: true });
     if (!handlers.onOpenReply?.(t.root.id)) slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
 
@@ -206,7 +211,7 @@ export function threadCard(t: Thread, o: ThreadCardOptions, handlers: CardHandle
 
 /** Composer card for a new annotation on selected text. */
 export function draftCard(anchor: TextAnchor, handlers: CardHandlers) {
-  const { form, textarea } = noteForm({
+  const { form, input } = noteForm({
     placeholder: '写下你的批注…',
     submitLabel: '发布批注',
     onSubmit: handlers.onSubmitDraft,
@@ -220,5 +225,5 @@ export function draftCard(anchor: TextAnchor, handlers: CardHandlers) {
     h('div', { class: 'anno-quote' }, long ? `${anchor.exact.slice(0, MAX_QUOTE)}…` : anchor.exact),
     form,
   );
-  return { el, textarea };
+  return { el, input };
 }

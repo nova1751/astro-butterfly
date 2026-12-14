@@ -451,7 +451,7 @@
     gap: 8px;
     margin-top: 8px;
   }
-  .anno-form textarea,
+  .anno-form .anno-input,
   .anno-form input {
     width: 100%;
     padding: 6px 10px;
@@ -460,11 +460,26 @@
     background: transparent;
     font-size: 0.88rem;
   }
-  .anno-form textarea {
+  .anno-form .anno-input {
     min-height: 76px;
-    resize: vertical;
+    max-height: 240px;
+    overflow-y: auto;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
   }
-  .anno-form :is(textarea, input):focus-visible {
+  .anno-input:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .anno-input img.tk-owo-emotion {
+    height: 1.9em;
+    margin: 0 1px;
+    vertical-align: middle;
+  }
+  .anno-form :is(.anno-input, input):focus-visible {
     border-color: var(--theme-color);
     outline: none;
   }
@@ -476,8 +491,9 @@
   .anno-editor:focus-within {
     border-color: var(--theme-color);
   }
-  .anno-form .anno-editor textarea {
+  .anno-form .anno-editor .anno-input {
     display: block;
+    outline: none;
     border: 0;
     border-radius: 8px 8px 0 0;
   }
@@ -696,7 +712,7 @@
 
   /* Touch: 16px fields so iOS doesn't zoom the page on focus; finger-sized targets */
   @media (pointer: coarse), (hover: none) {
-    .anno-form textarea,
+    .anno-form .anno-input,
     .anno-form input {
       font-size: 16px;
     }

@@ -1,7 +1,8 @@
 /**
  * Emoji for annotation comments, from the same EMOTION_CDN packs (OwO format,
  * comma separated) as the Twikoo comment box. Text emoji are inserted as is;
- * image emoji as `:name:`, turned into images by textToHtml when publishing.
+ * image emoji as inline images, serialised to `:name:` by the editor and turned
+ * back into images by textToHtml when publishing.
  */
 import type { EmojiImages, TkConfig } from './api';
 import { icon } from './icons';
@@ -16,7 +17,7 @@ interface OwoItem {
 type OwoData = Record<string, { type?: string; container?: OwoItem[] }>;
 
 export interface EmojiItem {
-  /** What goes into the textarea */
+  /** Text inserted for text emoji (image emoji insert their image) */
   insert: string;
   /** Tooltip */
   title: string;
@@ -83,29 +84,23 @@ export function loadEmoji(config: TkConfig): Promise<Emoji> {
   return cache.value;
 }
 
-function insertAtCaret(textarea: HTMLTextAreaElement, text: string) {
-  const { selectionStart: s, selectionEnd: e, value } = textarea;
-  const max = textarea.maxLength > 0 ? textarea.maxLength : Infinity;
-  if (value.length - (e - s) + text.length > max) return;
-  textarea.setRangeText(text, s, e, 'end');
-  textarea.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
 /** Smiley button + popover with one tab per pack. */
-export function emojiButton(textarea: HTMLTextAreaElement, load: () => Promise<Emoji>) {
+export function emojiButton(insert: (item: EmojiItem) => void, load: () => Promise<Emoji>) {
   const btn = h('button', { type: 'button', class: 'anno-tool', title: '表情', 'aria-label': '插入表情', 'aria-expanded': 'false' }, icon('smile'));
   const grid = h('div', { class: 'anno-emoji-grid', role: 'listbox', 'aria-label': '表情' });
   const tabs = h('div', { class: 'anno-emoji-tabs', role: 'tablist' });
   const pop = h('div', { class: 'anno-emoji', hidden: true }, grid, tabs);
   let packs: EmojiPack[] = [];
+  let shown: EmojiItem[] = [];
 
   const show = (i: number) => {
     for (const [n, t] of [...tabs.children].entries()) t.setAttribute('aria-selected', String(n === i));
     const pack = packs[i];
     grid.dataset.image = String(pack.image);
+    shown = pack.items;
     grid.replaceChildren(
-      ...pack.items.map((it) => {
-        const b = h('button', { type: 'button', class: 'anno-emoji-item', title: it.title, 'aria-label': it.title, 'data-insert': it.insert, role: 'option' });
+      ...pack.items.map((it, n) => {
+        const b = h('button', { type: 'button', class: 'anno-emoji-item', title: it.title, 'aria-label': it.title, 'data-index': String(n), role: 'option' });
         b.append(it.src ? h('img', { src: it.src, alt: it.title, loading: 'lazy', referrerpolicy: 'no-referrer' }) : (it.label ?? ''));
         return b;
       }),
@@ -131,9 +126,8 @@ export function emojiButton(textarea: HTMLTextAreaElement, load: () => Promise<E
   btn.addEventListener('click', () => void toggle());
   grid.addEventListener('click', (e) => {
     const item = (e.target as Element).closest<HTMLElement>('.anno-emoji-item');
-    if (!item?.dataset.insert) return;
-    insertAtCaret(textarea, item.dataset.insert);
-    textarea.focus();
+    const it = item && shown[Number(item.dataset.index)];
+    if (it) insert(it);
   });
   pop.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -141,7 +135,7 @@ export function emojiButton(textarea: HTMLTextAreaElement, load: () => Promise<E
     void toggle(false);
     btn.focus();
   });
-  // keep the textarea selection when picking with the mouse
+  // keep the editor selection when picking with the mouse
   pop.addEventListener('mousedown', (e) => e.preventDefault());
   return { btn, pop, close: () => void toggle(false) };
 }

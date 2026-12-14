@@ -7,6 +7,7 @@
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
 import { draftCard, threadCard, type CardHandlers } from './cards';
+import { editorValue } from './editor';
 import { icon } from './icons';
 import { h } from './render';
 
@@ -100,7 +101,7 @@ export function createPanel(handlers: PanelHandlers) {
     if (!phone.matches || e.touches.length !== 1) return;
     const target = e.target as Element;
     const onHeader = Boolean(target.closest('.anno-sheet-handle, .anno-header'));
-    const atTop = body.scrollTop <= 0 && !target.closest('textarea, input');
+    const atTop = body.scrollTop <= 0 && !target.closest('textarea, input, [contenteditable]');
     if (!onHeader && !atTop) return;
     dragY0 = e.touches[0].clientY;
     dragT0 = e.timeStamp;
@@ -152,7 +153,7 @@ export function createPanel(handlers: PanelHandlers) {
 
   const hasOpenForm = () => Boolean(body.querySelector('.anno-form'));
   const hasUnsavedInput = () =>
-    [...body.querySelectorAll<HTMLTextAreaElement>('.anno-form textarea')].some((t) => t.value.trim().length > 0);
+    [...body.querySelectorAll('.anno-form .anno-input')].some((t) => editorValue(t).trim().length > 0);
 
   function render(view: PanelView) {
     const { threads, located, draft } = view;
@@ -209,7 +210,7 @@ export function createPanel(handlers: PanelHandlers) {
       backdrop.hidden = false;
       document.documentElement.classList.add('anno-open');
       trackKeyboard(true);
-      const target = focus === 'draft' ? body.querySelector<HTMLElement>('.anno-draft textarea') : el.querySelector<HTMLElement>('#anno-title');
+      const target = focus === 'draft' ? body.querySelector<HTMLElement>('.anno-draft .anno-input') : el.querySelector<HTMLElement>('#anno-title');
       target?.focus({ preventScroll: true });
     },
     close: hide,
