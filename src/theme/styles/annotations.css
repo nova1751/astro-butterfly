@@ -652,15 +652,13 @@
     color: color-mix(in srgb, var(--c-red) 74%, white);
   }
   .anno-preview {
-    padding: 6px 10px;
+    min-height: 44px;
+    padding: 6px 12px;
     border: 1px dashed var(--light-grey);
     border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
     font-size: 0.88rem;
     overflow-wrap: anywhere;
-  }
-  .anno-btn[aria-pressed='true'] {
-    border-color: var(--link-color);
-    color: var(--link-color);
   }
   .anno-form-actions {
     display: flex;
@@ -668,14 +666,30 @@
     gap: 8px;
   }
   .anno-btn {
-    padding: 5px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 14px;
     border: 1px solid var(--light-grey);
     border-radius: var(--radius-sm);
-    font-size: 0.85rem;
+    background: var(--surface-subtle);
+    color: var(--font-color);
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1;
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
   .anno-btn:hover:not(:disabled) {
-    background: var(--anno-soft);
+    border-color: color-mix(in srgb, var(--link-color) 50%, transparent);
+    background: var(--theme-soft);
+    color: var(--link-color);
+  }
+  .anno-btn[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--link-color) 65%, transparent);
+    background: var(--theme-soft);
+    color: var(--link-color);
+    font-weight: 600;
   }
   .anno-btn-primary {
     border-color: var(--theme-color);
@@ -685,6 +699,13 @@
   .anno-btn-primary:hover:not(:disabled) {
     border-color: var(--btn-hover-color);
     background: var(--btn-hover-color);
+    color: #fff;
+  }
+  .anno-btn-primary:disabled {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--theme-color) 55%, transparent);
+    color: rgba(255, 255, 255, 0.72);
+    opacity: 1;
   }
   .anno-btn:disabled {
     opacity: 0.6;
@@ -772,7 +793,8 @@
       min-height: 32px;
     }
     .anno-btn {
-      padding: 8px 18px;
+      height: 36px;
+      padding: 0 16px;
     }
     .anno-trigger {
       padding: 8px 18px;

@@ -69,6 +69,22 @@ const { path } = Astro.props;
     border-radius: var(--radius-sm);
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
+  /* Match annotation composer buttons (.anno-btn / .anno-btn-primary) pixel for pixel */
+  #twikoo :global(.tk-submit .tk-row.actions .tk-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 14px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+  #twikoo :global(.tk-button:not(.tk-button--primary):not(.tk-button--text)) {
+    border-color: var(--light-grey);
+    background-color: var(--surface-subtle);
+    color: var(--font-color);
+  }
   #twikoo :global(:is(.tk-button--primary, .el-button--primary)) {
     border-color: var(--theme-color);
     background: var(--theme-color);
@@ -85,9 +101,10 @@ const { path } = Astro.props;
     border-color: transparent;
     background: color-mix(in srgb, var(--theme-color) 55%, transparent);
     color: rgba(255, 255, 255, 0.72);
+    opacity: 1;
   }
   #twikoo :global(.tk-button:not(.tk-button--primary):not(.tk-button--text):not(.is-disabled):is(:hover, :focus, :active)) {
-    border-color: color-mix(in srgb, var(--link-color) 55%, transparent);
+    border-color: color-mix(in srgb, var(--link-color) 50%, transparent);
     background-color: var(--theme-soft);
     color: var(--link-color);
   }
@@ -203,6 +220,7 @@ const { path } = Astro.props;
     padding: 6px 12px;
     border: 1px dashed var(--light-grey);
     border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
   }
   #twikoo :global(.tk-submit .tk-preview-container > div:empty::before) {
     content: '无内容';
@@ -218,8 +236,10 @@ const { path } = Astro.props;
     }
   }
   #twikoo :global(.tk-submit:has(.tk-preview-container) .tk-preview) {
-    border-color: var(--link-color);
+    border-color: color-mix(in srgb, var(--link-color) 65%, transparent);
+    background-color: var(--theme-soft);
     color: var(--link-color);
+    font-weight: 600;
   }
   /* Emoji at the size annotations use, so a comment, its preview and an
      annotation show them alike (Twikoo's default is a 3em square). */
