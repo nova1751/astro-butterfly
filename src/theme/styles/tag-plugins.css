@@ -13,31 +13,28 @@
     --note-c: var(--c-gray);
     --note-t: var(--c-gray-text);
     --note-accent: var(--note-icon-color, var(--note-c));
-    --note-bar: var(--note-accent);
     --note-fg: var(--font-color);
     --note-text: var(--note-icon-text, var(--note-t));
     position: relative;
     margin: 0 0 20px;
-    padding: 14px 16px 14px 20px;
+    padding: 14px 16px;
     border-radius: var(--radius-md);
   }
   .note.flat {
     --note-bg: color-mix(in srgb, var(--note-accent) 10%, var(--surface-tint-base));
-    border: 1px solid color-mix(in srgb, var(--note-accent) 26%, transparent);
-    background:
-      linear-gradient(var(--note-bar), var(--note-bar)) left top / 4px 100% no-repeat border-box,
-      linear-gradient(var(--note-bg), var(--note-bg)) padding-box;
-    color: var(--note-fg);
+    border: 1px solid color-mix(in srgb, var(--note-accent) 24%, transparent);
+    border-left: 4px solid var(--note-accent);
   }
   .note.simple {
     border: 1px solid color-mix(in srgb, var(--note-accent) 34%, transparent);
-    background: linear-gradient(var(--note-bar), var(--note-bar)) left top / 4px 100% no-repeat border-box;
+    border-left: 4px solid var(--note-accent);
   }
   .note.modern {
     --note-bg: color-mix(in srgb, var(--note-accent) 15%, var(--surface-tint-base));
     --note-fg: var(--note-text);
-    padding-left: 16px;
     border: 1px solid color-mix(in srgb, var(--note-accent) 28%, transparent);
+  }
+  .note:is(.flat, .modern) {
     background-color: var(--note-bg);
     color: var(--note-fg);
   }
@@ -110,21 +107,28 @@
   .note.orange { --note-icon-color: var(--c-orange); --note-icon-text: var(--c-orange-text); }
   .note.green { --note-icon-color: var(--c-green); --note-icon-text: var(--c-green-text); }
   .note:is(.blue, .pink, .red, .purple, .orange, .green):not(.disabled) {
-    border-color: color-mix(in srgb, var(--note-icon-color) 26%, transparent);
+    border-color: color-mix(in srgb, var(--note-icon-color) 24%, transparent);
+    border-left-color: var(--note-icon-color);
+  }
+  .note:is(.blue, .pink, .red, .purple, .orange, .green).modern:not(.disabled) {
+    border-left-width: 1px;
   }
 
   /* Dark mode: same translucent tint formula, calibrated --c-*-text lifts accent automatically */
   :root[data-theme='dark'] .note {
-    --note-bar: var(--note-text);
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note:is(.flat, .modern) {
-    --note-bg: color-mix(in srgb, var(--note-accent) 12%, var(--surface-tint-base));
+    background-color: color-mix(in srgb, var(--note-accent) 12%, var(--surface-tint-base));
     border-color: color-mix(in srgb, var(--note-accent) 28%, rgba(255, 255, 255, 0.08));
     color: rgba(255, 255, 255, 0.86);
   }
   :root[data-theme='dark'] .note.simple {
     border-color: color-mix(in srgb, var(--note-accent) 38%, rgba(255, 255, 255, 0.08));
+    border-left-color: var(--note-text);
+  }
+  :root[data-theme='dark'] .note:not(.modern):not(.disabled) {
+    border-left-color: var(--note-text);
   }
   html.read-mode .note > .note-icon,
   html.read-mode .note::before { background: var(--font-color); }
@@ -215,9 +219,9 @@
     --fold-accent: var(--c-gray);
     --fold-bg: var(--surface-subtle);
     --fold-tint: color-mix(in srgb, var(--fold-accent) 11%, var(--surface-tint-base));
+    --fold-tint-hover: color-mix(in srgb, var(--fold-accent) 16%, var(--surface-tint-base));
     --fold-line: color-mix(in srgb, var(--fold-accent) 26%, transparent);
-    --fold-text: var(--font-color);
-    --fold-text-strong: var(--text-highlight-color);
+    --fold-text: var(--text-highlight-color);
     display: block;
     margin: 1em 0;
     padding: 16px;
@@ -240,11 +244,11 @@
     font-weight: 600;
     line-height: 1.5;
     cursor: pointer;
-    transition: color 0.2s ease, background-color 0.2s ease;
+    transition: background-color 0.2s ease;
   }
   details.folding-tag > summary::-webkit-details-marker { display: none; }
   details.folding-tag > summary :is(p, h1, h2, h3, h4, h5, h6) { display: inline; border-bottom: none; }
-  details.folding-tag > summary:hover { color: var(--fold-text-strong); }
+  details.folding-tag > summary:hover { background: var(--fold-tint-hover); }
   details.folding-tag > summary::before {
     content: '';
     position: absolute;
@@ -258,8 +262,8 @@
     -webkit-mask-size: contain;
     mask: var(--icon-chevron-down) no-repeat center;
     mask-size: contain;
-    opacity: 0.65;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    opacity: 0.72;
+    transition: transform 0.2s ease;
   }
   details.folding-tag > summary::after {
     content: '';
@@ -272,11 +276,8 @@
     background:
       linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat,
       linear-gradient(currentColor, currentColor) center / 1.5px 10px no-repeat;
-    opacity: 0.45;
-    transition: opacity 0.2s ease;
+    opacity: 0.72;
   }
-  details.folding-tag > summary:hover::before,
-  details.folding-tag > summary:hover::after { opacity: 1; }
   details.folding-tag[data-color='purple'] { --fold-accent: var(--c-purple); }
   details.folding-tag[data-color='blue'] { --fold-accent: var(--c-blue); }
   details.folding-tag[data-color='cyan'] { --fold-accent: var(--c-cyan); }
@@ -290,20 +291,18 @@
     border-bottom: 1px solid var(--fold-line);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-    color: var(--fold-text-strong);
   }
   details.folding-tag[open] > summary::before {
     transform: translateY(-50%) rotate(0deg);
-    opacity: 0.85;
   }
   details.folding-tag[open] > summary::after {
     background: linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat;
   }
   :root[data-theme='dark'] details.folding-tag {
     --fold-tint: color-mix(in srgb, var(--fold-accent) 13%, var(--surface-tint-base));
+    --fold-tint-hover: color-mix(in srgb, var(--fold-accent) 19%, var(--surface-tint-base));
     --fold-line: color-mix(in srgb, var(--fold-accent) 30%, rgba(255, 255, 255, 0.08));
-    --fold-text: rgba(255, 255, 255, 0.8);
-    --fold-text-strong: rgba(255, 255, 255, 0.94);
+    --fold-text: rgba(255, 255, 255, 0.9);
   }
   details.folding-tag[open] > div.content { margin: -16px; margin-top: 0; padding: 16px; }
   details.folding-tag[open] > div.content p > a:hover { text-decoration: underline; }
