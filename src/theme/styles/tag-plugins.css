@@ -173,7 +173,7 @@
     mask: var(--tip-glyph) no-repeat center;
     mask-size: 12px 12px;
   }
-  .tip.info { --tip-accent: #2b8ff0; }
+  .tip.info { --tip-accent: #389bf6; }
   .tip.success { --tip-accent: var(--c-green); --tip-glyph: var(--icon-checkmark); }
   .tip.warning { --tip-accent: var(--c-orange); --tip-glyph: var(--icon-exclamation); }
   .tip.error { --tip-accent: var(--c-red); --tip-glyph: var(--icon-xmark); }

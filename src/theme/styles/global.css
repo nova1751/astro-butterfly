@@ -33,7 +33,7 @@
     --theme-hover: #ff7242;
     --theme-soft: rgba(73, 177, 245, 0.12);
     --theme-pink: #ff7eb3;
-    --theme-pink-text: #be2c6c; /* 5.1:1 on frosted cards, pairs with --link-color in tag clouds */
+    --theme-pink-text: #e05290; /* bright sakura pink, pairs with --link-color in tag clouds */
 
     /* Unified semantic palette shared across callouts, toasts, badges, and alerts */
     --c-gray: #64748b;
@@ -48,17 +48,17 @@
     --c-purple: #7c3aed;
     --c-pink: #ec4899;
 
-    /* High-chroma readable foreground shades for light cards & callouts (avoid dark-grey sRGB mud) */
-    --c-gray-text: #526071;
-    --c-blue-text: #1687d9;
-    --c-cyan-text: #0694b8;
-    --c-green-text: #15803d;
-    --c-yellow-text: #c98a00;
-    --c-amber-text: #d97706;
-    --c-orange-text: #ea580c;
-    --c-red-text: #dc2626;
-    --c-purple-text: #7c3aed;
-    --c-pink-text: #db2777;
+    /* Airy, vivid foreground shades for light frosted cards & callouts */
+    --c-gray-text: #64748b;
+    --c-blue-text: #2b9af3;
+    --c-cyan-text: #08aec4;
+    --c-green-text: #22a559;
+    --c-yellow-text: #e0a208;
+    --c-amber-text: #eb9414;
+    --c-orange-text: #f47226;
+    --c-red-text: #f05252;
+    --c-purple-text: #8b5cf6;
+    --c-pink-text: #ec589a;
 
     --font-color: #4c4948;
     --text-highlight-color: #1f2d3d;
@@ -78,7 +78,7 @@
     --toast-bg: rgba(255, 255, 255, 0.88);
     --toast-border: rgba(15, 23, 42, 0.08);
     --toast-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.3);
-    --link-color: #116eb0; /* theme blue darkened to ≥ 4.8:1 on frosted cards & callouts */
+    --link-color: #2196e3; /* bright Butterfly sky blue for links & interactive text */
     --dropdown-bg: rgba(255, 255, 255, 0.92);
     /* Unified 4-step radius scale + pill */
     --radius-xs: 4px;
