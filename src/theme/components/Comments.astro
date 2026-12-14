@@ -80,10 +80,15 @@ const { path } = Astro.props;
   }
   #twikoo :global(.tk-submit .tk-preview-container) {
     order: 1;
+    min-height: 44px;
     margin: 0.75rem 0 0 3.5rem;
     padding: 6px 12px;
     border: 1px dashed var(--light-grey);
     border-radius: 6px;
+  }
+  #twikoo :global(.tk-submit .tk-preview-container > div:empty::before) {
+    content: '无内容';
+    color: var(--muted);
   }
   #twikoo :global(.tk-comment .tk-submit .tk-preview-container) {
     margin-left: 2.6rem;

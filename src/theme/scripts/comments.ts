@@ -56,7 +56,35 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 function initCommentBox() {
   const el = document.querySelector<HTMLElement>('#twikoo[data-comment-box]');
   if (!el) return;
+  const ctrl = new AbortController();
+  const { signal } = ctrl;
   let observer: MutationObserver | undefined;
+  const closeOwo = () => el.querySelectorAll('.OwO.OwO-open').forEach((n) => n.classList.remove('OwO-open'));
+  // Keep Twikoo's OwO picker open after picking an emoji so visitors can insert several in a row
+  // (matching the annotation composer; close via the smiley toggle, Escape, or submitting).
+  el.addEventListener(
+    'click',
+    (e) => {
+      const target = e.target as Element;
+      const item = target.closest('.OwO-item');
+      if (item) {
+        item.closest('.OwO')?.classList.add('OwO-open');
+      } else if (target.closest('.tk-send, .tk-cancel')) {
+        closeOwo();
+      }
+    },
+    { signal },
+  );
+  el.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && el.querySelector('.OwO.OwO-open')) {
+        e.stopPropagation();
+        closeOwo();
+      }
+    },
+    { signal },
+  );
   const checkRenderedText = () => {
     const text = [...el.querySelectorAll('.tk-content, .tk-nick')].map((n) => n.textContent ?? '').join('');
     if (text) void useFallbackFont(text);
@@ -83,7 +111,14 @@ function initCommentBox() {
   const hash = location.hash;
   if (hash.length > 1 && !hash.startsWith('#anno') && !document.getElementById(hash.slice(1))) {
     void start(); // deep link to a comment
-    document.addEventListener('astro:before-swap', () => observer?.disconnect(), { once: true });
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        ctrl.abort();
+        observer?.disconnect();
+      },
+      { once: true },
+    );
     return;
   }
   const io = new IntersectionObserver(
@@ -104,6 +139,7 @@ function initCommentBox() {
   document.addEventListener(
     'astro:before-swap',
     () => {
+      ctrl.abort();
       removeEventListener('load', observe);
       io.disconnect();
       observer?.disconnect();
