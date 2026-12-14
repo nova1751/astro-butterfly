@@ -559,6 +559,21 @@ test('wide: clicking a later card natively scrolls the rail to align without cha
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -250);
   await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('.anno-rail')!.scrollTop)).toBe(0);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(320);
+
+  await page.evaluate((phrase) => {
+    const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
+    scrollBy({ top: r.top + 120, behavior: 'instant' });
+  }, p1);
+  await c2.locator('.anno-content').first().click();
+  await expect
+    .poll(() =>
+      page.evaluate((phrase) => {
+        const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
+        const q2 = document.querySelector('.anno-rail [data-thread-id="next"] .anno-quote')!.getBoundingClientRect();
+        return r.top >= 40 && r.bottom <= innerHeight && Math.abs(r.top - q2.top) <= 4;
+      }, p1.slice(1, 6)),
+    )
+    .toBe(true);
 });
 
 test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {

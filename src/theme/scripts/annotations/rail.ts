@@ -32,8 +32,6 @@ export interface RailView {
 }
 
 export interface RailHandlers extends CardHandlers {
-  /** Card body clicked: activate & align inside the rail without scrolling the outer page. */
-  onFocusThread: (id: string) => void;
   onHover: (id: string | undefined) => void;
 }
 
@@ -115,7 +113,7 @@ export function createRail(handlers: RailHandlers) {
     if (!card || card.hasAttribute('data-orphan') || !getSelection()?.isCollapsed) return;
     const target = e.target as Element;
     if (target.closest('a, button, input, textarea, form')) return;
-    handlers.onFocusThread(card.dataset.threadId!);
+    handlers.onSelectThread(card.dataset.threadId!);
   });
   track.addEventListener('pointerover', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
@@ -236,12 +234,13 @@ export function createRail(handlers: RailHandlers) {
   }
 
   /**
-   * Quote clicked ("定位到原文"): only scroll the outer page when the annotated text is
-   * outside the viewport; when it is already on screen, leave the page completely steady.
+   * Card focused (quote, body, or reply): only scroll the outer page when the annotated
+   * text is outside the viewport so aligning the card never flings it off-screen; when
+   * the text is already on screen, leave the outer page completely steady.
    */
-  function bringTextToCard(id: string) {
+  function bringTextToCard(id: string): boolean {
     const item = items.find((i) => i.id === id);
-    if (el.hidden || !item || !item.range) return;
+    if (el.hidden || !item || !item.range) return false;
     const rect = lineRect(item.range);
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const computeNext = (navH: number) => {
@@ -254,7 +253,11 @@ export function createRail(handlers: RailHandlers) {
     let next = computeNext(currentNav);
     const futureNav = navHeightAfterScroll(next);
     if (futureNav !== currentNav) next = computeNext(futureNav);
-    if (Math.abs(next - scrollY) > 2) scrollTo({ top: next, behavior: 'smooth' });
+    if (Math.abs(next - scrollY) > 2) {
+      scrollTo({ top: next, behavior: 'smooth' });
+      return true;
+    }
+    return false;
   }
 
   /** Keep a newly opened draft card in view without jumping if it already fits on screen. */

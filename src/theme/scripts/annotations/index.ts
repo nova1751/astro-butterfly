@@ -275,13 +275,12 @@ export function initAnnotations() {
     onOpenReply: (id) => {
       if (!wide.matches || !rail.visible) return false;
       activate(id);
-      return false;
+      return rail.bringTextToCard(id);
     },
   };
 
   const rail = createRail({
     ...cardHandlers,
-    onFocusThread: (id) => select(id, { scroll: false }),
     onHover: (id) => paintActive(id ? [id] : undefined),
   });
 
