@@ -57,21 +57,14 @@ test('fixed lyrics hold through blanks and show the title during the intro @mobi
   await expect(current).toHaveCSS('font-weight', '600');
   await expect(current).toHaveCSS('transition-property', 'none');
   await expect(strip).toHaveCSS('transition-property', 'none');
-  const linkColor = await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--link-color)';
-    document.body.append(probe);
-    const value = getComputedStyle(probe).color;
-    probe.remove();
-    return value;
-  });
-  await expect(current).toHaveCSS('color', linkColor);
-  await expect(second).toHaveCSS('color', linkColor);
+  const themeColor = await player.locator('.aplayer-played').evaluate((bar) => getComputedStyle(bar).backgroundColor);
+  await expect(current).toHaveCSS('color', themeColor);
+  await expect(second).toHaveCSS('color', themeColor);
   await expect(second).toHaveCSS('font-weight', '600');
   await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -16)');
   await at(4.5);
   await expect(current).toHaveText('第二句');
-  await expect(current).toHaveCSS('color', linkColor);
+  await expect(current).toHaveCSS('color', themeColor);
   await expect(current).toHaveCSS('font-weight', '600');
   await expect(strip).toHaveCSS('transition-property', 'transform');
   await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -32)');
