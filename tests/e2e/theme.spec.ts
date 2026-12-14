@@ -48,7 +48,7 @@ test('mermaid diagrams draw and follow the theme', async ({ page }) => {
   const diagram = page.locator('.mermaid-diagram').first();
   await diagram.scrollIntoViewIfNeeded();
   await expect(diagram.locator('svg')).toBeVisible({ timeout: 20_000 });
-  await expect(diagram).toHaveAttribute('data-rendered', 'default');
+  await expect(diagram).toHaveAttribute('data-rendered', 'light');
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await expect(diagram).toHaveAttribute('data-rendered', 'dark', { timeout: 10_000 });
   // Mermaid 12 defaults to ELK (~1.5 MB); the examples only need dagre.
