@@ -1,15 +1,15 @@
 /**
  * Wide screens (>= 1360px): Feishu / Google Docs margin cards in document coordinates.
  *
- * - Initial layout packs threads top-to-bottom in reading/creation order: each aligns
+ * - Cards are placed once in reading/creation order from top to bottom: each aligns
  *   with its annotated line when room permits; overlapping/same-line threads align only
- *   the first card and stack the rest below it.
- * - Clicking a later card aligns it level with its own text and pushes earlier cards
- *   upward (cards pushed past the top of `#post` are clipped cleanly instead of bleeding
- *   into the hero banner).
- * - Scrolling always scrolls the whole page natively; only once the page reaches the
- *   very top (`scrollY === 0`), scrolling further up smoothly rolls any clipped upper
- *   cards back down into view.
+ *   the first card and stack the rest below it with fixed spacing.
+ * - Clicking a later card never rearranges cards or alters vertical gaps — `.anno-rail`
+ *   simply scrolls natively to align that card with its text (cleanly clipping earlier
+ *   cards above `#post`).
+ * - Scrolling uses 100% browser-native `overflow-y: auto` + `overscroll-behavior: auto`
+ *   (no `wheel` listener): pointer over the rail scrolls inner first and chains to the
+ *   outer page at the boundary; pointer over the article scrolls the page directly.
  */
 import type { TextAnchor } from './anchor';
 import type { Thread } from './api';
@@ -59,40 +59,48 @@ export function createRail(handlers: RailHandlers) {
   let items: Item[] = [];
   let tail: HTMLElement[] = [];
   let activeId: string | undefined;
-  /** How many pixels the topmost card has been pushed above `post.top` (0 when nothing is clipped). */
-  let clippedTop = 0;
-  /** Downward scroll offset applied to `track` when rolling clipped upper cards back at `scrollY === 0`. */
-  let revealOffset = 0;
-  let contentBottom = 200;
+  /** Scroll offset inside `.anno-rail` that aligns each card dead-level with its text. */
+  const alignScroll = new Map<string, number>();
+  let railHeight = 200;
+  let naturalBottom = 200;
   let frame = 0;
+  let settleTimer = 0;
 
   const ro = new ResizeObserver(() => schedule());
+  const postRo = new ResizeObserver(() => schedule());
+  const postEl = document.getElementById('post') ?? document.getElementById('article-container');
+  if (postEl) postRo.observe(postEl);
+
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(() => ((frame = 0), layout()));
   };
   addEventListener('resize', schedule);
 
-  const applyReveal = () => {
-    track.style.transform = revealOffset ? `translateY(${Math.round(revealOffset)}px)` : '';
-    el.style.height = `${Math.max(Math.ceil(contentBottom + revealOffset + 40), 200)}px`;
+  /** Keep `.anno-rail-track` tall enough for both natural overflow and active card alignment without dead scroll space at rest. */
+  const syncTrackHeight = () => {
+    const target = activeId ? (alignScroll.get(activeId) ?? 0) : 0;
+    const needed = Math.max(target, Math.ceil(el.scrollTop));
+    track.style.height = `${Math.max(naturalBottom, railHeight + needed)}px`;
   };
 
-  /**
-   * Scrolling always scrolls the whole page natively. Only when the page is already at the
-   * very top (`scrollY <= 1`) and earlier cards were pushed above `#post` (`clippedTop > 0`),
-   * wheeling further up smoothly rolls those clipped cards back down into view.
-   */
-  const onWheel = (e: WheelEvent) => {
-    if (el.hidden || !e.deltaY || clippedTop <= 0) return;
-    const target = e.target as Element | null;
-    if (target?.closest('pre, textarea, .toc-content, .anno-emoji-grid, #anno-panel')) return;
-    if (scrollY <= 1 && e.deltaY < 0 && revealOffset < clippedTop) {
-      e.preventDefault();
-      revealOffset = Math.min(clippedTop, revealOffset - e.deltaY);
-      applyReveal();
+  const scrollToActive = (behavior: ScrollBehavior) => {
+    clearTimeout(settleTimer);
+    const target = activeId ? (alignScroll.get(activeId) ?? 0) : 0;
+    syncTrackHeight();
+    if (Math.abs(el.scrollTop - target) > 1) {
+      el.scrollTo({ top: target, behavior });
+    }
+    if (behavior === 'smooth') {
+      settleTimer = window.setTimeout(syncTrackHeight, 500);
+    } else {
+      syncTrackHeight();
     }
   };
-  addEventListener('wheel', onWheel, { passive: false });
+
+  el.addEventListener('scrollend', () => {
+    clearTimeout(settleTimer);
+    syncTrackHeight();
+  });
 
   track.addEventListener('click', (e) => {
     const card = (e.target as Element).closest<HTMLElement>('.anno-thread');
@@ -114,7 +122,6 @@ export function createRail(handlers: RailHandlers) {
   function render(view: RailView) {
     activeId = view.draft ? DRAFT_ID : view.activeId;
     const related = new Set(view.relatedIds ?? []);
-    revealOffset = 0;
     ro.disconnect();
     items = [];
     const gone: Thread[] = [];
@@ -143,6 +150,7 @@ export function createRail(handlers: RailHandlers) {
     track.replaceChildren(...parts);
     for (const p of parts) ro.observe(p);
     layout();
+    scrollToActive('instant');
   }
 
   /** Update ranges without destroying DOM (preserves active reply/draft forms). */
@@ -154,17 +162,16 @@ export function createRail(handlers: RailHandlers) {
     schedule();
   }
 
-  /** Toggle active/related cards in-place and re-align cards smoothly without rebuilding DOM. */
+  /** Toggle active/related cards in-place and natively scroll `.anno-rail` to align without altering card spacing. */
   function setActive(id: string | undefined, relatedIds?: readonly string[]) {
     activeId = track.querySelector('.anno-draft') ? DRAFT_ID : id;
-    revealOffset = 0;
     const related = new Set(relatedIds ?? []);
     for (const card of track.querySelectorAll<HTMLElement>('.anno-thread')) {
       const tid = card.dataset.threadId!;
       card.toggleAttribute('data-active', tid === activeId);
       card.toggleAttribute('data-related', tid !== activeId && related.has(tid));
     }
-    layout();
+    scrollToActive('smooth');
   }
 
   function layout() {
@@ -176,10 +183,13 @@ export function createRail(handlers: RailHandlers) {
 
     // .layout already carries 15px right padding, matching the 15px gap between aside and article.
     const railTop = Math.round(post.top + scrollY);
+    railHeight = Math.max(Math.round(post.height), 200);
     el.style.left = `${Math.round(layoutBox.right + scrollX)}px`;
     el.style.top = `${railTop}px`;
+    el.style.height = `${railHeight}px`;
 
-    // Local Y coordinates inside `.anno-rail` (y = 0 is `post.top`)
+    // Pure top-to-bottom layout in local `.anno-rail` coordinates (y = 0 is `post.top`).
+    // Card positions stay rigid across focus changes so vertical gaps never shift.
     const placed = items
       .map((i) => ({
         i,
@@ -188,25 +198,15 @@ export function createRail(handlers: RailHandlers) {
       }))
       .sort((a, b) => a.want - b.want || a.i.order - b.i.order);
 
+    alignScroll.clear();
     const pos: number[] = [];
-    const a = placed.findIndex((p) => p.i.id === activeId);
-    if (a >= 0) {
-      // Pin the active card dead-level with its own annotated line; push earlier cards up freely.
-      pos[a] = Math.max(placed[a].want, 0);
-      for (let k = a - 1; k >= 0; k--) pos[k] = Math.min(placed[k].want, pos[k + 1] - GAP - placed[k].h);
-      for (let k = a + 1; k < placed.length; k++) pos[k] = Math.max(placed[k].want, pos[k - 1] + placed[k - 1].h + GAP);
-    } else {
-      for (let k = 0; k < placed.length; k++) pos[k] = Math.max(placed[k].want, k ? pos[k - 1] + placed[k - 1].h + GAP : 0);
-    }
-
-    clippedTop = pos.length && pos[0] < 0 ? -pos[0] : 0;
-    revealOffset = clamp(revealOffset, 0, clippedTop);
-
     let bottom = 0;
-    placed.forEach((p, k) => {
-      p.i.el.style.top = `${Math.round(pos[k])}px`;
-      bottom = Math.max(bottom, pos[k] + p.h + GAP);
-    });
+    for (let k = 0; k < placed.length; k++) {
+      pos[k] = Math.max(placed[k].want, k ? pos[k - 1] + placed[k - 1].h + GAP : 0);
+      placed[k].i.el.style.top = `${Math.round(pos[k])}px`;
+      alignScroll.set(placed[k].i.id, Math.max(0, Math.round(pos[k] - Math.max(placed[k].want, 0))));
+      bottom = Math.max(bottom, pos[k] + placed[k].h + GAP);
+    }
 
     const tailHeight = tail.reduce((sum, t) => sum + t.offsetHeight + GAP, 0);
     let y = Math.max(bottom + GAP, 0, article.bottom + scrollY - railTop - tailHeight);
@@ -214,8 +214,8 @@ export function createRail(handlers: RailHandlers) {
       t.style.top = `${Math.round(y)}px`;
       y += t.offsetHeight + GAP;
     }
-    contentBottom = Math.max(bottom, y, article.bottom + scrollY - railTop);
-    applyReveal();
+    naturalBottom = Math.max(bottom, y, 200) + 40;
+    syncTrackHeight();
   }
 
   /**
@@ -227,13 +227,12 @@ export function createRail(handlers: RailHandlers) {
   function ensureVisible(id: string) {
     const item = items.find((i) => i.id === id);
     if (el.hidden || !item) return;
-    const cardRect = item.el.getBoundingClientRect();
-    const cardH = cardRect.height;
+    const cardH = item.el.offsetHeight;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const computeNext = (navH: number) => {
       const navBottom = navH + 16;
       const maxTop = Math.max(navBottom, innerHeight - Math.min(cardH, innerHeight - navBottom - 16) - 16);
-      const top = item.range ? lineRect(item.range).top : cardRect.top;
+      const top = item.range ? lineRect(item.range).top : item.el.getBoundingClientRect().top;
       const inView = top >= navBottom && top <= innerHeight - 24;
       const target = inView ? top : navBottom + Math.max(0, innerHeight - navBottom) / 4;
       const desired = clamp(target, navBottom, maxTop);
@@ -271,9 +270,10 @@ export function createRail(handlers: RailHandlers) {
     draftTextarea: () => track.querySelector<HTMLTextAreaElement>('.anno-draft textarea'),
     destroy() {
       cancelAnimationFrame(frame);
+      clearTimeout(settleTimer);
       ro.disconnect();
+      postRo.disconnect();
       removeEventListener('resize', schedule);
-      removeEventListener('wheel', onWheel);
       el.remove();
     },
   };

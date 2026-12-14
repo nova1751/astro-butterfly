@@ -447,7 +447,7 @@ test('wide: clicking a collapsed right-edge marker keeps its annotated line stea
   expect(Math.abs((await textTop()) - beforeTop)).toBeLessThanOrEqual(3);
 });
 
-test('wide: clicking a later card aligns it by pushing earlier cards up, and scrolling up at page top rolls clipped cards back', async ({ page, isMobile }) => {
+test('wide: clicking a later card natively scrolls the rail to align without changing card gaps, and scrolling over the rail chains inner then outer', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide layout');
   const backend = await fakeTwikoo(page);
   await page.goto(POST);
@@ -460,59 +460,83 @@ test('wide: clicking a later card aligns it by pushing earlier cards up, and scr
       avatar: '',
       url: `${POST}#annotations`,
       created: 100 + i,
-      comment: `<p>第 ${i} 条回复：验证所有回复默认展开、不折叠，点后面卡片时把前面顶上去并在页顶滚回。</p>`,
+      comment: `<p>第 ${i} 条回复：验证所有回复默认展开、不折叠，点后面卡片只滚动批注栏不改间距，并支持先滚内层再滚外层。</p>`,
       pid: i === 1 ? 'multi' : `mr${i - 1}`,
       rid: 'multi',
       ruser: i === 1 ? '读者' : `读者${i - 1}`,
     });
   }
   seed(backend, 'next', p1.slice(1, 6), '同一处的第二条批注');
+  seed(backend, 'third', p1.slice(2, 7), '同一处的第三条批注');
   await page.reload();
 
   const c1 = page.locator('.anno-rail [data-thread-id="multi"]');
   const c2 = page.locator('.anno-rail [data-thread-id="next"]');
+  const c3 = page.locator('.anno-rail [data-thread-id="third"]');
   await expect(c1).toBeVisible();
   await expect(c2).toBeVisible();
+  await expect(c3).toBeVisible();
   await expect(c1.locator('.anno-replies .anno-comment')).toHaveCount(6);
 
-  const { textY, q1Y, b1, b2 } = await page.evaluate((phrase) => {
+  const initial = await page.evaluate((phrase) => {
     const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
     const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!;
     const e2 = document.querySelector('.anno-rail [data-thread-id="next"]')!;
+    const e3 = document.querySelector('.anno-rail [data-thread-id="third"]')!;
+    const b1 = e1.getBoundingClientRect();
+    const b2 = e2.getBoundingClientRect();
+    const b3 = e3.getBoundingClientRect();
     return {
       textY: r.top,
       q1Y: e1.querySelector('.anno-quote')!.getBoundingClientRect().top,
-      b1: e1.getBoundingClientRect(),
-      b2: e2.getBoundingClientRect(),
+      gap12: Math.round(b2.top - b1.bottom),
+      gap23: Math.round(b3.top - b2.bottom),
     };
   }, p1);
-  expect(Math.abs(textY - q1Y)).toBeLessThanOrEqual(4);
-  expect(b2.top).toBeGreaterThanOrEqual(b1.bottom + 8);
+  expect(Math.abs(initial.textY - initial.q1Y)).toBeLessThanOrEqual(4);
+  expect(initial.gap12).toBeGreaterThanOrEqual(8);
+  expect(initial.gap23).toBeGreaterThanOrEqual(8);
 
   await c2.locator('.anno-quote').click();
-  await page.waitForTimeout(350);
-  const pushed = await page.evaluate((phrase) => {
-    const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
-    const rail = document.querySelector('.anno-rail')!.getBoundingClientRect();
-    const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect();
-    const q2 = document.querySelector('.anno-rail [data-thread-id="next"] .anno-quote')!.getBoundingClientRect();
-    return { textY: r.top, q2Y: q2.top, c1Top: e1.top, railTop: rail.top };
-  }, p1.slice(1, 6));
-  expect(Math.abs(pushed.textY - pushed.q2Y)).toBeLessThanOrEqual(4);
-  expect(pushed.c1Top).toBeLessThan(pushed.railTop);
-
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await page.mouse.move(400, 300);
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -250);
   await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const rail = document.querySelector('.anno-rail')!.getBoundingClientRect();
-        const e1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect();
-        return Math.round(e1.top - rail.top);
-      }),
+    .poll(async () =>
+      page.evaluate((phrase) => {
+        const r = ([...(CSS.highlights.get('anno') as Highlight)] as Range[]).find((x) => x.toString().includes(phrase))!.getClientRects()[0];
+        const q2 = document.querySelector('.anno-rail [data-thread-id="next"] .anno-quote')!.getBoundingClientRect();
+        return Math.round(Math.abs(r.top - q2.top));
+      }, p1.slice(1, 6)),
     )
-    .toBeGreaterThanOrEqual(-1);
+    .toBeLessThanOrEqual(4);
+
+  const aligned = await page.evaluate(() => {
+    const railEl = document.querySelector<HTMLElement>('.anno-rail')!;
+    const rail = railEl.getBoundingClientRect();
+    const b1 = document.querySelector('.anno-rail [data-thread-id="multi"]')!.getBoundingClientRect();
+    const b2 = document.querySelector('.anno-rail [data-thread-id="next"]')!.getBoundingClientRect();
+    const b3 = document.querySelector('.anno-rail [data-thread-id="third"]')!.getBoundingClientRect();
+    return {
+      scrollTop: railEl.scrollTop,
+      c1Top: b1.top,
+      railTop: rail.top,
+      gap12: Math.round(b2.top - b1.bottom),
+      gap23: Math.round(b3.top - b2.bottom),
+    };
+  });
+  expect(aligned.scrollTop).toBeGreaterThan(100);
+  expect(aligned.c1Top).toBeLessThan(aligned.railTop);
+  expect(Math.abs(aligned.gap12 - initial.gap12)).toBeLessThanOrEqual(1);
+  expect(Math.abs(aligned.gap23 - initial.gap23)).toBeLessThanOrEqual(1);
+
+  await page.evaluate(() => scrollTo({ top: 320, behavior: 'instant' }));
+  const railBox = await page.locator('.anno-rail').boundingBox();
+  await page.mouse.move(railBox!.x + railBox!.width / 2, Math.max(railBox!.y + 80, 200));
+  await page.mouse.wheel(0, -120);
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('.anno-rail')!.scrollTop)).toBeLessThan(aligned.scrollTop);
+  expect(await page.evaluate(() => Math.round(scrollY))).toBe(320);
+
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -250);
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('.anno-rail')!.scrollTop)).toBe(0);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(320);
 });
 
 test('wide: overlapping highlight marks related cards, cycles on repeat click, and rail stays symmetrically centred', async ({ page, isMobile }) => {
