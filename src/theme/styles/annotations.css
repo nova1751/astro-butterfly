@@ -463,6 +463,20 @@
   .anno-preview a:hover {
     text-decoration: underline;
   }
+  .anno-content blockquote,
+  .anno-preview blockquote {
+    margin: 0.45em 0;
+    padding: 6px 10px;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 22%, transparent);
+    border-left: 3px solid var(--theme-color);
+    border-radius: var(--radius-sm);
+    background: var(--blockquote-bg);
+    color: var(--blockquote-color);
+  }
+  .anno-content blockquote > :last-child,
+  .anno-preview blockquote > :last-child {
+    margin-bottom: 0;
+  }
   .anno-actions {
     margin-top: 2px;
     font-size: 0.78rem;

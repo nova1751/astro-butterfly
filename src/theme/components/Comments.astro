@@ -154,6 +154,18 @@ const { path } = Astro.props;
   #twikoo :global(:is(.tk-content, .tk-preview-container) a:not(.tk-ruser):hover) {
     text-decoration: underline;
   }
+  #twikoo :global(:is(.tk-content, .tk-preview-container) blockquote) {
+    margin: 0.45em 0;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 22%, transparent);
+    border-left: 3px solid var(--theme-color);
+    border-radius: var(--radius-sm);
+    background: var(--blockquote-bg);
+    color: var(--blockquote-color);
+  }
+  #twikoo :global(:is(.tk-content, .tk-preview-container) blockquote > :last-child) {
+    margin-bottom: 0;
+  }
   #twikoo :global(.tk-icon.__comments.__active) {
     background: var(--btn-bg);
     box-shadow: 0 0 0 0.2rem var(--btn-bg);
@@ -169,6 +181,8 @@ const { path } = Astro.props;
   }
   #twikoo :global(.tk-tag) {
     border-radius: var(--radius-xs);
+    background-color: var(--surface-subtle);
+    color: var(--muted);
   }
   #twikoo :global(.tk-tag-green) {
     color: var(--c-green-text);
