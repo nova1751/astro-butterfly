@@ -158,26 +158,33 @@
   .anno-rail-track > .anno-thread,
   .anno-rail-track > .anno-draft {
     padding: 9px 11px;
-    background: var(--card-solid-bg);
+    background: var(--card-bg);
     border-color: var(--card-border);
-    box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.26);
+    box-shadow: var(--card-box-shadow);
     cursor: pointer;
+  }
+  .anno-rail-track > .anno-thread:hover {
+    box-shadow: var(--card-hover-box-shadow);
   }
   .anno-rail-track > .anno-thread[data-related] {
     z-index: 1;
+    background: color-mix(in srgb, var(--card-solid-bg) 72%, transparent);
     border-color: color-mix(in srgb, var(--anno-mark-line) 75%, var(--card-border));
-    box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--anno-mark);
+    box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.24), 0 0 0 2px var(--anno-mark);
   }
   .anno-rail-track > .anno-thread[data-active],
   .anno-rail-track > .anno-draft {
     z-index: 2;
+    background: color-mix(in srgb, var(--card-solid-bg) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.2) blur(10px);
+    backdrop-filter: saturate(1.2) blur(10px);
     border-color: var(--anno-mark-line);
-    box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.34), 0 0 0 3px var(--anno-mark);
+    box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.28), 0 0 0 3px var(--anno-mark);
     cursor: auto;
   }
   .anno-rail-track > .anno-draft {
     border-color: var(--theme-color);
-    box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.34), 0 0 0 3px var(--theme-soft);
+    box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.28), 0 0 0 3px var(--theme-soft);
   }
   .anno-rail-track > .anno-orphans-title {
     margin: 0;
@@ -337,7 +344,7 @@
     border: 1px solid var(--light-grey);
     border-radius: var(--card-radius);
     background: var(--card-solid-bg);
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
   }
   .anno-thread:hover {
     border-color: color-mix(in srgb, var(--anno-mark-line) 55%, var(--light-grey));
