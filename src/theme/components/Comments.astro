@@ -85,8 +85,7 @@ const { path } = Astro.props;
     background: var(--btn-bg);
     color: #fff;
   }
-  #twikoo :global(:is(.tk-button--primary, .el-button--primary):hover:not(.is-disabled)),
-  #twikoo :global(:is(.tk-button--primary, .el-button--primary):focus-visible:not(.is-disabled)) {
+  #twikoo :global(:is(.tk-button--primary, .el-button--primary):is(:hover, :focus-visible, :active):not(.is-disabled)) {
     border-color: var(--btn-hover-color);
     background: var(--btn-hover-color);
     color: #fff;
@@ -134,7 +133,7 @@ const { path } = Astro.props;
   #twikoo :global(.tk-comments-title) {
     color: var(--font-color);
   }
-  #twikoo :global(:is(.tk-action-link, .tk-action-icon, .tk-button--text, .tk-actions button, .tk-icon.__comments, .tk-sort-item.__active, .tk-sort-item:focus)) {
+  #twikoo :global(:is(.tk-action-link, .tk-action-icon, .tk-button--text, .tk-actions button, .tk-icon.__comments, .tk-sort-item.__active, .tk-sort-item:focus, .tk-ruser)) {
     color: var(--theme-color);
   }
   #twikoo :global(.tk-sort-item) {
@@ -142,13 +141,17 @@ const { path } = Astro.props;
   }
   #twikoo :global(.tk-sort-item:hover),
   #twikoo :global(.tk-nick-link:hover),
-  #twikoo :global(.tk-button--text:not(.is-disabled):hover) {
+  #twikoo :global(.tk-input-group__append .tk-button:hover),
+  #twikoo :global(.tk-button--text:not(.is-disabled):is(:hover, :focus, :active)) {
     color: var(--theme-color);
   }
-  #twikoo :global(:is(.tk-content, .tk-preview-container) a) {
+  #twikoo :global(.tk-ruser:hover) {
+    text-decoration: underline;
+  }
+  #twikoo :global(:is(.tk-content, .tk-preview-container) a:not(.tk-ruser)) {
     color: var(--link-color);
   }
-  #twikoo :global(:is(.tk-content, .tk-preview-container) a:hover) {
+  #twikoo :global(:is(.tk-content, .tk-preview-container) a:not(.tk-ruser):hover) {
     text-decoration: underline;
   }
   #twikoo :global(.tk-icon.__comments.__active) {
