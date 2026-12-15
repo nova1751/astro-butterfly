@@ -113,6 +113,26 @@ test('rightside toolbar: hidden until scrolled, never swallows the next tap, Esc
   await expect(page.locator('html')).not.toHaveClass(/rightside-config-open/);
   await expect(gear).toBeFocused();
   await expect(page.locator('[data-darkmode]')).toBeHidden();
+
+  // Scrolling back to top hides the toolbar and folds any open settings group cleanly.
+  await gear.click();
+  await expect(page.locator('html')).toHaveClass(/rightside-config-open/);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('html')).not.toHaveClass(/show-rightside/);
+  await expect(page.locator('html')).not.toHaveClass(/rightside-config-open/);
+  await expect(gear).toHaveAttribute('aria-expanded', 'false');
+
+  // Even on a short viewport where the tall post banner overlaps #rightside, hits land
+  // directly on the gear <button> (not #page-header or the spinning <svg>/<use>).
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.evaluate(() => window.scrollTo({ top: 100, behavior: 'instant' }));
+  await expect(gear).toBeVisible();
+  await expect.poll(() => gear.evaluate((btn) => {
+    const r = btn.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === btn;
+  })).toBe(true);
+  await gear.click();
+  await expect(page.locator('html')).toHaveClass(/rightside-config-open/);
 });
 
 test('site search finds a post', async ({ page }) => {

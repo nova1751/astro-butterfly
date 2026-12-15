@@ -121,7 +121,8 @@ const [posts, tags, cats, top, logo, avatar] = await Promise.all([
 <style>
   #page-header {
     position: relative;
-    /* Keep the isolated banner's fixed navigation above cards and tools.
+    /* Keep the isolated banner's fixed navigation above cards and folded music (95),
+       while #rightside (106) stays clickable when the tall banner still overlaps it.
        The drawer and search are modal dialogs in the top layer, above it all. */
     z-index: 105;
     width: 100%;

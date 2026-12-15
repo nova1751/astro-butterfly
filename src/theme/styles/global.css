@@ -39,19 +39,19 @@
     --c-blue: var(--theme-color);
     --c-cyan: #06b8cc;
     --c-teal: #10b99a;
-    --c-green: #16a34a;
+    --c-green: #22c55e;
     --c-yellow: #eab308;
-    --c-amber: #e59400;
+    --c-amber: #f59e0b;
     --c-orange: #f97316;
     --c-red: #ef4444;
-    --c-purple: #7c3aed;
+    --c-purple: #8b5cf6;
     --c-pink: #ec4899;
 
     /* Airy, vivid foreground shades for light frosted cards & callouts */
     --c-gray-text: #64748b;
     --c-blue-text: #2b9af3;
     --c-cyan-text: #08aec4;
-    --c-green-text: #22a559;
+    --c-green-text: #24b25f;
     --c-yellow-text: #e0a208;
     --c-amber-text: #eb9414;
     --c-orange-text: #f47226;

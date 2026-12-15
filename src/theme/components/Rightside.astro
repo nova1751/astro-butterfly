@@ -33,7 +33,9 @@ import { features } from '@/config';
     position: fixed;
     right: calc(18px + env(safe-area-inset-right));
     bottom: calc(40px + env(safe-area-inset-bottom));
-    z-index: 100;
+    /* Above #page-header (105) so tall post banners never swallow clicks on short or freshly scrolled
+       viewports; still below mobile expanded APlayer (107), annotation drawer (155–170) and #toast (200). */
+    z-index: 106;
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
@@ -109,6 +111,10 @@ import { features } from '@/config';
   #rightside :global(svg) {
     width: 16px;
     height: 16px;
+  }
+  /* Keep pointer hit-testing on the stationary button/link, never on the spinning gear <svg>/<use> or inner label. */
+  #rightside :is(button, a) > :global(*) {
+    pointer-events: none;
   }
   /* Butterfly: the hidden group slides in from the right (and back out) */
   .rightside-config {

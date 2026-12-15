@@ -292,7 +292,7 @@
   /* Full width on phones. Open, it covers the side buttons instead of sitting
      under them; folded it stays below: its box still spans the bottom strip. */
   :root .aplayer.aplayer-fixed { --ap-fixed-width: 100vw; }
-  :root .aplayer.aplayer-fixed:not(.aplayer-narrow) { z-index: 101; }
+  :root .aplayer.aplayer-fixed:not(.aplayer-narrow) { z-index: 107; }
   /* Cap the scrolling rows. APlayer controls the outer list height when it folds. */
   .music-embed.aplayer .aplayer-list ol {
     max-height: 300px !important;

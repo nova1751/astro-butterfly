@@ -21,7 +21,8 @@ function setConfigOpen(open: boolean) {
 
 export function initPreferences() {
   document.addEventListener('click', (e) => {
-    const t = (e.target as Element).closest('[data-darkmode],[data-hide-aside],[data-readmode],[data-readmode-exit],[data-rightside-config]');
+    const el = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
+    const t = el?.closest('[data-darkmode],[data-hide-aside],[data-readmode],[data-readmode-exit],[data-rightside-config]');
     if (!t) return;
 
     if (t.matches('[data-darkmode]')) {

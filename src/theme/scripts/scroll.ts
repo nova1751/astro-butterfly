@@ -32,7 +32,12 @@ function render(reset = false) {
   root.classList.toggle('nav-entering', fixed && !wasFixed);
   root.classList.toggle('nav-fixed', fixed);
   root.classList.toggle('nav-visible', fixed && visible);
-  root.classList.toggle('show-rightside', y > TOOLS_AT);
+  const showRightside = y > TOOLS_AT;
+  root.classList.toggle('show-rightside', showRightside);
+  if (!showRightside && !root.classList.contains('read-mode') && root.classList.contains('rightside-config-open')) {
+    root.classList.remove('rightside-config-open');
+    document.querySelector('[data-rightside-config]')?.setAttribute('aria-expanded', 'false');
+  }
 
   const percentEl = document.querySelector<HTMLElement>('[data-scroll-percent]');
   if (percentEl) {
@@ -61,7 +66,8 @@ export function initScroll() {
   );
 
   document.addEventListener('click', (e) => {
-    if ((e.target as Element).closest('[data-go-up]')) {
+    const el = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
+    if (el?.closest('[data-go-up]')) {
       window.scrollTo({ top: 0 });
       document.getElementById('main-content')?.focus({ preventScroll: true });
     }
