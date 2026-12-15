@@ -684,29 +684,46 @@
     justify-content: flex-end;
     gap: 8px;
   }
+  /* 3-tier action hierarchy synced with Twikoo:
+     - 取消 (.anno-btn): borderless muted ghost
+     - 预览 (.anno-btn-preview): neutral-gray secondary outline (lights up theme-blue when active)
+     - 发送 (.anno-btn-primary): solid theme fill */
   .anno-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     height: 32px;
     padding: 0 14px;
-    /* Match Twikoo's native neutral-gray secondary button (#90939910 / #9093994f) so 预览 clearly contrasts with the card and solid primary 发送 */
-    border: 1px solid #9093994f;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: #90939910;
-    color: var(--font-color);
+    background: transparent;
+    color: var(--muted);
     font-size: 0.82rem;
     font-weight: 500;
     line-height: 1;
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
-  .anno-btn:hover:not(:disabled) {
+  .anno-btn:hover:not(:disabled),
+  .anno-btn:focus-visible:not(:disabled) {
+    border-color: transparent;
+    background: rgba(144, 147, 153, 0.12);
+    color: var(--font-color);
+  }
+  .anno-btn-preview {
+    border-color: #9093994f;
+    background: #90939910;
+    color: var(--font-color);
+  }
+  .anno-btn-preview:hover:not(:disabled),
+  .anno-btn-preview:focus-visible:not(:disabled) {
     border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
     background: var(--theme-soft);
     color: var(--theme-color);
   }
-  .anno-btn[aria-pressed='true'] {
-    border-color: color-mix(in srgb, var(--theme-color) 65%, transparent);
+  .anno-btn-preview[aria-pressed='true'],
+  .anno-btn-preview[aria-pressed='true']:hover:not(:disabled),
+  .anno-btn-preview[aria-pressed='true']:focus-visible:not(:disabled) {
+    border-color: color-mix(in srgb, var(--theme-color) 72%, transparent);
     background: var(--theme-soft);
     color: var(--theme-color);
     font-weight: 600;

@@ -118,7 +118,7 @@ export function noteForm(o: NoteFormOptions) {
   const submit = h('button', { type: 'submit', class: 'anno-btn anno-btn-primary' }, o.submitLabel);
   const cancel = h('button', { type: 'button', class: 'anno-btn' }, '取消');
   // Like Twikoo's 预览: a toggle that renders the note as it will be published, kept live while typing
-  const previewBtn = h('button', { type: 'button', class: 'anno-btn', 'aria-pressed': 'false' }, '预览');
+  const previewBtn = h('button', { type: 'button', class: 'anno-btn anno-btn-preview', 'aria-pressed': 'false' }, '预览');
   const preview = h('div', { class: 'anno-preview anno-content', 'aria-live': 'polite', hidden: true });
   const renderPreview = async () => {
     if (preview.hidden) return;

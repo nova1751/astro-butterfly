@@ -69,7 +69,10 @@ const { path } = Astro.props;
     border-radius: var(--radius-sm);
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
-  /* Align Twikoo action button sizing with annotation composer while preserving Twikoo's native neutral-gray button chrome */
+  /* 3-tier action hierarchy matching annotation composer:
+     - 取消 (.tk-cancel): borderless muted ghost
+     - 预览 (.tk-preview): neutral-gray secondary outline (lights up theme-blue when active)
+     - 发送 (.tk-send / primary): solid theme fill */
   #twikoo :global(.tk-submit .tk-row.actions .tk-button) {
     display: inline-flex;
     align-items: center;
@@ -79,6 +82,26 @@ const { path } = Astro.props;
     font-size: 0.82rem;
     font-weight: 500;
     line-height: 1;
+  }
+  #twikoo :global(.tk-submit .tk-cancel) {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--muted);
+  }
+  #twikoo :global(.tk-submit .tk-cancel:not(.is-disabled):is(:hover, :focus-visible, :active)) {
+    border-color: transparent;
+    background-color: rgba(144, 147, 153, 0.12);
+    color: var(--font-color);
+  }
+  #twikoo :global(.tk-submit .tk-preview) {
+    border-color: #9093994f;
+    background-color: #90939910;
+    color: var(--font-color);
+  }
+  #twikoo :global(.tk-submit .tk-preview:not(.is-disabled):is(:hover, :focus-visible, :active)) {
+    border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
+    background-color: var(--theme-soft);
+    color: var(--theme-color);
   }
   #twikoo :global(:is(.tk-button--primary, .el-button--primary)) {
     border-color: var(--btn-bg);
@@ -97,7 +120,7 @@ const { path } = Astro.props;
     color: rgba(255, 255, 255, 0.72);
     opacity: 1;
   }
-  #twikoo :global(.tk-button:not(.tk-button--primary):not(.tk-button--text):not(.is-disabled):is(:hover, :focus, :active)) {
+  #twikoo :global(.tk-button:not(.tk-button--primary):not(.tk-button--text):not(.tk-cancel):not(.tk-preview):not(.is-disabled):is(:hover, :focus, :active)) {
     border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
     background-color: var(--theme-soft);
     color: var(--theme-color);
@@ -253,8 +276,9 @@ const { path } = Astro.props;
       margin-left: 0;
     }
   }
-  #twikoo :global(.tk-submit:has(.tk-preview-container) .tk-preview) {
-    border-color: color-mix(in srgb, var(--theme-color) 65%, transparent);
+  #twikoo :global(.tk-submit:has(.tk-preview-container) .tk-preview),
+  #twikoo :global(.tk-submit:has(.tk-preview-container) .tk-preview:not(.is-disabled):is(:hover, :focus-visible, :active)) {
+    border-color: color-mix(in srgb, var(--theme-color) 72%, transparent);
     background-color: var(--theme-soft);
     color: var(--theme-color);
     font-weight: 600;
