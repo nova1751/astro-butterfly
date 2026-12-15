@@ -187,12 +187,15 @@ export async function initEmbeds() {
   pagePlayers = [];
   const embeds = [...document.querySelectorAll<HTMLElement>('[data-meting]')];
   if (!embeds.length) return;
-  const Ctor = await loadAPlayer();
+  const aplayerReady = loadAPlayer();
   await Promise.all(
     embeds.map(async (el) => {
       try {
         // each embed carries the API itself, so it works without the floating player
-        const audio = await fetchList(el.dataset.api!, el.dataset.server!, el.dataset.type!, el.dataset.id!);
+        const [Ctor, audio] = await Promise.all([
+          aplayerReady,
+          fetchList(el.dataset.api!, el.dataset.server!, el.dataset.type!, el.dataset.id!),
+        ]);
         if (!el.isConnected || revision !== embedRevision) return;
         el.textContent = '';
         delete el.dataset.failed;

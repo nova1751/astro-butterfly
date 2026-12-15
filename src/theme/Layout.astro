@@ -135,7 +135,7 @@ const ogImage = new URL((await optimize(image, imagePresets.social)).src, Astro.
       <slot name="post-info" slot="post-info" />
     </Header>
 
-    <div class:list={['layout', { 'no-aside': !aside }]}>
+    <div class:list={['layout', { 'no-aside': !aside, 'aside-left': features.asidePosition === 'left' }]}>
       <main id="main-content" tabindex="-1">
         <slot />
       </main>

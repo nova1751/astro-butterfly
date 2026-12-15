@@ -186,4 +186,6 @@ export const features = {
   translate: true,
   /** alt text shown as a caption under images */
   photoCaption: true,
+  /** Aside placement on desktop (Butterfly aside.position: 'right' or 'left') */
+  asidePosition: 'right' as 'left' | 'right',
 };

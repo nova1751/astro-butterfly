@@ -269,22 +269,46 @@
 }
 
 @layer layout {
+  /* CSS Grid reserves the aside track on first paint before </main> finishes
+     streaming, preventing a ~300px horizontal shift when aside-left is on (and
+     reflow when aside is on the right) while keeping main-first DOM order. */
   .layout {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26%;
     align-items: stretch;
     gap: 0;
     max-width: var(--layout-max);
     margin: 0 auto;
     padding: 40px 15px;
   }
-  .layout > main { flex: 1 1 auto; width: 74%; min-width: 0; }
-  .layout.hide-aside > main, .layout.no-aside > main { width: 100%; }
+  .layout > main { grid-column: 1; grid-row: 1; min-width: 0; }
+  .layout > #aside-content { grid-column: 2; grid-row: 1; min-width: 0; padding-left: 15px; }
+
+  .layout.aside-left { grid-template-columns: 26% minmax(0, 1fr); }
+  .layout.aside-left > main { grid-column: 2; }
+  .layout.aside-left > #aside-content { grid-column: 1; padding-left: 0; padding-right: 15px; }
+
+  .layout.hide-aside,
+  .layout.no-aside,
+  html.hide-aside .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout.hide-aside > main,
+  .layout.no-aside > main,
+  html.hide-aside .layout > main { grid-column: 1; }
   html.hide-aside .layout > #aside-content { display: none; }
-  html.hide-aside .layout > main { width: 100%; }
 
   @media (max-width: 900px) {
-    .layout { flex-direction: column; align-items: stretch; }
-    .layout > main { width: 100%; }
+    .layout,
+    .layout.aside-left { grid-template-columns: minmax(0, 1fr); }
+    .layout > main,
+    .layout.aside-left > main { grid-column: 1; grid-row: auto; }
+    .layout > #aside-content,
+    .layout.aside-left > #aside-content {
+      grid-column: 1;
+      grid-row: auto;
+      padding-left: 0;
+      padding-right: 0;
+      margin-top: 20px;
+    }
   }
   @media (max-width: 768px) {
     .layout { padding: 16px 10px; }
@@ -339,8 +363,8 @@
   html.read-mode #web_bg { background: var(--global-bg); }
   html.read-mode #page-header, html.read-mode #aside-content, html.read-mode #footer,
   html.read-mode .post-footer-extras, html.read-mode #post-comment, html.read-mode #rightside > .rightside-main > :not(.readmode-exit) { display: none !important; }
-  html.read-mode .layout { padding-top: 50px; max-width: 900px; }
-  html.read-mode .layout > main { width: 100%; }
+  html.read-mode .layout { padding-top: 50px; max-width: 900px; grid-template-columns: minmax(0, 1fr); }
+  html.read-mode .layout > main { grid-column: 1; }
   html.read-mode .card { background: transparent; box-shadow: none; backdrop-filter: none; }
 }
 

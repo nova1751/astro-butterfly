@@ -104,7 +104,7 @@ export function createPanel(handlers: PanelHandlers) {
     el.style.removeProperty('--anno-drag-y');
   };
   const onTouchStart = (e: TouchEvent) => {
-    if (!phone.matches || e.touches.length !== 1) return;
+    if (!phone.matches || e.touches.length !== 1 || hasUnsavedInput()) return;
     const target = e.target as Element;
     const onHeader = Boolean(target.closest('.anno-sheet-handle, .anno-header'));
     const atTop = body.scrollTop <= 0 && !target.closest('textarea, input');
