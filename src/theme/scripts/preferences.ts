@@ -1,4 +1,4 @@
-import { save, toast } from './store';
+import { load, save, toast } from './store';
 
 const root = document.documentElement;
 
@@ -53,14 +53,12 @@ export function initPreferences() {
     }
   });
 
-  // follow OS changes when the user hasn't chosen explicitly
+  // follow OS changes when the user hasn't chosen explicitly (or after the 2-day preference expires)
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    try {
-      if (localStorage.getItem('theme')) return;
-    } catch {
-      /* ignore */
-    }
-    root.dataset.theme = e.matches ? 'dark' : 'light';
+    if (load<string>('theme')) return;
+    const next = e.matches ? 'dark' : 'light';
+    root.dataset.theme = next;
+    document.dispatchEvent(new CustomEvent('theme-change', { detail: next }));
   });
 
   // read mode is per-page

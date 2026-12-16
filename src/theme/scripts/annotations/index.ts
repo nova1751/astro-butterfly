@@ -14,6 +14,7 @@
  *   background DOM mutations and active-state changes.
  */
 import annotationsCss from '@/theme/styles/annotations.css?url';
+import { useFallbackFont } from '../fallback-font';
 import { loadStyle } from '../load-style';
 import { toast } from '../store';
 import { createAnchor, locateAnchor, MAX_QUOTE, trimSpan, type TextSpan } from './anchor';
@@ -120,7 +121,9 @@ const parseAnnoHash = (hash: string) => {
 
 export function initAnnotations() {
   const article = document.querySelector<HTMLElement>('#article-container[data-anno-path]');
-  if (!article) return;
+  if (!article || article.dataset.annoInit) return;
+  article.dataset.annoInit = '1';
+  const styleReady = loadStyle(annotationsCss).catch(() => {});
   const envId = article.dataset.annoEnv!;
   const path = article.dataset.annoPath!;
   const ctrl = new AbortController();
@@ -460,11 +463,15 @@ export function initAnnotations() {
     error = undefined;
     if (!wide.matches && panel.isOpen && (forceRebuild || !panel.hasOpenForm())) renderPanel();
     try {
-      raw = await fetchThreads(envId, path);
+      [raw] = await Promise.all([fetchThreads(envId, path), styleReady]);
     } catch (e) {
       error = e instanceof TwikooError ? e.message : '批注加载失败';
+      await styleReady;
     }
     if (signal.aborted) return;
+    if (raw.length) {
+      useFallbackFont(raw.flatMap((t) => [t.root, ...t.replies]).map((c) => c.nick + c.comment.replace(/<[^>]+>/g, '')).join(''));
+    }
     fetching = false;
     loading = false;
     relocate(forceRebuild);
@@ -558,6 +565,7 @@ export function initAnnotations() {
       getSelection()?.removeAllRanges();
       const r = spanToRange(index, span);
       draft = { anchor: createAnchor(index.text, span.start, span.end), range: r };
+      useFallbackFont();
       paint('anno-draft', r ? [r] : []);
       activate(undefined);
 
@@ -742,11 +750,11 @@ export function initAnnotations() {
       rail.destroy();
       markers.destroy();
       document.documentElement.classList.remove('anno-open', 'anno-rail-on');
+      delete article.dataset.annoInit;
     },
     { once: true },
   );
 
-  void loadStyle(annotationsCss).catch(() => {});
   const start = () => !signal.aborted && !started && void refresh();
   if (parseAnnoHash(pendingHash).explicit) start();
   else if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 3000 });

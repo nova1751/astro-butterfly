@@ -31,7 +31,7 @@ export function initToc() {
   let active = -1;
   let frame = 0;
 
-  const setActive = (i: number) => {
+  const setActive = (i: number, initial = false) => {
     if (i === active) return;
     active = i;
     toc.querySelectorAll('.active').forEach((n) => n.classList.remove('active'));
@@ -53,10 +53,12 @@ export function initToc() {
       content.scrollTo({ top: content.scrollTop + r.top - box.top - box.height / 2, behavior: 'smooth' });
     }
     const hash = `#${headings[i].id}`;
-    if (location.hash !== hash) history.replaceState(history.state, '', hash);
+    // Preserve deep links to comments/annotations on initial load until the user scrolls.
+    const keepForeignHash = initial && location.hash.length > 1 && !headings.some((h) => `#${h.id}` === location.hash);
+    if (!keepForeignHash && location.hash !== hash) history.replaceState(history.state, '', hash);
   };
 
-  const update = () => {
+  const update = (initial = false) => {
     frame = 0;
     const rect = article.getBoundingClientRect();
     const distance = rect.height - window.innerHeight;
@@ -75,11 +77,11 @@ export function initToc() {
       toc.querySelectorAll('.active').forEach((n) => n.classList.remove('active'));
       return;
     }
-    setActive(idx);
+    setActive(idx, initial);
   };
 
   const onScroll = () => {
-    if (!frame) frame = requestAnimationFrame(update);
+    if (!frame) frame = requestAnimationFrame(() => update(false));
   };
 
   const onClick = (e: Event) => {
@@ -106,7 +108,7 @@ export function initToc() {
   window.addEventListener('scroll', onScroll, { passive: true });
   toc.addEventListener('click', onClick);
   document.addEventListener('click', onMobile);
-  update();
+  update(true);
 
   cleanup = () => {
     resize.disconnect();

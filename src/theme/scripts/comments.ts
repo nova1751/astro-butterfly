@@ -198,6 +198,24 @@ function initCommentBox() {
   );
 }
 
+/** Fetch recent comments directly from HTTP Twikoo endpoints, skipping the 356 KB UMD bundle on pages without an open comment box. */
+async function fetchRecentComments(envId: string): Promise<RecentComment[]> {
+  if (/^https?:\/\//.test(envId)) {
+    const res = await fetch(envId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'GET_RECENT_COMMENTS', envId, pageSize: 5, includeReply: true }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`Twikoo ${res.status}`);
+    const body = (await res.json()) as { data?: RecentComment[] };
+    if (!Array.isArray(body.data)) throw new Error('Invalid Twikoo response');
+    return body.data;
+  }
+  const tk = await loadTwikoo();
+  return tk.getRecentComments({ envId, pageSize: 5, includeReply: true });
+}
+
 /** Aside "最新评论" card (cached 10 min like Butterfly). */
 function initNewestComments() {
   const card = document.querySelector<HTMLElement>('[data-newest-comments]');
@@ -230,10 +248,9 @@ function initNewestComments() {
     const cached = load<RecentComment[]>('twikoo-newest-comments');
     if (cached) return render(cached);
     try {
-      const tk = await loadTwikoo();
-      const items = await tk.getRecentComments({ envId, pageSize: 5, includeReply: true });
+      const items = await fetchRecentComments(envId);
       const clean = items.map((c) => {
-        const text = c.commentText.replace(/\s+/g, ' ').trim() || '[图片]';
+        const text = (c.commentText ?? '').replace(/\s+/g, ' ').trim() || '[图片]';
         return { ...c, commentText: c.url.endsWith(ANNO_SUFFIX) ? `[划词批注] ${text}` : text };
       });
       save('twikoo-newest-comments', clean, 10 / 1440);

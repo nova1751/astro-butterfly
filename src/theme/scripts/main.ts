@@ -16,12 +16,10 @@ import { initMusic } from './music';
 import { initClock } from './clock';
 import { initLoadBar } from './load-bar';
 import { initStats } from './stats';
-import { initBodyFont } from './fallback-font';
 import { load } from './store';
 
 initPersistStyles(); // must run before any library injects CSS
 initLoadBar(); // first, so a slow first load shows progress as early as possible
-initBodyFont();
 initPreferences();
 initScroll();
 initSidebar();
@@ -136,9 +134,7 @@ if (document.querySelector('[data-toc]')) void loadToc();
 
 let contentMod: Promise<typeof import('./content')> | undefined;
 const loadContent = () => (contentMod ??= import('./content'));
-if (document.querySelector('#article-container')) {
-  void loadContent().then((m) => m.initContent());
-}
+if (document.querySelector('#article-container')) void loadContent();
 
 let tocCleanup: (() => void) | undefined;
 async function initPageToc() {
@@ -163,20 +159,26 @@ async function initPageContent() {
   }
 }
 
-function initPageComments() {
+function initPageComments(current: number) {
   if (!document.querySelector('#twikoo[data-comment-box], [data-newest-comments]')) return false;
-  void import('./comments').then((m) => m.initComments());
+  void import('./comments').then((m) => {
+    if (current === pageLoads) m.initComments();
+  });
   return true;
 }
 
-function initPageAnnotations() {
+function initPageAnnotations(current: number) {
   if (!document.querySelector('#article-container[data-anno-path]')) return;
-  void import('./annotations').then((m) => m.initAnnotations());
+  void import('./annotations').then((m) => {
+    if (current === pageLoads) m.initAnnotations();
+  });
 }
 
-function initPageMermaid() {
+function initPageMermaid(current: number) {
   if (!__HAS_MERMAID__ || !document.querySelector('.mermaid-diagram')) return false;
-  void import('./mermaid').then((m) => m.initMermaid());
+  void import('./mermaid').then((m) => {
+    if (current === pageLoads) m.initMermaid();
+  });
   return true;
 }
 
@@ -189,9 +191,9 @@ document.addEventListener('astro:page-load', async () => {
   initStats();
   initClock();
   initMusic();
-  initPageComments();
-  initPageAnnotations();
-  initPageMermaid();
+  initPageComments(current);
+  initPageAnnotations(current);
+  initPageMermaid(current);
   if (document.querySelector('[data-toc]') || document.querySelector('[data-mobile-toc]') || document.querySelector('[data-comment-btn]')) {
     await initPageToc();
     if (current !== pageLoads) return;
