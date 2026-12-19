@@ -47,7 +47,7 @@ test('mermaid diagrams draw and follow the theme', async ({ page }) => {
   await page.goto('/posts/2b3c4d5e/');
   const diagram = page.locator('.mermaid-diagram').first();
   await diagram.scrollIntoViewIfNeeded();
-  await expect(diagram.locator('svg')).toBeVisible({ timeout: 20_000 });
+  await expect(diagram.locator(':scope > svg')).toBeVisible({ timeout: 20_000 });
   await expect(diagram).toHaveAttribute('data-rendered', 'light');
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await expect(diagram).toHaveAttribute('data-rendered', 'dark', { timeout: 10_000 });
