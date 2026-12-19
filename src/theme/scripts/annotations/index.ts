@@ -20,7 +20,7 @@ import { toast } from '../store';
 import { createAnchor, locateAnchor, MAX_QUOTE, trimSpan, type TextSpan } from './anchor';
 import { encodeAnnotation, fetchThreads, getConfig, submitComment, textToHtml, TwikooError, type EmojiImages, type Thread } from './api';
 import { avatarUrl } from './avatar';
-import type { CardHandlers } from './cards';
+import { draftCard, threadCard, type CardHandlers } from './cards';
 import { loadEmoji } from './emoji';
 import { clearAll, paint, rangeHit } from './highlight';
 import { createMarkers } from './markers';
@@ -158,9 +158,172 @@ export function initAnnotations() {
   const emojiFor = async (text: string): Promise<EmojiImages | undefined> => (/:[^\s:]+:/.test(text) ? (await emoji()).images : undefined);
   const sheetTop = () => (phone.matches && panel.isOpen ? panel.el.getBoundingClientRect().top : innerHeight);
 
+  interface ModalSession {
+    diagram: HTMLElement;
+    asideBody: HTMLElement;
+    setAsideOpen: (open: boolean) => void;
+    setCount: (count: number) => void;
+    renderMarks: (marks: Array<{ id: string; localStart: number; localEnd: number; active?: boolean; draft?: boolean }>) => void;
+    zoomToSpan: (localStart: number, localEnd: number, flashId?: string) => void;
+    flashHint: (msg: string) => void;
+  }
+  let modalSession: ModalSession | undefined;
+  let modalDraftSpan: { localStart: number; localEnd: number; onDone?: (published?: boolean) => void } | undefined;
+
+  const diagramForRange = (r: Range | undefined): HTMLElement | null => {
+    if (!r) return null;
+    const c = r.commonAncestorContainer;
+    const el = c.nodeType === Node.ELEMENT_NODE ? (c as Element) : c.parentElement;
+    return el?.closest<HTMLElement>('.mermaid-diagram') ?? null;
+  };
+
+  /** Locate all threads anchored inside a specific Mermaid diagram, with SVG-local character offsets. */
+  function threadsInDiagram(diagram: HTMLElement) {
+    const svg = diagram.querySelector('svg');
+    if (!svg) return [];
+    const svgIdx = buildIndex(svg);
+    if (!svgIdx.nodes.length) return [];
+    const firstIdx = index.nodes.indexOf(svgIdx.nodes[0]);
+    if (firstIdx < 0) return [];
+    const base = index.starts[firstIdx];
+    const limit = base + svgIdx.text.length;
+    const out: Array<{ thread: Thread; localStart: number; localEnd: number }> = [];
+    for (const t of ordered) {
+      const r = ranges.get(t.root.id);
+      if (!r || !svg.contains(r.commonAncestorContainer)) continue;
+      const start = offsetOf(index, r.startContainer, r.startOffset);
+      const end = offsetOf(index, r.endContainer, r.endOffset);
+      if (start >= base && end <= limit && end > start) {
+        out.push({ thread: t, localStart: start - base, localEnd: end - base });
+      }
+    }
+    return out;
+  }
+
+  function renderModalAnnotations(focusId?: string) {
+    if (!modalSession) return;
+    const session = modalSession;
+    const items = threadsInDiagram(session.diagram);
+    session.setCount(items.length);
+
+    const marks: Array<{ id: string; localStart: number; localEnd: number; active?: boolean; draft?: boolean }> = items.map((it) => ({
+      id: it.thread.root.id,
+      localStart: it.localStart,
+      localEnd: it.localEnd,
+      active: it.thread.root.id === (focusId ?? activeId),
+    }));
+    if (draft && modalDraftSpan) {
+      marks.push({ id: '__draft', localStart: modalDraftSpan.localStart, localEnd: modalDraftSpan.localEnd, draft: true });
+    }
+    session.renderMarks(marks);
+
+    const modalHandlers: CardHandlers = {
+      ...cardHandlers,
+      onSubmitDraft: async (note, identity) => {
+        const anchor = draft!.anchor;
+        const html = encodeAnnotation(anchor, note, await emojiFor(note));
+        const id = await submitComment({ envId, path, identity, html, quote: anchor.exact });
+        const done = modalDraftSpan?.onDone;
+        modalDraftSpan = undefined;
+        clearDraft();
+        activeId = id;
+        await refresh(true);
+        done?.(true);
+        renderModalAnnotations(id);
+        const published = threadsInDiagram(session.diagram).find((it) => it.thread.root.id === id);
+        if (published) session.zoomToSpan(published.localStart, published.localEnd, id);
+      },
+      onCancelDraft: () => {
+        const done = modalDraftSpan?.onDone;
+        modalDraftSpan = undefined;
+        clearDraft();
+        done?.(false);
+        renderModalAnnotations();
+        if (!threadsInDiagram(session.diagram).length) session.setAsideOpen(false);
+      },
+      onSubmitReply: async (thread, target, text, identity) => {
+        const id = await submitComment({
+          envId,
+          path,
+          identity,
+          html: textToHtml(text, await emojiFor(text)),
+          quote: thread.anchor.exact,
+          pid: target.id,
+          rid: thread.root.id,
+        });
+        activeId = thread.root.id;
+        await refresh(true);
+        session.flashHint('回复已发布');
+        renderModalAnnotations(thread.root.id);
+        const c = session.asideBody.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
+        if (c) {
+          c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          flash(c);
+        }
+      },
+      onSelectThread: (id) => {
+        activate(id);
+        renderModalAnnotations(id);
+        const hit = threadsInDiagram(session.diagram).find((it) => it.thread.root.id === id);
+        if (hit) session.zoomToSpan(hit.localStart, hit.localEnd, id);
+      },
+      onOpenReply: () => false,
+    };
+
+    const nodes: HTMLElement[] = [];
+    if (draft && modalDraftSpan) {
+      const card = draftCard(draft.anchor, modalHandlers);
+      nodes.push(card.el);
+    }
+    const targetId = focusId ?? activeId;
+    for (const it of items) {
+      nodes.push(threadCard(it.thread, { orphan: false, active: it.thread.root.id === targetId }, modalHandlers));
+    }
+    if (!nodes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'mermaid-modal-aside-empty';
+      empty.textContent = '划选左侧图表中的任意文字，即可添加批注。';
+      nodes.push(empty);
+    }
+    session.asideBody.replaceChildren(...nodes);
+
+    if (draft && modalDraftSpan) {
+      session.asideBody.querySelector<HTMLTextAreaElement>('.anno-draft textarea')?.focus({ preventScroll: true });
+    } else if (focusId) {
+      const card = session.asideBody.querySelector<HTMLElement>(`.anno-thread[data-thread-id="${CSS.escape(focusId)}"]`);
+      if (card) {
+        card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        flash(card);
+      }
+    }
+  }
+
+  const syncDiagramHighlights = (ids?: readonly string[]) => {
+    const activeDiagrams = new Set<Element>();
+    const targetIds = ids ?? (activeId ? [activeId] : []);
+    for (const id of targetIds) {
+      const r = ranges.get(id);
+      const container = r?.commonAncestorContainer;
+      const el = container?.nodeType === Node.ELEMENT_NODE ? (container as Element) : container?.parentElement;
+      const diagram = el?.closest('.mermaid-diagram');
+      if (diagram) activeDiagrams.add(diagram);
+    }
+    if (draft?.range) {
+      const c = draft.range.commonAncestorContainer;
+      const el = c.nodeType === Node.ELEMENT_NODE ? (c as Element) : c.parentElement;
+      const diagram = el?.closest('.mermaid-diagram');
+      if (diagram) activeDiagrams.add(diagram);
+    }
+    article!.querySelectorAll<HTMLElement>('.mermaid-diagram').forEach((d) => {
+      if (activeDiagrams.has(d)) d.dataset.annoActive = 'true';
+      else delete d.dataset.annoActive;
+    });
+  };
+
   const paintActive = (ids: readonly string[] | undefined) => {
     const list = (ids ?? (activeId ? [activeId] : [])).map((k) => ranges.get(k)).filter((r): r is Range => Boolean(r));
     paint('anno-active', list);
+    syncDiagramHighlights(ids);
   };
 
   function activate(id: string | undefined, related: readonly string[] = [], railScroll: ScrollBehavior = 'smooth') {
@@ -175,6 +338,7 @@ export function initAnnotations() {
   function clearDraft() {
     draft = undefined;
     paint('anno-draft', []);
+    syncDiagramHighlights();
   }
 
   function renderPanel() {
@@ -284,7 +448,15 @@ export function initAnnotations() {
         panel.close();
       }
     },
-    onSelectThread: (id) => select(id),
+    onSelectThread: (id) => {
+      const diagram = diagramForRange(ranges.get(id));
+      if (diagram && activeId === id) {
+        if (!wide.matches && panel.isOpen) panel.close();
+        document.dispatchEvent(new CustomEvent('mermaid:open-modal', { detail: { diagram, focusThreadId: id } }));
+        return;
+      }
+      select(id);
+    },
     onOpenReply: (id) => {
       if (!wide.matches || !rail.visible) return false;
       if (reveal(ranges.get(id))) {
@@ -454,6 +626,12 @@ export function initAnnotations() {
     if (!fold && lost.some((t) => CJK.test(t.anchor.exact))) {
       void loadFold().then(() => !signal.aborted && relocate());
     }
+    if (lost.length && article!.querySelector('.mermaid-diagram:not([data-rendered])')) {
+      document.dispatchEvent(new CustomEvent('mermaid:render-all'));
+    }
+    if (modalSession && !modalSession.asideBody.querySelector('form')) {
+      renderModalAnnotations();
+    }
   }
 
   async function refresh(forceRebuild = false) {
@@ -552,6 +730,38 @@ export function initAnnotations() {
     return hits.map((h) => h.id);
   }
 
+  function openDraftSpan(span: TextSpan, focusEl?: HTMLElement) {
+    if (span.end <= span.start) return;
+    if (span.end - span.start > MAX_QUOTE) return toast(`一次最多选 ${MAX_QUOTE} 个字`, 'warning');
+    getSelection()?.removeAllRanges();
+    const r = spanToRange(index, span);
+    draft = { anchor: createAnchor(index.text, span.start, span.end), range: r };
+    useFallbackFont();
+    paint('anno-draft', r ? [r] : []);
+    activate(undefined);
+    syncDiagramHighlights();
+
+    if (focusEl) {
+      const box = focusEl.getBoundingClientRect();
+      if (box.top < visibleNavHeight() || box.bottom > innerHeight) {
+        focusEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
+
+    if (wide.matches) {
+      railHidden = false;
+      syncViews(true, r ?? undefined);
+      rail.draftTextarea()?.focus({ preventScroll: true });
+      requestAnimationFrame(() => rail.ensureVisible('__draft'));
+      return;
+    }
+
+    focusIds = undefined;
+    renderPanel();
+    panel.open('draft');
+    if (r) requestAnimationFrame(() => alignRangeToCard(r, panel.el.querySelector<HTMLElement>('.anno-draft'), phone.matches, sheetTop()));
+  }
+
   const trigger = createSelectionTrigger(
     article,
     (range) => {
@@ -560,29 +770,131 @@ export function initAnnotations() {
         start: offsetOf(index, range.startContainer, range.startOffset),
         end: offsetOf(index, range.endContainer, range.endOffset),
       });
-      if (span.end <= span.start) return;
-      if (span.end - span.start > MAX_QUOTE) return toast(`一次最多选 ${MAX_QUOTE} 个字`, 'warning');
-      getSelection()?.removeAllRanges();
-      const r = spanToRange(index, span);
-      draft = { anchor: createAnchor(index.text, span.start, span.end), range: r };
-      useFallbackFont();
-      paint('anno-draft', r ? [r] : []);
-      activate(undefined);
+      openDraftSpan(span);
+    },
+    signal,
+  );
 
-      if (wide.matches) {
-        railHidden = false;
-        syncViews(true);
-        rail.draftTextarea()?.focus({ preventScroll: true });
-        requestAnimationFrame(() => rail.ensureVisible('__draft'));
+  // Sync existing chart annotations into the fullscreen Mermaid modal as soon as it opens.
+  document.addEventListener(
+    'mermaid:modal-sync',
+    async (e) => {
+      const detail = (e as CustomEvent<ModalSession & { focusThreadId?: string }>).detail;
+      if (!detail?.diagram || !article.contains(detail.diagram)) return;
+      modalSession = detail;
+      await styleReady;
+      if (signal.aborted || modalSession !== detail) return;
+      if (!started) await refresh();
+      if (signal.aborted || modalSession !== detail) return;
+      index = buildIndex(article);
+      const items = threadsInDiagram(detail.diagram);
+      if (detail.focusThreadId) {
+        activate(detail.focusThreadId);
+        detail.setAsideOpen(true);
+        renderModalAnnotations(detail.focusThreadId);
+        const hit = items.find((it) => it.thread.root.id === detail.focusThreadId);
+        if (hit) {
+          requestAnimationFrame(() => detail.zoomToSpan(hit.localStart, hit.localEnd, detail.focusThreadId));
+        }
+      } else {
+        if (items.length) detail.setAsideOpen(true);
+        renderModalAnnotations();
+      }
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'mermaid:modal-select',
+    (e) => {
+      const id = (e as CustomEvent<{ id: string }>).detail?.id;
+      if (!id || !modalSession) return;
+      activate(id);
+      renderModalAnnotations(id);
+      const hit = threadsInDiagram(modalSession.diagram).find((it) => it.thread.root.id === id);
+      if (hit) modalSession.zoomToSpan(hit.localStart, hit.localEnd, id);
+    },
+    { signal },
+  );
+
+  // Fullscreen Mermaid modal text selection → compose right inside the modal without leaving fullscreen,
+  // while anchoring 1:1 onto the inline Mermaid SVG on the page.
+  document.addEventListener(
+    'mermaid:annotate',
+    async (e) => {
+      const detail = (
+        e as CustomEvent<{
+          diagram: HTMLElement;
+          localStart: number;
+          localEnd: number;
+          host?: HTMLElement;
+          onDone?: (published?: boolean) => void;
+        }>
+      ).detail;
+      if (!detail?.diagram || !article.contains(detail.diagram)) return;
+      const svg = detail.diagram.querySelector('svg');
+      if (!svg) return;
+      index = buildIndex(article);
+      const svgIndex = buildIndex(svg);
+      if (!svgIndex.nodes.length) return;
+      const firstIdx = index.nodes.indexOf(svgIndex.nodes[0]);
+      if (firstIdx < 0) return;
+      const base = index.starts[firstIdx];
+      const span = trimSpan(index.text, {
+        start: base + Math.max(0, detail.localStart),
+        end: base + Math.min(svgIndex.text.length, detail.localEnd),
+      });
+      if (span.end <= span.start) {
+        detail.onDone?.(false);
+        return;
+      }
+      if (span.end - span.start > MAX_QUOTE) {
+        detail.onDone?.(false);
+        return toast(`一次最多选 ${MAX_QUOTE} 个字`, 'warning');
+      }
+
+      if (!detail.host || !modalSession) {
+        openDraftSpan(span, detail.diagram);
         return;
       }
 
-      focusIds = undefined;
-      renderPanel();
-      panel.open('draft');
-      if (r) requestAnimationFrame(() => alignRangeToCard(r, panel.el.querySelector<HTMLElement>('.anno-draft'), phone.matches, sheetTop()));
+      await styleReady;
+      if (signal.aborted) return;
+      const r = spanToRange(index, span);
+      const anchor = createAnchor(index.text, span.start, span.end);
+      draft = { anchor, range: r };
+      modalDraftSpan = {
+        localStart: span.start - base,
+        localEnd: span.end - base,
+        onDone: detail.onDone,
+      };
+      useFallbackFont();
+      paint('anno-draft', r ? [r] : []);
+      activate(undefined);
+      syncDiagramHighlights();
+      renderModalAnnotations();
     },
-    signal,
+    { signal },
+  );
+
+  document.addEventListener(
+    'mermaid:modal-draft-close',
+    () => {
+      modalDraftSpan = undefined;
+      if (draft) clearDraft();
+      renderModalAnnotations();
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'mermaid:modal-close',
+    () => {
+      modalSession = undefined;
+      modalDraftSpan = undefined;
+      if (draft) clearDraft();
+    },
+    { signal },
   );
 
   let pickedAt = 0;
@@ -592,6 +904,7 @@ export function initAnnotations() {
       if (!getSelection()?.isCollapsed || (e.target as Element).closest('a, button, input, textarea, summary, label')) return;
       const ids = hitAll(e.clientX, e.clientY);
       if (!ids.length) return;
+      e.stopPropagation();
       pickedAt = e.timeStamp;
       trigger.hide();
       if (wide.matches) {

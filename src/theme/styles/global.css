@@ -166,7 +166,7 @@
     --muted: rgba(255, 255, 255, 0.55);
     --global-bg: #0d0d0d;
 
-    --page-bg: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), linear-gradient(180deg, #74ebd5 0%, #9face6 100%);
+    --page-bg: linear-gradient(180deg, #234740 0%, #2a3e43 50%, #303445 100%);
     --card-bg: rgba(0, 0, 0, 0.5);
     --card-solid-bg: #121212;
     --card-border: rgba(255, 255, 255, 0.06);
@@ -211,6 +211,7 @@
 @layer base {
   html {
     font-size: var(--global-font-size);
+    background: var(--global-bg);
     scroll-behavior: smooth;
     scroll-padding-top: calc(var(--nav-height) + 10px);
   }
@@ -229,15 +230,23 @@
     font-size: 1rem;
     line-height: 2;
     color: var(--font-color);
-    background: var(--global-bg);
+    background: transparent;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
   #web_bg {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100lvh;
     z-index: -1;
+    pointer-events: none;
     background: var(--page-bg);
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
   }
   a {
     color: var(--font-color);

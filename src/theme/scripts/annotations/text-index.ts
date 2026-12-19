@@ -5,8 +5,8 @@
  */
 import type { TextSpan } from './anchor';
 
-/** Not part of the prose: line numbers, MathML twins of KaTeX, buttons, code titles, hover tooltips. */
-const SKIP = 'script, style, template, noscript, button, .gutter, .katex-mathml, .expressive-code figcaption, .headerlink, .bubble-item';
+/** Not part of the prose: line numbers, MathML twins of KaTeX, buttons, code titles, hover tooltips, unrendered Mermaid source. */
+const SKIP = 'script, style, template, noscript, button, .gutter, .katex-mathml, .expressive-code figcaption, .headerlink, .bubble-item, .mermaid-diagram:not([data-rendered]), .mermaid-zoom-btn';
 
 export interface TextIndex {
   text: string;
@@ -101,6 +101,10 @@ export function visibleRect(range: Range): DOMRect {
   if (fallback) return fallback.getBoundingClientRect();
 
   const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) {
+    const diagram = el?.closest('.mermaid-diagram');
+    if (diagram) return diagram.getBoundingClientRect();
+  }
   const limitedPre = el?.closest('.expressive-code.is-limited')?.querySelector('pre');
   if (limitedPre && rect.height > 0) {
     const preBox = limitedPre.getBoundingClientRect();

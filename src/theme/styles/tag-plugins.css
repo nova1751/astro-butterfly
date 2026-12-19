@@ -490,36 +490,128 @@
 
   /* ----------------------------------------------------------- bubble -- */
   .bubble-content {
-    --bubble-text-color: var(--c-amber-text);
-    --bubble-text-hover-color: var(--theme-color);
-    display: inline-block;
-    border-bottom: 1.5px dashed currentColor;
-    color: var(--bubble-text-color);
-    font-weight: 600;
-    transition: color 0.2s ease-in-out;
+    display: inline;
+    padding: 0 2px;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    text-decoration: underline dotted 1.5px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 4px;
+    text-decoration-skip-ink: auto;
+    color: inherit;
+    cursor: help;
+    transition: color 0.16s var(--ease), background-color 0.16s var(--ease), text-decoration-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
   }
-  .bubble-content:is(:hover, :focus) { color: var(--bubble-text-hover-color); }
-  .bubble-notation { display: inline-block; }
+  .bubble-content:not([data-dismissed]):is(:hover, :focus, :focus-visible, [data-open]),
+  .bubble-content:not([data-dismissed]):has(+ .bubble-notation:hover) {
+    color: var(--theme-color);
+    background-color: var(--theme-soft);
+    text-decoration-color: var(--theme-color);
+    outline: none;
+  }
+  .bubble-content:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color) 32%, transparent);
+  }
+  .bubble-notation {
+    position: relative;
+    display: inline-block;
+    width: 0;
+    height: 0;
+    vertical-align: baseline;
+  }
   .bubble-item {
+    --bubble-bg: rgba(255, 255, 255, 0.96);
+    --bubble-border: rgba(15, 23, 42, 0.1);
+    --bubble-fg: #1f2d3d;
+    --bubble-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.06);
+    --bubble-shift: -40px;
+    --bubble-notch: 28px;
     position: absolute;
-    z-index: 99;
-    display: flex;
-    width: auto;
-    height: auto;
-    max-width: 400px;
-    overflow: hidden;
-    padding: 20px 10px 10px;
-    background: var(--btn-bg);
-    color: #fff;
+    left: 0;
+    top: 10px;
+    z-index: 120;
+    display: block;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 32px));
+    padding: 9px 13px;
+    border: 1px solid var(--bubble-border);
+    border-radius: var(--radius-md);
+    background: var(--bubble-bg);
+    color: var(--bubble-fg);
+    box-shadow: var(--bubble-shadow);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 0.84rem;
+    font-weight: 400;
+    line-height: 1.6;
+    text-align: left;
+    white-space: normal;
+    word-break: break-word;
+    user-select: text;
     opacity: 0;
-    transform: translate(-40px, 10px) rotateX(90deg);
-    transition: all 0.4s ease-in-out;
-    clip-path: polygon(5px 10px, 20px 10px, 30px 0, 40px 10px, calc(100% - 5px) 10px, 100% 15px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 15px, 5px 10px);
+    visibility: hidden;
+    transform-origin: top center;
+    transform: translate(var(--bubble-shift), -4px) scale(0.98);
+    transition: opacity 0.16s var(--ease), transform 0.16s var(--ease), visibility 0.16s var(--ease);
     pointer-events: none;
   }
-  .bubble-content:is(:hover, :focus) + .bubble-notation .bubble-item {
+  .bubble-item::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: calc(var(--bubble-notch) - 4.5px);
+    width: 9px;
+    height: 9px;
+    border-top: 1px solid var(--bubble-border);
+    border-left: 1px solid var(--bubble-border);
+    background: inherit;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+  /* Invisible hover bridge so moving the cursor from trigger into popover keeps it open (WCAG 1.4.13). */
+  .bubble-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -14px;
+    height: 14px;
+  }
+  .bubble-item[data-placement='top'] {
+    top: auto;
+    bottom: calc(1.35em + 10px);
+    transform-origin: bottom center;
+    transform: translate(var(--bubble-shift), 4px) scale(0.98);
+  }
+  .bubble-item[data-placement='top']::before {
+    top: auto;
+    bottom: -5px;
+    border-top: 0;
+    border-left: 0;
+    border-right: 1px solid var(--bubble-border);
+    border-bottom: 1px solid var(--bubble-border);
+  }
+  .bubble-item[data-placement='top']::after {
+    top: auto;
+    bottom: -14px;
+  }
+  .bubble-content:not([data-dismissed]):is(:hover, :focus, :focus-visible, [data-open]) + .bubble-notation .bubble-item,
+  .bubble-content:not([data-dismissed]) + .bubble-notation:hover .bubble-item {
     opacity: 1;
-    transform: translate(-40px, 10px) rotateX(0deg);
+    visibility: visible;
+    transform: translate(var(--bubble-shift), 0) scale(1);
+    pointer-events: auto;
+  }
+  :root[data-theme='dark'] .bubble-item {
+    --bubble-bg: rgba(28, 32, 38, 0.96);
+    --bubble-border: rgba(255, 255, 255, 0.13);
+    --bubble-fg: rgba(255, 255, 255, 0.9);
+    --bubble-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  .bubble-item[style*='background-color'] {
+    color: #fff;
+    border-color: transparent;
   }
 
   /* -------------------------------------------------------- site card -- */

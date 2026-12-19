@@ -75,6 +75,10 @@ export function createSelectionTrigger(article: Element, onPick: (range: Range) 
     if (!sel || sel.isCollapsed || !sel.rangeCount) return hide();
     const r = sel.getRangeAt(0);
     if (!article.contains(r.commonAncestorContainer) || !r.toString().trim()) return hide();
+    const commonEl = r.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? (r.commonAncestorContainer as Element)
+      : r.commonAncestorContainer.parentElement;
+    if (commonEl?.closest('.mermaid-modal, .bubble-item')) return hide();
     range = r.cloneRange();
     backward = isBackward(sel);
     place();
