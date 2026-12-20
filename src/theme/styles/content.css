@@ -247,6 +247,9 @@
   /* The source holds the space until the drawing replaces it; it stays readable
      without JavaScript and when a diagram can't be drawn. */
   .mermaid-diagram {
+    /* Match Mermaid's label measurement outside the article before it fixes SVG dimensions. */
+    word-break: normal;
+    overflow-wrap: normal;
     position: relative;
     margin: 0 0 20px;
     overflow: hidden;

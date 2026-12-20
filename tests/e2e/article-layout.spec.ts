@@ -99,3 +99,31 @@ test('pinch zoom follows the fingers and continues as a one-finger pan @mobile',
   await page.locator('[data-zoom="close"]').tap();
   await expect(stage).toBeHidden();
 });
+
+test('Mermaid labels fit their measured SVG boxes @mobile', async ({ page }) => {
+  await page.goto('/posts/2b3c4d5e/');
+  const diagrams = page.locator('.mermaid-diagram:visible');
+  await expect(diagrams.first()).toBeAttached();
+  let checked = 0;
+  for (const diagram of await diagrams.all()) {
+    await diagram.scrollIntoViewIfNeeded();
+    await expect(diagram.locator('.mermaid-viewport > svg')).toBeVisible();
+    const labels = await diagram.locator('foreignObject').evaluateAll((boxes) =>
+      boxes.filter((box) => box.textContent?.trim()).map((box) => {
+        const content = box.firstElementChild as HTMLElement;
+        return {
+          text: box.textContent,
+          height: content.offsetHeight,
+          available: Number(box.getAttribute('height')),
+          wordBreak: getComputedStyle(content).wordBreak,
+        };
+      }),
+    );
+    for (const label of labels) {
+      expect(label.height, label.text ?? '').toBeLessThanOrEqual(label.available + 1);
+      expect(label.wordBreak).toBe('normal');
+    }
+    checked += labels.length;
+  }
+  expect(checked).toBeGreaterThan(0);
+});
