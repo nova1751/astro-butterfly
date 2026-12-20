@@ -57,9 +57,11 @@ function positionTooltip(trigger: HTMLElement) {
   const bounds = trigger.closest('#article-container')?.getBoundingClientRect();
   const pad = 14;
   const minLeft = Math.max(pad, (bounds?.left ?? 0) + pad);
-  const maxRight = Math.min(window.innerWidth - pad, (bounds?.right ?? window.innerWidth) - pad);
+  const maxRight = Math.min(document.documentElement.clientWidth - pad, (bounds?.right ?? Infinity) - pad);
 
-  const width = Math.min(item.offsetWidth || 300, Math.max(160, maxRight - minLeft));
+  item.style.setProperty('--bubble-space', `${Math.max(0, maxRight - minLeft)}px`);
+  const width = item.offsetWidth;
+  if (!width) return;
   const trigCenter = trig.left + trig.width / 2;
   const idealLeft = trigCenter - width / 2;
   const clampedLeft = Math.max(minLeft, Math.min(idealLeft, maxRight - width));
@@ -88,6 +90,12 @@ function initTooltips() {
     trigger.removeAttribute('data-dismissed');
     positionTooltip(trigger);
   };
+  const reposition = () => {
+    document.querySelectorAll<HTMLElement>('.bubble-content:is([data-open], :focus, :hover), .bubble-content:has(+ .bubble-notation:hover)')
+      .forEach(positionTooltip);
+  };
+  window.addEventListener('resize', reposition);
+  document.fonts.addEventListener('loadingdone', reposition);
   document.addEventListener('pointerenter', onEnter, true);
   document.addEventListener('focusin', onEnter);
   document.addEventListener('pointerleave', (e) => {

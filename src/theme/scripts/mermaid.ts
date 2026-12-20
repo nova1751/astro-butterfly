@@ -128,6 +128,15 @@ const themeVariablesFor = (mode: 'light' | 'dark') =>
         pieLegendTextColor: '#4c4948',
       };
 
+const diagramSizes = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const scrollable = target.scrollWidth > target.clientWidth;
+    target.toggleAttribute('data-scrollable', scrollable);
+    if (scrollable) target.setAttribute('tabindex', '0');
+    else target.removeAttribute('tabindex');
+  }
+});
+
 async function draw(el: HTMLElement) {
   const theme = currentTheme();
   if (!el.isConnected || el.dataset.rendered === theme) return;
@@ -163,8 +172,16 @@ async function draw(el: HTMLElement) {
     if (svgEl) {
       const vb = svgEl.viewBox?.baseVal;
       const naturalW = vb?.width || parseFloat(svgEl.getAttribute('width') || '0');
-      if (naturalW > 0) svgEl.style.width = `${Math.round(naturalW)}px`;
-      svgEl.style.maxWidth = '100%';
+      // Keep labels readable on narrow screens. Only the diagram scrolls.
+      const viewport = document.createElement('div');
+      viewport.className = 'mermaid-viewport';
+      svgEl.replaceWith(viewport);
+      viewport.append(svgEl);
+      diagramSizes.observe(viewport);
+      if (naturalW > 0) {
+        svgEl.style.width = `${naturalW}px`;
+        svgEl.style.maxWidth = `max(100%, ${naturalW * 0.75}px)`;
+      }
       svgEl.style.height = 'auto';
     }
     const zoomBtn = document.createElement('button');

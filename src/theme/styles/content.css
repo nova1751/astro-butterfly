@@ -255,7 +255,11 @@
     line-height: 1.5;
   }
   .mermaid-diagram[data-rendered] {
-    padding: 18px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 8px;
+    padding: 14px 14px 8px;
     border: 1px solid var(--light-grey);
     border-radius: var(--radius-md);
     background: var(--surface-subtle);
@@ -271,18 +275,30 @@
     border-color: var(--theme-color);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color) 22%, transparent);
   }
-  .mermaid-diagram[data-rendered] > svg {
+  .mermaid-diagram:has(> .mermaid-viewport[data-scrollable])::after {
+    content: '↔ 左右滑动查看';
+    grid-area: 2 / 1;
+    text-align: left;
+    font-size: 0.78rem;
+    color: var(--font-color);
+    opacity: 0.8;
+  }
+  .mermaid-viewport {
+    grid-column: 1 / -1;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .mermaid-viewport > svg {
     display: inline-block;
     max-width: 100%;
     height: auto;
     vertical-align: middle;
   }
   .mermaid-zoom-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 2;
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
+    min-height: 36px;
+    grid-area: 2 / 2;
     align-items: center;
     gap: 5px;
     padding: 4px 10px;

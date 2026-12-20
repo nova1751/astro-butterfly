@@ -525,15 +525,16 @@
     --bubble-border: rgba(15, 23, 42, 0.1);
     --bubble-fg: #1f2d3d;
     --bubble-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.06);
-    --bubble-shift: -40px;
     --bubble-notch: 28px;
     position: absolute;
-    left: 0;
+    left: var(--bubble-shift, 0px);
     top: 10px;
     z-index: 120;
-    display: block;
+    /* Closed popovers must not contribute to the document's scrollable area. */
+    display: none;
     width: max-content;
-    max-width: min(300px, calc(100vw - 32px));
+    box-sizing: border-box;
+    max-width: min(300px, var(--bubble-space, 100vw));
     padding: 9px 13px;
     border: 1px solid var(--bubble-border);
     border-radius: var(--radius-md);
@@ -549,12 +550,7 @@
     white-space: normal;
     word-break: break-word;
     user-select: text;
-    opacity: 0;
-    visibility: hidden;
-    transform-origin: top center;
-    transform: translate(var(--bubble-shift), -4px) scale(0.98);
-    transition: opacity 0.16s var(--ease), transform 0.16s var(--ease), visibility 0.16s var(--ease);
-    pointer-events: none;
+    transition: opacity 0.16s var(--ease);
   }
   .bubble-item::before {
     content: '';
@@ -581,8 +577,6 @@
   .bubble-item[data-placement='top'] {
     top: auto;
     bottom: calc(1.35em + 10px);
-    transform-origin: bottom center;
-    transform: translate(var(--bubble-shift), 4px) scale(0.98);
   }
   .bubble-item[data-placement='top']::before {
     top: auto;
@@ -598,10 +592,10 @@
   }
   .bubble-content:not([data-dismissed]):is(:hover, :focus, :focus-visible, [data-open]) + .bubble-notation .bubble-item,
   .bubble-content:not([data-dismissed]) + .bubble-notation:hover .bubble-item {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(var(--bubble-shift), 0) scale(1);
-    pointer-events: auto;
+    display: block;
+    @starting-style {
+      opacity: 0;
+    }
   }
   :root[data-theme='dark'] .bubble-item {
     --bubble-bg: rgba(28, 32, 38, 0.96);
