@@ -51,3 +51,51 @@ test('wide diagrams scroll locally and fullscreen stays outside the drawing @mob
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog.mermaid-modal')).toBeHidden();
 });
+
+test('pinch zoom follows the fingers and continues as a one-finger pan @mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Requires a touch viewport');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/posts/2b3c4d5e/');
+  const diagram = page.locator('.mermaid-diagram').first();
+  await diagram.scrollIntoViewIfNeeded();
+  await diagram.getByRole('button', { name: '全屏查看图表' }).tap();
+  const stage = page.locator('.mermaid-modal-stage');
+  const svg = stage.locator(':scope > svg');
+  await expect(svg).toBeVisible();
+  const scale = page.locator('.mermaid-modal-scale');
+  const box = (await stage.boundingBox())!;
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 2);
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', ...offsets: number[]) =>
+    client.send('Input.dispatchTouchEvent', {
+      type, touchPoints: offsets.map((dx, id) => ({ x: x + dx, y, id })),
+    });
+  const point = (dx: number) => svg.evaluate((el, p) => {
+    const matrix = (el as SVGSVGElement).getScreenCTM()!;
+    return new DOMPoint(p.x, p.y).matrixTransform(matrix.inverse()).x;
+  }, { x: x + dx, y });
+  const anchor = await point(0);
+  await touch('touchStart', -40, 40);
+  await touch('touchMove', -60, 100);
+  await expect(scale).toHaveText('200%');
+  expect(Math.abs(await point(20) - anchor)).toBeLessThan(1);
+  await touch('touchEnd', -60);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 130, y, id: 1 }] });
+  await expect.poll(async () => Math.abs(await point(50) - anchor)).toBeLessThan(1);
+  await expect(scale).toHaveText('200%');
+  await touch('touchEnd');
+  await touch('touchStart', -60, 60);
+  await touch('touchMove', -30, 30);
+  await expect(scale).toHaveText('100%');
+  await touch('touchCancel');
+  await touch('touchStart', -10, 10);
+  await touch('touchMove', -90, 90);
+  await expect(scale).toHaveText('500%');
+  await touch('touchEnd');
+  await page.locator('[data-zoom="reset"]').tap();
+  await expect(scale).toHaveText('100%');
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  await page.locator('[data-zoom="close"]').tap();
+  await expect(stage).toBeHidden();
+});

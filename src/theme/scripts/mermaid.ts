@@ -487,10 +487,14 @@ function computeFitViewBox(): ViewBox {
   };
 }
 
+function clampZoom(zoom: number) {
+  return Math.max(0.5, Math.min(5, zoom));
+}
+
 /** Zoom around a viewport point (defaults to stage center) by modifying SVG viewBox so vectors stay razor-sharp. */
 function zoomModalTo(nextZoom: number, clientX?: number, clientY?: number) {
   if (!modalStage || !modalSvg) return;
-  const clamped = Math.max(0.5, Math.min(5, nextZoom));
+  const clamped = clampZoom(nextZoom);
   const newW = fitVB.w / clamped;
   const newH = fitVB.h / clamped;
   const rect = modalStage.getBoundingClientRect();
@@ -545,6 +549,85 @@ function flashModalHint(message: string) {
     modalHint.classList.remove('is-flash');
     if (modalHint.textContent === message) modalHint.textContent = prev;
   }, 2600);
+}
+
+/** Rebase on each finger change so a pinch can continue as a drag without jumping. */
+function bindDiagramGestures(stage: HTMLElement, dialog: HTMLDialogElement) {
+  const pointers = new Map<number, PointerEvent>();
+  const measure = () => {
+    const [a, b = a] = pointers.values();
+    return {
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+      distance: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+      view: curVB,
+    };
+  };
+  let start: ReturnType<typeof measure> | undefined;
+  let moved = false;
+  const rebase = () => {
+    start = pointers.size ? measure() : undefined;
+    if (!start) stage.classList.remove('is-dragging');
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || pointers.size >= 2) return;
+    if (!pointers.size) moved = false;
+    // Mouse drags on labels select text. Touch can begin anywhere on the chart.
+    if (e.pointerType !== 'touch' && !isModalBlankSpace(e.target)) return;
+    if (pointers.size && (e.pointerType !== 'touch' || pointers.values().next().value?.pointerType !== 'touch')) return;
+    cancelAnimationFrame(animFrame);
+    pointers.set(e.pointerId, e);
+    stage.setPointerCapture(e.pointerId);
+    rebase();
+    if (pointers.size === 2) moved = true;
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!start || !pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, e);
+    const point = measure();
+    if (!moved) {
+      // Leave taps and long-press text selection to the browser.
+      if (Math.hypot(point.x - start.x, point.y - start.y) < 5) return;
+      if (e.pointerType === 'touch' && !getSelection()?.isCollapsed) return;
+      moved = true;
+    }
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (!stage.classList.contains('is-dragging')) {
+      hideModalAnnoBtn();
+      stage.classList.add('is-dragging');
+    }
+    const view = start.view;
+    const zoom = clampZoom((fitVB.w / view.w) * (point.distance / start.distance));
+    const w = fitVB.w / zoom;
+    const h = fitVB.h / zoom;
+    // Keep the SVG point under the original midpoint under the moving midpoint.
+    curVB = {
+      x: view.x + ((start.x - rect.left) * view.w - (point.x - rect.left) * w) / rect.width,
+      y: view.y + ((start.y - rect.top) * view.h - (point.y - rect.top) * h) / rect.height,
+      w, h,
+    };
+    applyModalViewBox();
+  });
+  const finish = (e: PointerEvent) => {
+    if (pointers.delete(e.pointerId)) rebase();
+    if (!moved && e.type === 'pointerup') window.setTimeout(updateModalAnnoBtn, 0);
+  };
+  stage.addEventListener('pointerup', finish);
+  stage.addEventListener('pointercancel', finish);
+  stage.addEventListener('lostpointercapture', (e) => {
+    if (e.target === stage) finish(e);
+  });
+  stage.addEventListener('click', (e) => {
+    if (!moved) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  dialog.addEventListener('close', () => {
+    pointers.clear();
+    rebase();
+  });
+  return rebase;
 }
 
 function ensureModal() {
@@ -669,41 +752,7 @@ function ensureModal() {
     resetModalView();
   });
 
-  let dragging = false;
-  let startX = 0;
-  let startY = 0;
-  let startVB: ViewBox = { x: 0, y: 0, w: 1000, h: 600 };
-  modalStage.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    // Only empty backdrop space pans; clicking/dragging on any node, box, or text lets native selection work.
-    if (!isModalBlankSpace(e.target)) return;
-    hideModalAnnoBtn();
-    dragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    startVB = { ...curVB };
-    modalStage!.setPointerCapture(e.pointerId);
-    modalStage!.classList.add('is-dragging');
-  });
-  modalStage.addEventListener('pointermove', (e) => {
-    if (!dragging || !modalStage) return;
-    const rect = modalStage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const dx = ((e.clientX - startX) / rect.width) * startVB.w;
-    const dy = ((e.clientY - startY) / rect.height) * startVB.h;
-    curVB = { x: startVB.x - dx, y: startVB.y - dy, w: startVB.w, h: startVB.h };
-    applyModalViewBox();
-  });
-  const stopDrag = () => {
-    if (dragging) {
-      dragging = false;
-      modalStage?.classList.remove('is-dragging');
-    } else {
-      window.setTimeout(updateModalAnnoBtn, 0);
-    }
-  };
-  modalStage.addEventListener('pointerup', stopDrag);
-  modalStage.addEventListener('pointercancel', stopDrag);
+  const rebaseGesture = bindDiagramGestures(modalStage, dialog);
 
   modalStage.addEventListener('click', (e) => {
     if (!modalSvg || !drawnMarks.length || !getSelection()?.isCollapsed) return;
@@ -729,6 +778,7 @@ function ensureModal() {
     fitVB = computeFitViewBox();
     curVB = { x: cx - fitVB.w / z / 2, y: cy - fitVB.h / z / 2, w: fitVB.w / z, h: fitVB.h / z };
     applyModalViewBox();
+    rebaseGesture();
   }).observe(modalStage);
 
   document.body.append(dialog);
@@ -743,7 +793,9 @@ function openMermaidModal(sourceEl: HTMLElement, opts?: { focusThreadId?: string
   activeSourceDiagram = sourceEl;
   const hasAnnotations = Boolean(document.querySelector('#article-container[data-anno-path]'));
   if (modalHint) {
-    const base = hasAnnotations
+    const base = matchMedia('(pointer: coarse)').matches
+      ? '双指缩放 · 单指平移'
+      : hasAnnotations
       ? '拖空白平移 · 滚轮以指针为中心缩放 · 划选文字可批注'
       : '拖空白平移 · 滚轮以指针为中心缩放 · 双击空白复位';
     modalHint.dataset.base = base;
