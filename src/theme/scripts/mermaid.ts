@@ -128,15 +128,6 @@ const themeVariablesFor = (mode: 'light' | 'dark') =>
         pieLegendTextColor: '#4c4948',
       };
 
-const diagramSizes = new ResizeObserver((entries) => {
-  for (const { target } of entries) {
-    const scrollable = target.scrollWidth > target.clientWidth;
-    target.toggleAttribute('data-scrollable', scrollable);
-    if (scrollable) target.setAttribute('tabindex', '0');
-    else target.removeAttribute('tabindex');
-  }
-});
-
 async function draw(el: HTMLElement) {
   const theme = currentTheme();
   if (!el.isConnected || el.dataset.rendered === theme) return;
@@ -172,15 +163,14 @@ async function draw(el: HTMLElement) {
     if (svgEl) {
       const vb = svgEl.viewBox?.baseVal;
       const naturalW = vb?.width || parseFloat(svgEl.getAttribute('width') || '0');
-      // Keep labels readable on narrow screens. Only the diagram scrolls.
+      // Show the whole diagram in the article. Open the tapped region for detail.
       const viewport = document.createElement('div');
       viewport.className = 'mermaid-viewport';
       svgEl.replaceWith(viewport);
       viewport.append(svgEl);
-      diagramSizes.observe(viewport);
       if (naturalW > 0) {
         svgEl.style.width = `${naturalW}px`;
-        svgEl.style.maxWidth = `max(100%, ${naturalW * 0.75}px)`;
+        svgEl.style.maxWidth = '100%';
       }
       svgEl.style.height = 'auto';
     }
@@ -190,7 +180,7 @@ async function draw(el: HTMLElement) {
     zoomBtn.setAttribute('aria-label', '全屏查看图表');
     zoomBtn.title = '全屏查看 / 缩放';
     zoomBtn.innerHTML =
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span>全屏</span>';
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span>查看大图</span>';
     zoomBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openMermaidModal(el);
@@ -511,7 +501,20 @@ function zoomModalTo(nextZoom: number, clientX?: number, clientY?: number) {
   applyModalViewBox();
 }
 
+// Reveal the chosen detail at a readable scale without losing the selected point off-screen.
+function inspectPoint(point: DOMPoint) {
+  if (!modalStage) return;
+  const zoom = clampZoom(Math.max(2, fitVB.w / modalStage.clientWidth));
+  const w = fitVB.w / zoom;
+  const h = fitVB.h / zoom;
+  const origin = (value: number, start: number, size: number, span: number) =>
+    span >= size ? start + (size - span) / 2 : Math.max(start, Math.min(value - span / 2, start + size - span));
+  curVB = { x: origin(point.x, baseVB.x, baseVB.w, w), y: origin(point.y, baseVB.y, baseVB.h, h), w, h };
+  applyModalViewBox();
+}
+
 function resetModalView() {
+  cancelAnimationFrame(animFrame);
   fitVB = computeFitViewBox();
   curVB = { ...fitVB };
   applyModalViewBox();
@@ -521,7 +524,7 @@ function setModalAsideOpen(open: boolean, notify = false) {
   if (!modalAside) return;
   const wasOpen = !modalAside.hidden;
   modalAside.hidden = !open;
-  modalAsideToggle?.setAttribute('aria-pressed', String(open));
+  modalAsideToggle?.setAttribute('aria-expanded', String(open));
   if (!open && notify && wasOpen) {
     document.dispatchEvent(new CustomEvent('mermaid:modal-draft-close'));
   }
@@ -637,19 +640,35 @@ function ensureModal() {
   dialog.setAttribute('aria-label', '图表全屏预览');
   dialog.innerHTML = `
     <div class="mermaid-modal-bar">
-      <span class="mermaid-modal-hint"></span>
-      <div class="mermaid-modal-actions">
-        <button type="button" class="mermaid-modal-anno-toggle" aria-pressed="false" title="显示或隐藏图表批注" hidden>批注</button>
-        <button type="button" data-zoom="out" aria-label="缩小" title="缩小">−</button>
-        <span class="mermaid-modal-scale">100%</span>
-        <button type="button" data-zoom="in" aria-label="放大" title="放大">+</button>
-        <button type="button" data-zoom="reset" aria-label="重置视图" title="重置视图">重置</button>
-        <button type="button" data-zoom="close" aria-label="关闭" title="关闭 (Esc)">×</button>
-      </div>
+      <span class="mermaid-modal-hint" role="status"></span>
+      <button type="button" class="mermaid-modal-anno-toggle" aria-expanded="false" aria-controls="diagram-comments" title="显示或隐藏图表批注" hidden>批注</button>
+      <button type="button" data-zoom="close" aria-label="关闭" title="关闭 (Esc)" autofocus>×</button>
     </div>
     <div class="mermaid-modal-body">
-      <div class="mermaid-modal-stage"></div>
-      <aside class="mermaid-modal-aside" aria-label="图表批注" hidden>
+      <div class="mermaid-modal-canvas">
+        <div class="mermaid-modal-stage"></div>
+        <div class="mermaid-modal-actions" role="group" aria-label="图表缩放">
+          <button type="button" data-zoom="out" aria-label="缩小">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 9h12"/>
+            </svg>
+          </button>
+          <span class="mermaid-modal-scale">100%</span>
+          <button type="button" data-zoom="in" aria-label="放大">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 9h12M9 3v12"/>
+            </svg>
+          </button>
+          <button type="button" data-zoom="reset" aria-label="重置视图" title="适应窗口">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>
+              <rect x="7" y="8" width="10" height="8" rx="1"/>
+            </svg>
+            <span>适应窗口</span>
+          </button>
+        </div>
+      </div>
+      <aside id="diagram-comments" class="mermaid-modal-aside" aria-label="图表批注" hidden>
         <div class="mermaid-modal-aside-head">
           <span>图表批注</span>
           <button type="button" class="mermaid-modal-aside-close" aria-label="收起批注面板" title="收起批注">×</button>
@@ -747,9 +766,15 @@ function ensureModal() {
     { passive: false },
   );
 
+  // A second click on empty SVG space can select an unrelated nearby label.
+  modalStage.addEventListener('mousedown', (e) => {
+    if (e.detail > 1 && isModalBlankSpace(e.target)) e.preventDefault();
+  });
   modalStage.addEventListener('dblclick', (e) => {
-    if (!isModalBlankSpace(e.target)) return;
-    resetModalView();
+    const ctm = modalSvg?.getScreenCTM();
+    if (!ctm || !getSelection()?.isCollapsed) return;
+    if (currentZoom() > 1.01) resetModalView();
+    else inspectPoint(new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()));
   });
 
   const rebaseGesture = bindDiagramGestures(modalStage, dialog);
@@ -786,18 +811,16 @@ function ensureModal() {
   return dialog;
 }
 
-function openMermaidModal(sourceEl: HTMLElement, opts?: { focusThreadId?: string }) {
+function openMermaidModal(sourceEl: HTMLElement, opts?: { focusThreadId?: string; point?: DOMPoint }) {
   const svg = sourceEl.querySelector<SVGSVGElement>('svg');
   if (!svg) return;
   const dialog = ensureModal();
   activeSourceDiagram = sourceEl;
   const hasAnnotations = Boolean(document.querySelector('#article-container[data-anno-path]'));
   if (modalHint) {
-    const base = matchMedia('(pointer: coarse)').matches
-      ? '双指缩放 · 单指平移'
-      : hasAnnotations
-      ? '拖空白平移 · 滚轮以指针为中心缩放 · 划选文字可批注'
-      : '拖空白平移 · 滚轮以指针为中心缩放 · 双击空白复位';
+    const base = matchMedia('(pointer: coarse), (max-width: 560px)').matches
+      ? '双击放大 · 双指缩放'
+      : '双击放大或还原 · 拖动空白处平移';
     modalHint.dataset.base = base;
     modalHint.textContent = base;
     modalHint.classList.remove('is-flash');
@@ -821,6 +844,7 @@ function openMermaidModal(sourceEl: HTMLElement, opts?: { focusThreadId?: string
   hideModalAnnoBtn();
   if (!dialog.open) dialog.showModal();
   resetModalView();
+  if (opts?.point && fitVB.w > modalStage!.clientWidth * 1.4) inspectPoint(opts.point);
 
   if (hasAnnotations && modalAsideBody) {
     document.dispatchEvent(
@@ -877,7 +901,12 @@ export function initMermaid() {
     if (e.defaultPrevented || !(e.target instanceof Element)) return;
     if (getSelection()?.toString().trim()) return;
     const diagram = e.target.closest<HTMLElement>(`${SELECTOR}[data-rendered]`);
-    if (diagram && !e.target.closest('.mermaid-zoom-btn')) openMermaidModal(diagram);
+    if (!diagram || e.target.closest('button, a')) return;
+    const ctm = diagram.querySelector<SVGSVGElement>('.mermaid-viewport > svg')?.getScreenCTM();
+    const point = ctm && e.target.closest('.mermaid-viewport')
+      ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
+      : undefined;
+    openMermaidModal(diagram, { point });
   });
   document.addEventListener('mermaid:open-modal', (e) => {
     const detail = (e as CustomEvent<{ diagram: HTMLElement; focusThreadId?: string }>).detail;

@@ -31,25 +31,32 @@ test('article tooltips stay in the column across viewport changes @mobile', asyn
   await expectNoOverflow(page);
 });
 
-test('wide diagrams scroll locally and fullscreen stays outside the drawing @mobile', async ({ page }) => {
+test('inline diagrams show the entire drawing with a separate fullscreen action @mobile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 850 });
   await page.goto('/posts/2b3c4d5e/');
   const diagram = page.locator('.mermaid-diagram').first();
   await diagram.scrollIntoViewIfNeeded();
   const chart = diagram.locator('.mermaid-viewport');
   await expect(chart).toBeVisible();
-  await expect(chart).toHaveAttribute('tabindex', '0');
-  await expect(chart).toHaveAttribute('data-scrollable', '');
-  expect(await chart.evaluate((el) => {
-    el.scrollLeft = el.scrollWidth;
-    return el.scrollLeft > 0 && el.getBoundingClientRect().bottom <=
-      el.parentElement!.querySelector('button')!.getBoundingClientRect().top;
-  })).toBe(true);
+  expect(await chart.evaluate((el) => el.scrollWidth <= el.clientWidth &&
+    el.getBoundingClientRect().bottom <= el.parentElement!.querySelector('button')!.getBoundingClientRect().top
+  )).toBe(true);
   await expectNoOverflow(page);
   await diagram.getByRole('button', { name: '全屏查看图表' }).click();
-  await expect(page.locator('dialog.mermaid-modal[open] svg').first()).toBeVisible();
+  const dialog = page.locator('dialog.mermaid-modal');
+  const scale = dialog.locator('.mermaid-modal-scale');
+  await expect(scale).toHaveText('100%');
   await page.keyboard.press('Escape');
-  await expect(page.locator('dialog.mermaid-modal')).toBeHidden();
+  await expect(dialog).toBeHidden();
+
+  // Opening a specific point on a wide chart should show the detail, not another thumbnail.
+  await chart.locator(':scope > svg').click();
+  await expect(scale).not.toHaveText('100%');
+  const stage = dialog.locator('.mermaid-modal-stage');
+  await stage.dblclick({ position: { x: 20, y: 20 } });
+  await expect(scale).toHaveText('100%');
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(dialog).toBeHidden();
 });
 
 test('pinch zoom follows the fingers and continues as a one-finger pan @mobile', async ({ page, isMobile }) => {
@@ -126,4 +133,43 @@ test('Mermaid labels fit their measured SVG boxes @mobile', async ({ page }) => 
     checked += labels.length;
   }
   expect(checked).toBeGreaterThan(0);
+});
+
+test('preview controls stay centered on their own surfaces @mobile', async ({ page }) => {
+  await page.goto('/posts/2b3c4d5e/');
+  const diagram = page.locator('.mermaid-diagram').first();
+  await diagram.scrollIntoViewIfNeeded();
+  const open = diagram.getByRole('button', { name: '全屏查看图表' });
+  await expect(open).toBeVisible();
+  const center = (selector: string) => page.locator(selector).first().evaluate((el) => {
+    const { left, width } = el.getBoundingClientRect();
+    return left + width / 2;
+  });
+  const aligned = async (item: string, container: string) => {
+    expect(Math.abs(await center(item) - await center(container)), item).toBeLessThan(1);
+  };
+  await aligned('.mermaid-zoom-btn', '.mermaid-diagram');
+  await aligned('.mermaid-viewport > svg', '.mermaid-diagram');
+  await open.click();
+  await expect(page.locator('.mermaid-modal-scale')).toBeVisible();
+  const toggle = page.locator('.mermaid-modal-anno-toggle');
+  for (const width of [320, 820, 821, 1366]) {
+    await page.setViewportSize({ width, height: width === 820 ? 390 : 800 });
+    await aligned('.mermaid-modal-hint', '.mermaid-modal-bar');
+    await aligned('.mermaid-modal-scale', '.mermaid-modal-stage');
+    const centers = await page.locator('.mermaid-modal-actions').evaluate((bar) =>
+      ['[data-zoom="out"] svg', '.mermaid-modal-scale', '[data-zoom="in"] svg'].map((selector) => {
+        const rect = bar.querySelector(selector)!.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      }),
+    );
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+    if (await toggle.isVisible()) {
+      await toggle.click();
+      await expect(page.locator('.mermaid-modal-aside')).toBeVisible();
+      await aligned('.mermaid-modal-aside-head > span', '.mermaid-modal-aside-head');
+      await aligned('.mermaid-modal-scale', '.mermaid-modal-stage');
+      await toggle.click();
+    }
+  }
 });

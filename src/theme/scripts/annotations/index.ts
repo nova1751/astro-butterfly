@@ -282,7 +282,7 @@ export function initAnnotations() {
     if (!nodes.length) {
       const empty = document.createElement('p');
       empty.className = 'mermaid-modal-aside-empty';
-      empty.textContent = '划选左侧图表中的任意文字，即可添加批注。';
+      empty.textContent = '暂无批注。选中图中的文字即可添加批注。';
       nodes.push(empty);
     }
     session.asideBody.replaceChildren(...nodes);
